@@ -217,4 +217,69 @@ describe('OnTabs Play - ChartGenerator Provenance', () => {
     expect(chart.notes[0].type).toBe('note');
     expect(chart.notes[0].lanes).toBeUndefined();
   });
+
+  describe('Garantia Matemática Anti-Colisão de Cordas (Frente D - Mandato CTO)', () => {
+    it('garante que a Corda 1 (Mizinha) e Corda 6 (Mizão) NUNCA colidem na mesma lane (modo 6 pistas)', () => {
+      const tabEvents: TabEvent[] = [
+        { timestamp: 1.0, strings: [6] }, // Mi grave
+        { timestamp: 2.0, strings: [1] }, // Mi agudo
+      ];
+
+      const chart = generateGameChart(tabEvents, {
+        songId: 'anti_collision_6',
+        title: 'Anti Collision 6',
+        artist: 'OnTabs',
+        bpm: 120,
+        laneCount: 6,
+        difficulty: 'expert',
+        durationSeconds: 5,
+      });
+
+      expect(chart.notes[0].lane).toBe(0); // Corda 6 -> Lane 0 (Grave)
+      expect(chart.notes[1].lane).toBe(5); // Corda 1 -> Lane 5 (Agudo)
+      expect(chart.notes[0].lane).not.toBe(chart.notes[1].lane);
+    });
+
+    it('garante que a Corda 1 e Corda 6 NUNCA colidem na mesma lane (modo 5 pistas)', () => {
+      const tabEvents: TabEvent[] = [
+        { timestamp: 1.0, strings: [6] }, // Mi grave
+        { timestamp: 2.0, strings: [1] }, // Mi agudo
+      ];
+
+      const chart = generateGameChart(tabEvents, {
+        songId: 'anti_collision_5',
+        title: 'Anti Collision 5',
+        artist: 'OnTabs',
+        bpm: 120,
+        laneCount: 5,
+        difficulty: 'expert',
+        durationSeconds: 5,
+      });
+
+      expect(chart.notes[0].lane).toBe(0); // Corda 6 -> Lane 0
+      expect(chart.notes[1].lane).toBe(4); // Corda 1 -> Lane 4
+      expect(chart.notes[0].lane).not.toBe(chart.notes[1].lane);
+    });
+
+    it('preserva ambas as cordas em um acorde simultâneo das cordas 1 e 6 sem colisão', () => {
+      const tabEvents: TabEvent[] = [
+        { timestamp: 1.0, strings: [1, 6] }, // Acorde tocando Mizão e Mizinha juntos
+      ];
+
+      const chart = generateGameChart(tabEvents, {
+        songId: 'chord_anti_collision',
+        title: 'Chord Anti Collision',
+        artist: 'OnTabs',
+        bpm: 120,
+        laneCount: 6,
+        difficulty: 'expert',
+        durationSeconds: 5,
+      });
+
+      expect(chart.notes[0].type).toBe('chord');
+      expect(chart.notes[0].lanes).toHaveLength(2);
+      expect(chart.notes[0].lanes).toContain(0); // Pista da 6ª corda
+      expect(chart.notes[0].lanes).toContain(5); // Pista da 1ª corda
+    });
+  });
 });
