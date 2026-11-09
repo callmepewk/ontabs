@@ -15,6 +15,7 @@ export type Instrument =
   | 'tenor_sax'
   | 'ukulele'
   | 'piano'
+  | 'keyboard'
   | 'vocals';
 
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'expert' | 'beginner' | 'intermediate' | 'advanced';
@@ -45,12 +46,39 @@ export type FunctionalRole =
   | 'percussive'
   | 'unassigned';
 
+export interface TabChordEvent {
+  name: string;
+  timestamp: number;
+  duration?: number;
+  frets?: (number | 'x')[]; // cordas 6 a 1 (E A D G B E)
+  baseFret?: number;
+  fingers?: (number | 0)[];
+}
+
+export interface TabRhythmInfo {
+  name: string;           // ex: "Batida Bossa Nova Sincopada", "Rock Riff 4/4", "Neo-Soul Groove"
+  timeSignature: string;  // "4/4", "2/4", etc.
+  bpm: number;
+  strumPattern: string[]; // ["↓", "·", "↑", "·", "↓", "↑", "↓", "·"]
+  description: string;    // Instrução pedagógica de execução da levada
+}
+
 export interface TabSection {
   id: string;
   name: 'intro' | 'verse' | 'chorus' | 'solo' | 'bridge' | 'outro' | string;
   startTime: number; // segundos
   endTime: number;
 }
+
+export type TabNoteTechnique =
+  | 'normal'
+  | 'hammer'
+  | 'pull'
+  | 'slide'
+  | 'bend'
+  | 'palm_mute'
+  | 'vibrato'
+  | 'harmonic';
 
 export interface TabNoteEvent {
   timestamp: number;
@@ -59,6 +87,10 @@ export interface TabNoteEvent {
   stringNumber?: number; // corda individual (1-6)
   fret?: number; // traste/casa
   duration?: number; // duracao em segundos
+  technique?: TabNoteTechnique; // técnica expressiva
+  bendValue?: number; // ex: 0.5 (meio tom), 1.0 (tom inteiro)
+  isRest?: boolean; // pausa musical
+  velocity?: number; // 0-127
 }
 
 export interface Tab {
@@ -68,11 +100,14 @@ export interface Tab {
   artist: string;
   instrument: Instrument;
   tuning: string[]; // ex: ['E','A','D','G','B','E']
+  key?: string; // ex: 'G', 'Em', 'A'
   bpm: number;
   durationSeconds: number;
   difficulty: Difficulty;
   sections: TabSection[];
   notes: TabNoteEvent[];
+  chords?: TabChordEvent[];
+  rhythm?: TabRhythmInfo;
   createdAt: string;
   updatedAt: string;
   source: 'upload' | 'youtube' | 'spotify' | 'manual';
@@ -82,6 +117,9 @@ export interface Song {
   id: string;
   title: string;
   artist: string;
+  album?: string;
+  releaseYear?: number;
+  isrc?: string;
   durationSeconds: number;
   audioUrl?: string;       // presente quando já processado
   coverUrl?: string;
@@ -89,7 +127,13 @@ export interface Song {
   tabId?: string;           // referência à Tab gerada, quando existir
   bpm?: number;
   key?: string;
+  songKey?: string;
+  tuning?: string[];
   instrument?: Instrument;
+  officialReferenceUrl?: string;
+  officialPlaybackUrl?: string;
+  canonicalArrangementId?: string;
+  difficulty?: Difficulty;
 }
 
 export interface UserSettings {

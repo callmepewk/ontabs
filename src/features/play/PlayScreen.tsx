@@ -1,13 +1,12 @@
 // ontabs-play/PlayScreen.tsx
+// OnTabs 2.1 — Reengenharia da Experiência Musical (Camadas A, B e C)
 //
-// Tela fullscreen /play. Ponto de entrada do módulo OnTabs Play.
-//
-// Integração esperada no seu roteador (Next.js / React Router — ajuste ao seu OnTabs):
-//   <Route path="/play/:songId" element={<PlayScreen songId={...} />} />
-//
-// Este componente assume que `chart` e `audioUrl` já vieram prontos de cima
-// (ex: de uma query ao backend do OnTabs que roda generateGameChart nos
-// dados reais da tab). Ele NÃO inventa dados de música.
+// Integração completa de:
+// - Camada A: Identidade fonográfica oficial e link seguro externo (OfficialRecordingModal)
+// - Camada B: OnTabs Play acompanhamento instrumental sem vocal via InstrumentArrangementEngine
+//   com modos autênticos (Full, Minus Guitar, Minus Bass, Backing Only) e fidelidade de estúdio FluidR3 GM
+// - Camada C: HUD de inteligência musical com duração oficial, BPM, ritmo, afinação recomendada,
+//   Equalizador Master de 3 bandas com limiter anti-clipping e Letra Sincronizada opcional no topo.
 
 import { useEffect, useMemo, useState } from 'react';
 import { useGameEngine } from './hooks/useGameEngine';
@@ -20,8 +19,19 @@ import { TrainingPanel } from './components/TrainingPanel';
 import { LearnModeTabs } from './components/LearnModeTabs';
 import { DifficultySelector } from './components/DifficultySelector';
 import { ResultsScreen } from './components/ResultsScreen';
+import { SynchronizedLyricsWidget } from './components/SynchronizedLyricsWidget';
+import { OfficialRecordingModal } from './components/OfficialRecordingModal';
+import { EqualizerModal } from './components/EqualizerModal';
 import { ProgressService } from './progressStore';
 import { GameChart, Difficulty, LearnMode, KeyBindings } from './types';
+import { InstrumentEngine } from '@/engine/instrumentEngine';
+import { MetronomeEngine } from '@/engine/metronomeEngine';
+import { SynchronizedTabPlayer } from '@/components/SynchronizedTabPlayer';
+import { ChordDiagramWidget } from '@/components/ChordDiagramWidget';
+import { StrummingPatternWidget } from '@/components/StrummingPatternWidget';
+import { StemsMixerWidget } from '@/components/StemsMixerWidget';
+import { playInstrumentNote } from '@/engine/instrumentSynthesizer';
+import { Tab, Song } from '@/types/domain';
 import './play.css';
 
 const LANE_COLORS = ['#3ddc97', '#ff5e6c', '#ffd166', '#4d8dff', '#ff8f3f', '#c77dff'];
@@ -29,24 +39,84 @@ const LANE_COLORS = ['#3ddc97', '#ff5e6c', '#ffd166', '#4d8dff', '#ff8f3f', '#c7
 interface PlayScreenProps {
   chart: GameChart;
   audioUrl: string;
+  rawTab?: Tab | null;
+  song?: Song | null;
   onDifficultyChange?: (d: Difficulty) => void;
   onExit?: () => void;
 }
 
-export function PlayScreen({ chart, audioUrl, onDifficultyChange, onExit }: PlayScreenProps) {
+export function PlayScreen({ chart, audioUrl, rawTab, song: _song, onDifficultyChange, onExit }: PlayScreenProps) {
   const [difficulty, setDifficulty] = useState<Difficulty>(chart.difficulty);
+  const [selectedInstrument, setSelectedInstrument] = useState(chart.instrument || 'electric_guitar_clean');
   const [learnMode, setLearnMode] = useState<LearnMode>('game');
   const [bindings, setBindings] = useState<KeyBindings>(DEFAULT_KEY_BINDINGS);
   const [isTouch, setIsTouch] = useState(false);
   const [started, setStarted] = useState(false);
+  const [practiceMode, setPracticeMode] = useState<'full' | 'minus_instrument' | 'backing_only'>('full');
   const [bestAccuracy, setBestAccuracy] = useState(0);
+  const [playing, setPlaying] = useState(false);
+
+  // Estados dos Modais e Recursos Musicais do Mandato 2.1 e 5.2
+  const [isOfficialModalOpen, setIsOfficialModalOpen] = useState(false);
+  const [isEqualizerModalOpen, setIsEqualizerModalOpen] = useState(false);
+  const [lyricsVisible, setLyricsVisible] = useState(true);
+  const [metronomeActive, setMetronomeActive] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
 
   const progress = useMemo(() => new ProgressService(), []);
-  const { ready, stats, ended, engine, audio, gamepadManager, input, playFromStart } = useGameEngine({
+  const {
+    ready,
+    stats,
+    ended,
+    engine,
+    audio,
+    gamepadManager,
+    input,
+    playFromStart,
+    pause,
+    resume,
+    seek,
+    instrumentSupportError,
+  } = useGameEngine({
     chart,
     audioUrl,
     bindings,
   });
+
+  const effectiveTab = useMemo<Tab>(() => {
+    if (rawTab) return rawTab;
+    return {
+      id: chart.songId,
+      songId: chart.songId,
+      title: chart.title,
+      artist: chart.artist,
+      instrument: (chart.instrument as any) || 'guitar',
+      tuning: chart.tuning ? chart.tuning.split(' ') : ['E', 'A', 'D', 'G', 'B', 'E'],
+      bpm: chart.bpm,
+      durationSeconds: chart.durationSeconds,
+      difficulty: chart.difficulty as any,
+      sections: chart.sections?.map((s, i) => ({
+        id: s.id || `sec_${i}`,
+        name: s.name,
+        startTime: s.startTime,
+        endTime: s.endTime || s.startTime + 16,
+      })) || [],
+      notes: chart.notes.map((n) => ({
+        timestamp: n.timestamp,
+        stringNumber: n.lane + 1,
+        fret: n.midiPitch ? (n.midiPitch % 12) : 0,
+        duration: (n.duration || 500) / 1000,
+      })),
+      chords: chart.chords?.map((c) => ({
+        name: c.name,
+        timestamp: c.timestamp,
+        frets: c.frets as any,
+      })),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      source: 'manual',
+    };
+  }, [rawTab, chart]);
 
   useEffect(() => {
     setIsTouch('ontouchstart' in window || navigator.maxTouchPoints > 0);
@@ -56,7 +126,19 @@ export function PlayScreen({ chart, audioUrl, onDifficultyChange, onExit }: Play
     progress.get(chart.songId, difficulty).then((r) => setBestAccuracy(r?.bestAccuracy ?? 0));
   }, [chart.songId, difficulty, progress]);
 
-  // salva tempo praticado periodicamente
+  // Atualiza tempo de reprodução para sincronização da letra via RAF (Zero Jitter / Zero setInterval)
+  useEffect(() => {
+    if (!started || !audio) return;
+    let rafId: number;
+    const updateTime = () => {
+      setCurrentTime(audio.getCurrentTime());
+      rafId = requestAnimationFrame(updateTime);
+    };
+    rafId = requestAnimationFrame(updateTime);
+    return () => cancelAnimationFrame(rafId);
+  }, [started, audio]);
+
+  // Salva tempo praticado periodicamente
   useEffect(() => {
     if (!started) return;
     const id = setInterval(() => {
@@ -72,31 +154,234 @@ export function PlayScreen({ chart, audioUrl, onDifficultyChange, onExit }: Play
     }
   }, [ended, stats, chart.songId, difficulty, progress]);
 
+  useEffect(() => {
+    return () => {
+      MetronomeEngine.getInstance().stop();
+    };
+  }, []);
+
   function handleStart() {
     setStarted(true);
     playFromStart();
+    setPlaying(true);
+    if (metronomeActive && audio) {
+      const metronome = MetronomeEngine.getInstance();
+      metronome.setAudioContext(audio.getContext());
+      metronome.setBpm(chart.bpm || 120);
+      metronome.start();
+    }
   }
+
+  const handleTogglePlayPause = () => {
+    if (audio?.isPlaying()) {
+      pause();
+      setPlaying(false);
+    } else {
+      resume();
+      setPlaying(true);
+    }
+  };
+
+  const handleSeek = (time: number) => {
+    seek(time);
+    setCurrentTime(time);
+  };
+
+  const handleToggleMetronome = () => {
+    const nextState = !metronomeActive;
+    setMetronomeActive(nextState);
+    if (audio) {
+      const metronome = MetronomeEngine.getInstance();
+      metronome.setAudioContext(audio.getContext());
+      if (nextState) {
+        metronome.setBpm(chart.bpm || 120);
+        metronome.start();
+      } else {
+        metronome.stop();
+      }
+    }
+  };
 
   const displayStats = stats ?? {
     score: 0, combo: 0, maxCombo: 0, multiplier: 1 as const,
     totalNotes: chart.notes.length, judged: 0, perfect: 0, great: 0, good: 0, miss: 0, accuracy: 100,
   };
 
+  const formatSeconds = (sec?: number) => {
+    if (!sec) return '—';
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+  };
+
   return (
     <div className="otp-root">
       {!started && (
-        <div className="otp-pregame">
-          <h1>OnTabs Play</h1>
+        <div className="otp-pregame" style={{ maxWidth: 760, margin: '20px auto', padding: '24px 20px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+            <h1 style={{ margin: 0 }}>OnTabs Play</h1>
+            <button
+              onClick={() => setIsOfficialModalOpen(true)}
+              data-testid="pregame-official-track-btn"
+              style={{
+                background: 'rgba(56, 189, 248, 0.15)',
+                border: '1px solid #38bdf8',
+                color: '#38bdf8',
+                borderRadius: 6,
+                padding: '4px 10px',
+                fontSize: 11,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              ↗ Gravação Original (Camada A)
+            </button>
+          </div>
+
           <h2>{chart.title} <span>· {chart.artist}</span></h2>
-          <div style={{ marginTop: 6, marginBottom: 12 }}>
-            {chart.provenance === 'SYNTHETIC_DEMO' ? (
-              <span className="otp-pill" style={{ background: 'rgba(255, 209, 102, 0.2)', color: '#ffd166', border: '1px solid #ffd166', fontSize: 12 }}>
-                ⚙️ Demonstração Sintética (Web Audio)
+
+          {/* Banner de Metadados Forenses da Música */}
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap', margin: '10px 0 16px' }}>
+            {audio?.isStudyMode ? (
+              <span className="otp-pill" style={{ background: 'rgba(234, 179, 8, 0.2)', color: '#facc15', border: '1px solid #facc15', fontSize: 11, fontWeight: 700 }}>
+                🛡️ Modo Estudo Instrumental — Aguardando Gravação Oficial
               </span>
             ) : (
-              <span className="otp-pill" style={{ background: 'rgba(61, 220, 151, 0.2)', color: '#3ddc97', border: '1px solid #3ddc97', fontSize: 12 }}>
-                🎵 Áudio Real Extraído ({chart.notes.length} notas na chart)
+              <span className="otp-pill" style={{ background: 'rgba(61, 220, 151, 0.15)', color: '#3ddc97', border: '1px solid #3ddc97', fontSize: 11 }}>
+                🎵 Gravação Autêntica ({chart.notes.length} notas na tab)
               </span>
+            )}
+            <span className="otp-pill" style={{ fontSize: 11 }}>
+              ⏱️ {chart.bpm} BPM ({chart.bpmSource || 'Medido'})
+            </span>
+            <span className="otp-pill" style={{ color: '#ffd166', border: '1px solid rgba(255, 209, 102, 0.4)', fontSize: 11 }}>
+              🥁 {chart.rhythmStyle || 'Bossa Nova / MPB 4/4'}
+            </span>
+            <span className="otp-pill" style={{ color: '#a78bfa', border: '1px solid rgba(167, 139, 250, 0.4)', fontSize: 11 }}>
+              🎸 {chart.tuning || 'E Standard (E A D G B E)'}
+            </span>
+            {chart.officialDurationSeconds && (
+              <span className="otp-pill" style={{ fontSize: 11 }}>
+                ⏳ Duração Oficial: {formatSeconds(chart.officialDurationSeconds)}
+              </span>
+            )}
+          </div>
+
+          {/* Seletor Canônico de Instrumentos (7 Perfis Mandatórios) */}
+          <div style={{ marginBottom: 16 }}>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>
+              Instrumento de Execução (Fidelidade Acústica Real):
+            </div>
+            <div style={{ display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap', maxWidth: 720, margin: '0 auto' }}>
+              {[
+                { id: 'acoustic_guitar_steel', label: '🎸 Violão Aço', cat: 'Violão' },
+                { id: 'acoustic_guitar_nylon', label: '🎸 Violão Nylon', cat: 'Violão' },
+                { id: 'electric_guitar_clean', label: '⚡ Guitarra Clean', cat: 'Guitarra' },
+                { id: 'electric_guitar_crunch', label: '🔥 Guitarra Crunch', cat: 'Guitarra' },
+                { id: 'electric_guitar_lead', label: '⚡ Guitarra Solo', cat: 'Guitarra' },
+                { id: 'electric_bass_4', label: '🎸 Baixo Elétrico (4c)', cat: 'Baixo' },
+                { id: 'electric_bass_5', label: '🎸 Baixo Elétrico (5c)', cat: 'Baixo' },
+                { id: 'acoustic_upright_bass', label: '🎻 Contrabaixo Acústico', cat: 'Baixo' },
+              ].map((inst) => {
+                const currentInst = selectedInstrument || chart.instrument || 'electric_guitar_clean';
+                const active = currentInst === inst.id || (currentInst === 'guitar' && inst.id === 'electric_guitar_clean') || (currentInst === 'bass' && inst.id === 'electric_bass_4');
+                return (
+                  <button
+                    key={inst.id}
+                    data-testid={`instrument-btn-${inst.id}`}
+                    onClick={() => {
+                      chart.instrument = inst.id;
+                      setSelectedInstrument(inst.id);
+                      InstrumentEngine.getInstance().preloadInstrument(inst.id as any).catch(() => {});
+                      if (audio) {
+                        audio.applyInstrumentEqProfile(inst.id);
+                      }
+                    }}
+                    style={{
+                      padding: '5px 11px',
+                      borderRadius: 6,
+                      border: active ? '2px solid #3ddc97' : '1px solid #3f3f46',
+                      background: active ? 'rgba(61, 220, 151, 0.25)' : '#18181b',
+                      color: active ? '#3ddc97' : '#d4d4d8',
+                      fontWeight: 700,
+                      fontSize: 11,
+                      cursor: 'pointer',
+                      transition: 'all 0.15s ease',
+                    }}
+                  >
+                    {inst.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Seletor de Modo de Acompanhamento / Status de Gravação Fonográfica */}
+          <div style={{ marginBottom: 16 }}>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>
+              {audio?.isStudyMode ? 'Status de Gravação & Acompanhamento de Banda:' : 'Modo de Acompanhamento Multitrack / Stems (Camada B):'}
+            </div>
+            {audio?.isStudyMode ? (
+              <div style={{
+                background: 'rgba(39, 39, 42, 0.4)',
+                border: '1px solid rgba(234, 179, 8, 0.3)',
+                borderRadius: 8,
+                padding: '10px 14px',
+                maxWidth: 620,
+                margin: '0 auto',
+                fontSize: 12,
+                color: '#d4d4d8',
+                lineHeight: 1.5,
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#facc15', fontWeight: 700, marginBottom: 4 }}>
+                  <span>🛡️</span>
+                  <span>Gravação Master Fonográfica Indisponível (Licenciamento Sob Consulta)</span>
+                </div>
+                <div style={{ fontSize: 11, color: '#a1a1aa' }}>
+                  O OnTabs não gera faixas sintéticas com instrumentos artificiais. Para esta música, você pratica em <strong>Modo Estudo</strong> com tablatura oficial sincronizada e metrônomo calibrado ({chart.bpm} BPM), ouvindo seu próprio instrumento em primeiro plano.
+                </div>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
+                {[
+                  { id: 'full', label: '🎧 Mix Master Completo', desc: 'Gravação oficial em segundo plano (0.65)' },
+                  { id: 'minus_instrument', label: '🎸 Play-Along (Minus)', desc: 'Atenua instrumento escolhido da gravação' },
+                  { id: 'backing_only', label: '🥁 Apenas Base Rítmica', desc: 'Cozinha harmônica e andamento' },
+                ].map((m) => {
+                  const active = practiceMode === m.id;
+                  return (
+                    <button
+                      key={m.id}
+                      data-testid={`practice-mode-btn-${m.id}`}
+                      onClick={() => {
+                        const newMode = m.id as 'full' | 'minus_instrument' | 'backing_only';
+                        setPracticeMode(newMode);
+                        if (audio) {
+                          if (newMode === 'minus_instrument') {
+                            const isBass = (chart.instrument || '').includes('bass') || (chart.instrument || '').includes('baixo') || (chart.instrument || '').includes('upright');
+                            audio.setPracticeMode(isBass ? 'minus_bass' : 'minus_guitar');
+                          } else {
+                            audio.setPracticeMode(newMode);
+                          }
+                        }
+                      }}
+                      title={m.desc}
+                      style={{
+                        padding: '5px 12px',
+                        borderRadius: 6,
+                        border: active ? '2px solid #38bdf8' : '1px solid #3f3f46',
+                        background: active ? 'rgba(56, 189, 248, 0.2)' : '#18181b',
+                        color: active ? '#38bdf8' : '#a1a1aa',
+                        fontWeight: 700,
+                        fontSize: 11,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {m.label}
+                    </button>
+                  );
+                })}
+              </div>
             )}
           </div>
 
@@ -110,14 +395,109 @@ export function PlayScreen({ chart, audioUrl, onDifficultyChange, onExit }: Play
             <GamepadPanel gamepadManager={gamepadManager} bindings={bindings} onRemap={setBindings} />
           )}
 
-          <button className="otp-start-btn" disabled={!ready} onClick={handleStart}>
-            {ready ? 'Começar' : 'Carregando áudio...'}
-          </button>
+          <div style={{ display: 'flex', justifyContent: 'center', margin: '14px 0 6px' }}>
+            <button
+              onClick={handleToggleMetronome}
+              data-testid="pregame-metronome-toggle"
+              style={{
+                background: metronomeActive ? 'rgba(234, 179, 8, 0.25)' : 'rgba(39, 39, 42, 0.6)',
+                border: metronomeActive ? '1px solid #facc15' : '1px solid #3f3f46',
+                color: metronomeActive ? '#facc15' : '#a1a1aa',
+                borderRadius: 6,
+                padding: '6px 14px',
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+                transition: 'all 0.15s ease',
+              }}
+            >
+              <span>⏱️ Metrônomo Guia ({chart.bpm} BPM):</span>
+              <span style={{ color: metronomeActive ? '#facc15' : '#71717a' }}>
+                {metronomeActive ? 'ATIVADO (1600Hz / 900Hz)' : 'DESATIVADO'}
+              </span>
+            </button>
+          </div>
+
+          <div style={{ display: 'flex', gap: 12, marginTop: 14 }}>
+            {onExit && (
+              <button
+                className="otp-start-btn"
+                style={{ background: '#27272a', color: '#fff', border: '1px solid #3f3f46' }}
+                onClick={onExit}
+              >
+                ← Voltar
+              </button>
+            )}
+            <button
+              className="otp-start-btn"
+              data-testid="start-highway-btn"
+              style={{ flex: 1 }}
+              disabled={!ready}
+              onClick={handleStart}
+            >
+              {ready ? 'Começar Execução' : 'Preparando arranjo...'}
+            </button>
+          </div>
         </div>
       )}
 
-      {started && learnMode === 'game' && (
-        <>
+      {started && (
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+          {/* Alerta de Instrumento Bloqueado / Não Suportado (Mandato 5.2) */}
+          {instrumentSupportError && (
+            <div
+              data-testid="unsupported-instrument-alert"
+              style={{
+                background: 'rgba(239, 68, 68, 0.2)',
+                borderBottom: '1px solid #ef4444',
+                color: '#f87171',
+                padding: '6px 14px',
+                textAlign: 'center',
+                fontSize: 12,
+                fontWeight: 700,
+              }}
+            >
+              🛑 {instrumentSupportError}
+            </div>
+          )}
+
+          {/* Banner de Modo Estudo Mandato 5.2 (Sem Loops Procedurais Nem Teclado) */}
+          {audio?.isStudyMode && (
+            <div
+              data-testid="hud-study-mode-banner"
+              style={{
+                background: 'rgba(234, 179, 8, 0.15)',
+                borderBottom: '1px solid rgba(234, 179, 8, 0.35)',
+                color: '#facc15',
+                fontSize: 12,
+                fontWeight: 700,
+                padding: '6px 12px',
+                textAlign: 'center',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+              }}
+            >
+              <span>🛡️</span>
+              <span>Modo Prática Instrumental — Gravação Master Indisponível (Sem Fitas Sintéticas)</span>
+              <span style={{ color: '#a1a1aa', fontWeight: 400, fontSize: 11 }}>· Apenas seu instrumento em primeiro plano e metrônomo</span>
+            </div>
+          )}
+
+          {/* Letra Sincronizada Opcional no Topo (Camada C - Seção 6) */}
+          <SynchronizedLyricsWidget
+            lyrics={chart.lyrics}
+            currentTime={currentTime}
+            visible={lyricsVisible}
+            onToggleVisible={() => setLyricsVisible(!lyricsVisible)}
+            provenance={chart.lyricsProvenance}
+          />
+
+          {/* HUD e Transporte de Áudio Unificado (Mandato 6.0) */}
           <HUD
             title={chart.title}
             artist={chart.artist}
@@ -125,24 +505,143 @@ export function PlayScreen({ chart, audioUrl, onDifficultyChange, onExit }: Play
             bpm={chart.bpm}
             stats={displayStats}
             provenance={chart.provenance}
+            officialDurationSeconds={chart.officialDurationSeconds}
+            practiceDurationSeconds={chart.durationSeconds}
+            rhythmStyle={chart.rhythmStyle}
+            tuning={chart.tuning}
+            bpmSource={chart.bpmSource}
+            onOpenOfficialModal={() => setIsOfficialModalOpen(true)}
+            onOpenEqualizerModal={() => setIsEqualizerModalOpen(true)}
+            onToggleLyrics={() => setLyricsVisible(!lyricsVisible)}
+            lyricsVisible={lyricsVisible}
+            onToggleMetronome={handleToggleMetronome}
+            metronomeActive={metronomeActive}
+            isStudyMode={audio?.isStudyMode}
+            currentTime={currentTime}
+            isPlaying={playing}
+            onTogglePlayPause={handleTogglePlayPause}
+            onSeek={handleSeek}
+            sections={chart.sections}
           />
-          <Highway engine={engine} laneCount={chart.laneCount} laneColors={LANE_COLORS} />
-          {isTouch && input && (
-            <TouchControls laneCount={chart.laneCount} laneColors={LANE_COLORS} input={input} />
+
+          {/* Navegação Entre Vistas Musicais (Mandato 6.0) */}
+          <LearnModeTabs mode={learnMode} onChange={setLearnMode} />
+
+          {/* Viewports Específicos por Modo */}
+          {learnMode === 'game' && (
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+              <Highway engine={engine} laneCount={chart.laneCount} laneColors={LANE_COLORS} />
+
+              {isTouch && input && (
+                <TouchControls laneCount={chart.laneCount} laneColors={LANE_COLORS} input={input} />
+              )}
+
+              {audio && <TrainingPanel audio={audio} durationSeconds={chart.durationSeconds} />}
+            </div>
           )}
-          {audio && <TrainingPanel audio={audio} durationSeconds={chart.durationSeconds} />}
-        </>
-      )}
 
-      {started && learnMode !== 'game' && (
-        <div className="otp-learn-panel">
-          <p>Modo "{learnMode}" reutiliza os componentes de visualização de tab já existentes no OnTabs
-          (o mesmo chart continua tocando por baixo — só a visualização muda).</p>
+          {learnMode === 'tab' && (
+            <div
+              data-testid="play-tab-viewport"
+              style={{ flex: 1, overflowY: 'auto', padding: '12px 18px', background: 'rgba(10,10,16,0.85)' }}
+            >
+              <SynchronizedTabPlayer initialTab={effectiveTab} />
+            </div>
+          )}
+
+          {learnMode === 'chords' && (
+            <div
+              data-testid="play-chords-viewport"
+              style={{ flex: 1, overflowY: 'auto', padding: '24px 20px', maxWidth: 1040, margin: '0 auto', width: '100%', boxSizing: 'border-box' }}
+            >
+              <div style={{ marginBottom: 16 }}>
+                <h3 style={{ margin: '0 0 4px', fontSize: 18, color: '#f4f4f5' }}>🎸 Diagramas de Acordes Canônicos</h3>
+                <p style={{ margin: 0, fontSize: 13, color: '#a1a1aa' }}>
+                  Acordes extraídos da partitura da música. Clique em qualquer diagrama para ouvir o acorde tocado no instrumento.
+                </p>
+              </div>
+
+              {/* Acorde ativo no tempo atual */}
+              {chart.chords && chart.chords.length > 0 && (
+                <div style={{ marginBottom: 20, padding: 14, background: 'rgba(16, 185, 129, 0.1)', border: '1px solid #10b981', borderRadius: 10 }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: '#10b981', textTransform: 'uppercase', marginBottom: 4 }}>
+                    Acorde Sincronizado no Momento ({formatSeconds(currentTime)}):
+                  </div>
+                  <div style={{ fontSize: 24, fontWeight: 900, color: '#fff' }}>
+                    {chart.chords.slice().reverse().find((c) => currentTime >= c.timestamp)?.name || chart.chords[0].name}
+                  </div>
+                </div>
+              )}
+
+              {/* Grade de diagramas de acordes */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: 14 }}>
+                {(effectiveTab.chords || chart.chords || []).map((ch, idx) => {
+                  const isActive = chart.chords?.slice().reverse().find((c) => currentTime >= c.timestamp)?.name === ch.name;
+                  return (
+                    <div key={idx} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                      <ChordDiagramWidget
+                        chord={ch as any}
+                        isActive={isActive}
+                        onPlay={(chordData) => {
+                          if (audio) {
+                            const ctx = audio.getContext();
+                            if (ctx) {
+                              if (ctx.state === 'suspended') ctx.resume();
+                              const bases = [40, 45, 50, 55, 59, 64];
+                              const frets = chordData.frets || ['x', 0, 2, 2, 1, 0];
+                              frets.forEach((f, sIdx) => {
+                                if (typeof f === 'number' && f >= 0) {
+                                  playInstrumentNote(ctx, ctx.destination, 'guitar', bases[sIdx] + f, 1.2, 85);
+                                }
+                              });
+                            }
+                          }
+                        }}
+                      />
+                      <span style={{ fontSize: 11, color: '#9a9aae', marginTop: 4 }}>
+                        {formatSeconds(ch.timestamp)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {learnMode === 'rhythm' && (
+            <div
+              data-testid="play-rhythm-viewport"
+              style={{ flex: 1, overflowY: 'auto', padding: '24px 20px', maxWidth: 1040, margin: '0 auto', width: '100%', boxSizing: 'border-box' }}
+            >
+              <div style={{ marginBottom: 16 }}>
+                <h3 style={{ margin: '0 0 4px', fontSize: 18, color: '#f4f4f5' }}>🥁 Levada e Padrão Rítmico da Canção</h3>
+                <p style={{ margin: 0, fontSize: 13, color: '#a1a1aa' }}>
+                  Levada com subdivisão métrica 16th e setas de palhetada alternada.
+                </p>
+              </div>
+              <StrummingPatternWidget
+                songId={chart.songId}
+                songTitle={chart.title}
+                songBpm={chart.bpm}
+              />
+            </div>
+          )}
+
+          {learnMode === 'mixer' && (
+            <div
+              data-testid="play-mixer-viewport"
+              style={{ flex: 1, overflowY: 'auto', padding: '24px 20px', maxWidth: 1040, margin: '0 auto', width: '100%', boxSizing: 'border-box' }}
+            >
+              <div style={{ marginBottom: 16 }}>
+                <h3 style={{ margin: '0 0 4px', fontSize: 18, color: '#f4f4f5' }}>🎛️ Mixer Multi-Track Stems</h3>
+                <p style={{ margin: 0, fontSize: 13, color: '#a1a1aa' }}>
+                  Controle independente de volume, Mute, Solo e Pan para cada elemento do arranjo.
+                </p>
+              </div>
+              <StemsMixerWidget stemsAvailable={!audio?.isStudyMode} />
+            </div>
+          )}
         </div>
-      )}
-
-      {started && (
-        <LearnModeTabs mode={learnMode} onChange={setLearnMode} />
       )}
 
       {ended && stats && (
@@ -151,6 +650,33 @@ export function PlayScreen({ chart, audioUrl, onDifficultyChange, onExit }: Play
           isNewBest={stats.accuracy > bestAccuracy}
           onRetry={handleStart}
           onExit={() => onExit?.()}
+        />
+      )}
+
+      {/* Modal da Gravação Original (Camada A) */}
+      <OfficialRecordingModal
+        isOpen={isOfficialModalOpen}
+        onClose={() => setIsOfficialModalOpen(false)}
+        details={{
+          title: chart.title,
+          artist: chart.artist,
+          album: chart.album,
+          releaseYear: chart.releaseYear,
+          isrc: chart.isrc,
+          officialDurationSeconds: chart.officialDurationSeconds,
+          practiceDurationSeconds: chart.durationSeconds,
+          officialUrl: chart.officialUrl,
+          officialPlatform: chart.officialPlatform,
+        }}
+      />
+
+      {/* Modal do Equalizador Master & Limiter (Seção 8) */}
+      {audio && (
+        <EqualizerModal
+          isOpen={isEqualizerModalOpen}
+          onClose={() => setIsEqualizerModalOpen(false)}
+          audio={audio}
+          selectedInstrument={selectedInstrument}
         />
       )}
     </div>

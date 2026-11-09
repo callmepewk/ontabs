@@ -125,8 +125,15 @@ describe('Gate J.4 — Integração Controlada do Pipeline de Áudio (AudioAnaly
     });
 
     it('abstém-se em ruído branco puro através do Gate de Tonicidade', () => {
+      // Gerador pseudo-aleatório determinístico (LCG) para evitar flaky tests por Math.random
+      let seed = 123456789;
+      const lcg = () => {
+        seed = (seed * 1664525 + 1013904223) % 4294967296;
+        return seed / 4294967296;
+      };
+
       const noise = new Float32Array(2048);
-      for (let i = 0; i < 2048; i++) noise[i] = (Math.random() * 2 - 1) * 0.4;
+      for (let i = 0; i < 2048; i++) noise[i] = (lcg() * 2 - 1) * 0.4;
 
       const res = extractFrameNotes(noise, sampleRate, { strategy: 'polyphonic_sieve' });
       expect(res.isAbstention).toBe(true);
