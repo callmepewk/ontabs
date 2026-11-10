@@ -10,6 +10,7 @@ import {
   CatalogResponse,
 } from '@/services/musicService';
 import { Button, Card, Input, Skeleton } from '@/components/ui';
+import { ComparativeAudioDemonstrator } from '@/components/ComparativeAudioDemonstrator';
 
 type SegmentType = 'all' | 'guitar' | 'bass' | 'acoustic_guitar' | 'drums' | 'saxophone' | 'recent';
 type ViewMode = 'grid' | 'list';
@@ -60,7 +61,7 @@ export function LibraryPage({
   initialSearch = '',
   initialSegment = 'all',
 }: LibraryPageProps = {}) {
-  const [activeTab, setActiveTab] = useState<'library' | 'catalog'>('library');
+  const [activeTab, setActiveTab] = useState<'library' | 'catalog' | 'demonstrator'>('library');
   const [catalogData, setCatalogData] = useState<CatalogResponse | null>(null);
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [catalogFilter, setCatalogFilter] = useState<'all' | 'public_demo' | 'internal_validation' | 'restricted_or_pending'>('all');
@@ -246,10 +247,68 @@ export function LibraryPage({
             9 Obras
           </span>
         </button>
+
+        <button
+          data-testid="demonstrator-tab-btn"
+          onClick={() => setActiveTab('demonstrator')}
+          style={{
+            padding: '10px 18px',
+            fontSize: 14,
+            fontWeight: activeTab === 'demonstrator' ? 600 : 500,
+            color: activeTab === 'demonstrator' ? 'var(--text-primary)' : 'var(--text-secondary)',
+            background: 'none',
+            border: 'none',
+            borderBottom: activeTab === 'demonstrator' ? '2px solid #10b981' : '2px solid transparent',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            transition: 'all var(--duration-fast) var(--ease-spring)',
+          }}
+        >
+          <span>🎧 Demonstrador Auditivo (Gate 0)</span>
+          <span
+            style={{
+              fontSize: 11,
+              padding: '2px 8px',
+              borderRadius: 'var(--radius-sm)',
+              background: activeTab === 'demonstrator' ? 'rgba(16, 185, 129, 0.15)' : 'var(--surface-overlay)',
+              color: activeTab === 'demonstrator' ? '#10b981' : 'var(--text-muted)',
+              fontWeight: 600,
+            }}
+          >
+            Fidelidade Real
+          </span>
+        </button>
       </div>
 
       {activeTab === 'library' ? (
         <>
+          {/* Guia Rápido de Navegação e Estudo do Músico (Seção 7.1) */}
+          <div style={{
+            background: 'rgba(255, 255, 255, 0.02)',
+            border: '1px solid var(--border-subtle)',
+            borderRadius: 'var(--radius-md)',
+            padding: '12px 16px',
+            marginTop: 14,
+            marginBottom: 16,
+            fontSize: 12,
+            lineHeight: 1.5,
+            color: 'var(--text-secondary)',
+          }}>
+            <div style={{ fontWeight: 700, fontSize: 13, color: '#f4f4f5', marginBottom: 6, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span>🧭</span>
+              <span>Guia Rápido de Estudo e Navegação OnTabs 2.0</span>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 8 }}>
+              <div>🔍 <strong>Encontrar Obra:</strong> Busque por título, artista ou tonalidade (ex: F#m, G, Bb).</div>
+              <div>🎼 <strong>Tablatura & Levada:</strong> Clique em <em>Ver Tablatura</em> para acessar o grid rítmico de 16 avos e acordes.</div>
+              <div>🎸 <strong>Highway Play-Along:</strong> Clique em <em>Praticar</em> para tocar com a gravação original sincronizada.</div>
+              <div>🎙️ <strong>Ouvinte Ativo:</strong> Abra a tablatura para afinar em cents ou praticar com o metrônomo interativo.</div>
+              <div>🎧 <strong>Fidelidade Acústica:</strong> <button onClick={() => setActiveTab('demonstrator')} style={{ background: 'none', border: 'none', color: '#10b981', textDecoration: 'underline', cursor: 'pointer', padding: 0, font: 'inherit', fontWeight: 600 }}>Ouvir faixas isoladas (Gate 0)</button></div>
+            </div>
+          </div>
+
           {/* Segmentação por Clique (Botões de Categoria de Instrumento) */}
           <div
             style={{
@@ -457,30 +516,64 @@ export function LibraryPage({
                   }}
                 >
                   <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
                       <span
                         style={{
-                          fontSize: 11,
+                          fontSize: 10,
                           background: 'var(--surface-overlay)',
                           color: 'var(--text-secondary)',
                           border: '1px solid var(--border-subtle)',
                           padding: '2px 8px',
                           borderRadius: 'var(--radius-sm)',
                           textTransform: 'uppercase',
-                          fontWeight: 600,
+                          fontWeight: 700,
                           letterSpacing: '0.04em',
                         }}
                       >
                         {s.instrument || 'guitar'}
                       </span>
-                      <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                        {s.bpm ? `${s.bpm} BPM` : ''} {s.key ? `· Tom: ${s.key}` : ''}
+                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                        {s.bpm ? `${s.bpm} BPM` : ''} {(s.songKey || s.key) ? `· Tom: ${s.songKey || s.key}` : ''}
                       </span>
                     </div>
-                    <h3 style={{ margin: '14px 0 4px', fontSize: 16, fontWeight: 700, color: 'var(--text-primary)' }}>
-                      {s.title}
-                    </h3>
-                    <p style={{ color: 'var(--text-secondary)', fontSize: 13, margin: 0 }}>{s.artist}</p>
+
+                    <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+                      {s.coverUrl ? (
+                        <img
+                          src={s.coverUrl}
+                          alt={s.title}
+                          style={{ width: 54, height: 54, borderRadius: 8, objectFit: 'cover', border: '1px solid var(--border-subtle)', flexShrink: 0 }}
+                        />
+                      ) : (
+                        <div style={{ width: 54, height: 54, borderRadius: 8, background: '#1c1d29', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, flexShrink: 0 }}>
+                          🎵
+                        </div>
+                      )}
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {s.title}
+                        </h3>
+                        <p style={{ color: 'var(--text-secondary)', fontSize: 12, margin: '2px 0 0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {s.artist} {s.releaseYear ? `(${s.releaseYear})` : ''}
+                        </p>
+                        {s.album && (
+                          <p style={{ color: 'var(--text-muted)', fontSize: 11, margin: '2px 0 0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            💿 {s.album}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    {s.isrc && (
+                      <div style={{ marginTop: 10, fontSize: 10, color: 'var(--text-muted)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span>ISRC: <code style={{ color: '#38bdf8' }}>{s.isrc}</code></span>
+                        {s.officialReferenceUrl && (
+                          <a href={s.officialReferenceUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--accent-primary)', textDecoration: 'none' }}>
+                            Ver Ref ↗
+                          </a>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <div style={{ display: 'flex', gap: 10, marginTop: 20 }}>
@@ -513,7 +606,8 @@ export function LibraryPage({
                       background: 'var(--surface-elevated)',
                     }}
                   >
-                    <th style={{ padding: '14px 18px' }}>Título & Artista</th>
+                    <th style={{ padding: '14px 18px' }}>Obra & Capa</th>
+                    <th style={{ padding: '14px 18px' }}>Álbum & ISRC</th>
                     <th style={{ padding: '14px 18px' }}>Instrumento</th>
                     <th style={{ padding: '14px 18px' }}>BPM</th>
                     <th style={{ padding: '14px 18px' }}>Tonalidade</th>
@@ -529,9 +623,28 @@ export function LibraryPage({
                         transition: 'background var(--duration-fast) var(--ease-spring)',
                       }}
                     >
-                      <td style={{ padding: '14px 18px' }}>
-                        <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{s.title}</div>
-                        <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>{s.artist}</div>
+                      <td style={{ padding: '12px 18px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                          {s.coverUrl ? (
+                            <img
+                              src={s.coverUrl}
+                              alt={s.title}
+                              style={{ width: 42, height: 42, borderRadius: 6, objectFit: 'cover', border: '1px solid var(--border-subtle)' }}
+                            />
+                          ) : (
+                            <div style={{ width: 42, height: 42, borderRadius: 6, background: '#1c1d29', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                              🎵
+                            </div>
+                          )}
+                          <div>
+                            <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{s.title}</div>
+                            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>{s.artist} {s.releaseYear ? `(${s.releaseYear})` : ''}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td style={{ padding: '12px 18px', fontSize: 12, color: 'var(--text-secondary)' }}>
+                        <div>{s.album || '—'}</div>
+                        {s.isrc && <code style={{ fontSize: 10, color: '#38bdf8' }}>{s.isrc}</code>}
                       </td>
                       <td style={{ padding: '14px 18px' }}>
                         <span
@@ -551,8 +664,8 @@ export function LibraryPage({
                       <td style={{ padding: '14px 18px', color: 'var(--text-secondary)' }}>
                         {s.bpm || '—'}
                       </td>
-                      <td style={{ padding: '14px 18px', color: 'var(--text-primary)', fontWeight: 600 }}>
-                        {s.key || '—'}
+                      <td style={{ padding: '14px 18px', color: '#10b981', fontWeight: 700 }}>
+                        {s.songKey || s.key || '—'}
                       </td>
                       <td style={{ padding: '14px 18px', textAlign: 'right' }}>
                         <div style={{ display: 'inline-flex', gap: 8 }}>
@@ -660,7 +773,7 @@ export function LibraryPage({
             </div>
           )}
         </>
-      ) : (
+      ) : activeTab === 'catalog' ? (
         /* Seção do Catálogo Verificado */
         <div style={{ marginTop: 24 }}>
           {/* Header Explicativo de Direitos e Soberania */}
@@ -892,6 +1005,9 @@ export function LibraryPage({
             </div>
           )}
         </div>
+      ) : (
+        /* Seção do Demonstrador Comparativo Real (Gate 0) */
+        <ComparativeAudioDemonstrator />
       )}
     </div>
   );

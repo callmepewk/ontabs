@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Database } from '../db';
 import { dispatchApiRequest } from '../routes';
+import { createSessionForUser } from '../auth';
 import { evaluateAccessState, authorizeProtectedOperation, UserAccessRecord } from '../accessStateMachine';
 
 const TEST_DB_PATH = path.join(process.cwd(), 'data', 'test-admin-store.json');
@@ -227,5 +228,83 @@ describe('FASE ADMIN: Acesso Ilimitado e Autorização Segura no Servidor', () =
     const loaded = reloadedDb.findUserById(userRec.id);
     expect(loaded).not.toBeNull();
     expect(loaded?.role).toBe('owner');
+  });
+
+  it('9. Sessão autenticada do Proprietário (Owner) via Bearer token concede ADMIN_UNLIMITED sem expiração de trial', async () => {
+    // Cria usuário owner e sessão válida no banco
+    const owner = db.createUser({
+      id: 'owner_test_1',
+      email: 'pedro.cto@ontabs.test',
+      name: 'Pedro Henrique',
+      role: 'owner',
+      passwordHash: 'hash',
+      salt: 'salt',
+      status: 'active',
+      trialStartedAt: null,
+      trialEndsAt: null,
+      trialConsumed: true,
+      subscriptionStatus: 'none',
+      planCode: 'premium',
+      analysesThisMonth: 0,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+    const session = createSessionForUser(db, owner.id);
+
+    const res = await apiGet('/api/entitlement/status', {
+      'Authorization': `Bearer ${session.token}`,
+    });
+
+    expect(res.status).toBe(200);
+    expect(res.data.accessState).toBe('ADMIN_UNLIMITED');
+    expect(res.data.isAuthorized).toBe(true);
+    expect(res.data.role).toBe('owner');
+    expect(res.data.remainingTrialHours).toBe(999999);
+  });
+
+  it('10. Cabeçalho arbitrário ou chave hardcoded antiga NÃO é aceita como bypass sem identidade', async () => {
+    const res = await apiGet('/api/entitlement/status', {
+      'X-Ontabs-Admin-Key': 'ontabs-sovereign-admin-2026',
+    });
+
+    expect(res.status).toBe(200);
+    expect(res.data.accessState).not.toBe('ADMIN_UNLIMITED');
+    expect(res.data.role).toBe('visitor');
+  });
+
+  it('11. Autenticação M2M via x-ontabs-admin-secret funciona EXCLUSIVAMENTE se variável de ambiente estiver definida', async () => {
+    // Sem variável de ambiente definida:
+    delete process.env.ONTABS_ADMIN_SECRET;
+    const resBlocked = await apiGet('/api/entitlement/status', {
+      'x-ontabs-admin-secret': 'super_secret_env_value_12345',
+    });
+    expect(resBlocked.data.role).toBe('visitor');
+
+    // Com variável de ambiente definida no processo:
+    process.env.ONTABS_ADMIN_SECRET = 'super_secret_env_value_12345';
+    // Garante que o usuário existe no DB de teste
+    db.createUser({
+      id: 'pedro_m2m',
+      email: 'pedro.cto@ontabs.test',
+      name: 'Pedro CTO',
+      role: 'owner',
+      passwordHash: 'h',
+      salt: 's',
+      status: 'active',
+      trialStartedAt: null,
+      trialEndsAt: null,
+      trialConsumed: true,
+      subscriptionStatus: 'none',
+      planCode: 'premium',
+      analysesThisMonth: 0,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+
+    const resAllowed = await apiGet('/api/entitlement/status', {
+      'x-ontabs-admin-secret': 'super_secret_env_value_12345',
+    });
+    expect(resAllowed.data.accessState).toBe('ADMIN_UNLIMITED');
+    expect(resAllowed.data.role).toBe('owner');
   });
 });

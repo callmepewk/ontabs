@@ -20,8 +20,10 @@ export class GamepadManager {
   };
 
   constructor() {
-    window.addEventListener('gamepadconnected', (e) => this.handleConnect(e as GamepadEvent));
-    window.addEventListener('gamepaddisconnected', (e) => this.handleDisconnect(e as GamepadEvent));
+    if (typeof window !== 'undefined') {
+      window.addEventListener('gamepadconnected', (e) => this.handleConnect(e as GamepadEvent));
+      window.addEventListener('gamepaddisconnected', (e) => this.handleDisconnect(e as GamepadEvent));
+    }
   }
 
   private handleConnect(e: GamepadEvent) {

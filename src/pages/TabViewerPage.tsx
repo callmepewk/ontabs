@@ -4,18 +4,21 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Tab, Instrument } from '@/types/domain';
+import { Tab, Instrument, Song } from '@/types/domain';
 import { tabService } from '@/services/tabService';
+import { musicService } from '@/services/musicService';
 import { validateTabNotes, TabValidationResult } from '@/engine/tabValidation';
 import { ArrangementMapViewer } from '@/components/ArrangementMapViewer';
 import { MultiInstrumentAdapter } from '@/components/MultiInstrumentAdapter';
 import { EqualizerControl } from '@/components/EqualizerControl';
 import { ActiveListenerWidget } from '@/components/ActiveListenerWidget';
+import { SynchronizedTabPlayer } from '@/components/SynchronizedTabPlayer';
 import { Button, Card } from '@/components/ui';
 
 export function TabViewerPage() {
   const { id } = useParams<{ id: string }>();
   const [tab, setTab] = useState<Tab | null>(null);
+  const [song, setSong] = useState<Song | null>(null);
   const [loading, setLoading] = useState(true);
   const [validation, setValidation] = useState<TabValidationResult | null>(null);
   const [currentInstrument, setCurrentInstrument] = useState<Instrument>('guitar');
@@ -31,6 +34,11 @@ export function TabViewerPage() {
           setTab(data);
           setCurrentInstrument(data.instrument || 'guitar');
           setCurrentDifficulty(data.difficulty || 'intermediate');
+
+          if (data.songId) {
+            musicService.getSong(data.songId).then((s) => setSong(s)).catch(() => null);
+          }
+
           // Executa validação de integridade musical
           const val = validateTabNotes(
             (data.notes || []).map((n: any) => ({
@@ -92,7 +100,7 @@ export function TabViewerPage() {
           </Link>
           <h1 className="page-title" style={{ marginTop: 4, marginBottom: 4 }}>{tab.title}</h1>
           <p className="page-subtitle" style={{ margin: 0 }}>
-            {tab.artist} · Instrumento Atual: <strong style={{ color: 'var(--accent-primary)' }}>{currentInstrument.toUpperCase()}</strong> · BPM: {tab.bpm} · Dificuldade: {currentDifficulty.toUpperCase()}
+            {tab.artist} · Tom: <strong style={{ color: '#10b981' }}>{song?.songKey || song?.key || '—'}</strong> · Instrumento: <strong style={{ color: 'var(--accent-primary)' }}>{currentInstrument.toUpperCase()}</strong> · BPM: {tab.bpm} · Afinação: <strong>{Array.isArray(tab.tuning) ? tab.tuning.join(' ') : 'E A D G B E'}</strong>
           </p>
         </div>
 
@@ -150,7 +158,7 @@ export function TabViewerPage() {
       )}
 
       {activeTabTool === 'tuner' && (
-        <ActiveListenerWidget />
+        <ActiveListenerWidget activeTab={tab} />
       )}
 
       {/* Relatório de Validação Musical de Domínio */}
@@ -179,48 +187,16 @@ export function TabViewerPage() {
         </div>
       )}
 
-      {/* Grid de Tablatura (Staff) */}
-      <div className="card" style={{ overflowX: 'auto', padding: '24px 16px', background: '#09090b', fontFamily: 'monospace' }}>
-        <div style={{ minWidth: 600 }}>
-          {stringNames.map((strName, strIdx) => {
-            const stringNumber = strIdx + 1; // 1 = mais aguda
-            return (
-              <div key={stringNumber} style={{ display: 'flex', alignItems: 'center', height: 28, position: 'relative' }}>
-                <div style={{ width: 30, fontWeight: 'bold', color: '#10b981' }}>{strName}|</div>
-                <div style={{ flex: 1, height: 2, background: '#27272a', position: 'relative' }}>
-                  {/* Notas posicionadas ao longo da corda */}
-                  {tab.notes && tab.notes
-                    .filter((n: any) => (n.stringNumber || (n.strings ? n.strings[0] : 1)) === stringNumber)
-                    .map((n: any, noteIdx) => {
-                      const leftPercent = Math.min(95, Math.max(5, (n.timestamp / (tab.durationSeconds || 60)) * 100));
-                      return (
-                        <div
-                          key={noteIdx}
-                          title={`Tempo: ${n.timestamp}s, Casa: ${n.fret}`}
-                          style={{
-                            position: 'absolute',
-                            left: `${leftPercent}%`,
-                            top: -11,
-                            background: '#10b981',
-                            color: '#000',
-                            borderRadius: 4,
-                            padding: '1px 5px',
-                            fontSize: 12,
-                            fontWeight: 'bold',
-                            transform: 'translateX(-50%)',
-                          }}
-                        >
-                          {n.fret !== undefined ? n.fret : 0}
-                        </div>
-                      );
-                    })}
-                </div>
-                <div style={{ width: 10, color: '#27272a' }}>|</div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      {/* Aba de Tablatura com Player Sincronizado Interativo */}
+      {activeTabTool === 'tab' && (
+        <SynchronizedTabPlayer
+          initialTab={tab}
+          onSave={async (updatedTab) => {
+            await tabService.save(updatedTab);
+            setTab(updatedTab);
+          }}
+        />
+      )}
 
       <div style={{ marginTop: 24, display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted)', fontSize: 13 }}>
         <div>Total de notas detectadas: {tab.notes?.length || 0}</div>

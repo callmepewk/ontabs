@@ -60,6 +60,14 @@ export interface DrawConfig {
   laneColors: string[];
 }
 
+interface HitEffect {
+  x: number;
+  y: number;
+  createdAt: number;
+  color: string;
+  text: string;
+}
+
 export class GameEngine {
   private chart: GameChart;
   private audio: IPlayAudioEngine;
@@ -67,11 +75,13 @@ export class GameEngine {
   private windows: Required<TimingWindowsConfig>;
   private ctx2d: CanvasRenderingContext2D | null = null;
   private drawConfig: DrawConfig | null = null;
+  private hitEffects: HitEffect[] = [];
 
   private notes: ChartNote[];
   private stats: GameStats;
   private rafId: number | null = null;
   private running = false;
+  private isLaneHeldCallback: ((lane: number) => boolean) | null = null;
 
   constructor(
     chart: GameChart,
@@ -123,6 +133,33 @@ export class GameEngine {
     if (this.rafId) cancelAnimationFrame(this.rafId);
   }
 
+  seek(targetTime: number): void {
+    const missThreshold = this.windows.missMs / 1000;
+    for (const note of this.notes) {
+      if (note.timestamp < targetTime - missThreshold) {
+        note.hit = false;
+        note.missed = true;
+        note.activeSustain = false;
+      } else {
+        note.hit = false;
+        note.missed = false;
+        note.activeSustain = false;
+      }
+    }
+  }
+
+  setIsLaneHeldCallback(cb: (lane: number) => boolean) {
+    this.isLaneHeldCallback = cb;
+  }
+
+  releaseLane(lane: number): void {
+    for (const note of this.notes) {
+      if ((note.lane === lane || note.lanes?.includes(lane)) && note.activeSustain) {
+        note.activeSustain = false;
+      }
+    }
+  }
+
   /**
    * Executa um ciclo de atualização do jogo.
    * Suporta currentTimeOverride para testes unitários matemáticos determinísticos.
@@ -137,6 +174,26 @@ export class GameEngine {
       if (diffMs > this.windows.missMs) {
         note.missed = true;
         this.registerJudgement(note, 'miss', diffMs);
+      }
+    }
+
+    // Processamento contínuo de sustentação e hold
+    for (const note of this.notes) {
+      if (note.activeSustain && note.duration) {
+        const durSec = note.duration / 1000;
+        const endTime = note.timestamp + durSec;
+        const isHeld = this.isLaneHeldCallback ? this.isLaneHeldCallback(note.lane) : true;
+
+        if (!isHeld) {
+          note.activeSustain = false;
+        } else if (t >= endTime) {
+          note.activeSustain = false;
+          note.sustainComplete = true;
+          this.stats.score += 40 * this.stats.multiplier;
+        } else {
+          // Pontuação por manter a nota sustentada em tempo real
+          this.stats.score += 1 * this.stats.multiplier;
+        }
       }
     }
 
@@ -169,6 +226,10 @@ export class GameEngine {
 
     const judgement = this.judge(bestDiff);
     best.hit = true;
+    if (judgement !== 'miss' && best.type === 'sustain') {
+      best.activeSustain = true;
+      best.sustainScoreAccumulated = 0;
+    }
     return this.registerJudgement(best, judgement, bestDiff);
   }
 
@@ -196,6 +257,19 @@ export class GameEngine {
     this.stats.accuracy = this.stats.judged > 0 ? Math.round((hit / this.stats.judged) * 1000) / 10 : 100;
 
     const result: HitResult = { noteId: note.id, judgement, deltaMs };
+
+    if (this.drawConfig && judgement !== 'miss') {
+      const laneWidth = this.drawConfig.width / this.drawConfig.laneCount;
+      const x = note.lane * laneWidth + laneWidth / 2;
+      this.hitEffects.push({
+        x,
+        y: this.drawConfig.hitZoneY,
+        createdAt: performance.now(),
+        color: this.drawConfig.laneColors[note.lane % this.drawConfig.laneColors.length],
+        text: judgement === 'perfect' ? 'PERFECT!' : judgement === 'great' ? 'GREAT!' : 'GOOD!',
+      });
+    }
+
     this.callbacks.onHit?.(result, { ...this.stats });
     this.callbacks.onStatsChange?.({ ...this.stats });
     return result;
@@ -231,40 +305,130 @@ export class GameEngine {
       ctx.fillRect(l * laneWidth, 0, laneWidth - 2, height);
     }
 
-    // hit zone
-    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    // hit zone & targets
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
     ctx.fillRect(0, hitZoneY - 4, width, 8);
 
-    // notas visíveis na janela de aproximação
-    for (const note of this.notes) {
-      if (note.hit) continue;
-      const timeToHit = note.timestamp - currentTime;
-      if (timeToHit > APPROACH_TIME_S || timeToHit < -0.3) continue;
+    for (let l = 0; l < laneCount; l++) {
+      const cx = l * laneWidth + laneWidth / 2;
+      const targetColor = laneColors[l % laneColors.length];
 
-      const progress = 1 - timeToHit / APPROACH_TIME_S; // 0 = topo, 1 = hit zone
-      const y = progress * hitZoneY;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, hitZoneY, 18, 0, Math.PI * 2);
+      ctx.strokeStyle = targetColor;
+      ctx.lineWidth = 2.5;
+      ctx.shadowColor = targetColor;
+      ctx.shadowBlur = 8;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, hitZoneY, 13, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // notas visíveis na janela de aproximação e notas sustentadas ativamente
+    for (const note of this.notes) {
+      const durSec = (note.duration || 0) / 1000;
+      const isSustaining = Boolean(note.hit && note.activeSustain);
+
+      if (note.hit && !isSustaining) continue;
+
+      const timeToHit = note.timestamp - currentTime;
+      if (!isSustaining && (timeToHit > APPROACH_TIME_S || timeToHit < -0.3)) continue;
+
       const lanes = note.lanes ?? [note.lane];
 
       for (const lane of lanes) {
         const x = lane * laneWidth + laneWidth / 2;
         const color = note.missed ? 'rgba(255,255,255,0.15)' : laneColors[lane % laneColors.length];
-        ctx.beginPath();
-        ctx.fillStyle = color;
-        ctx.shadowColor = color;
-        ctx.shadowBlur = note.missed ? 0 : 14;
-        const radius = note.type === 'chord' ? 20 : 16;
-        ctx.arc(x, y, radius, 0, Math.PI * 2);
-        ctx.fill();
 
-        if (note.type === 'sustain' && note.duration) {
-          const tailLen = (note.duration / 1000 / APPROACH_TIME_S) * hitZoneY;
+        if (isSustaining) {
+          // NOTA SENDO SUSTENTADA NA HIT ZONE (HOLDING ATIVO)
+          const remainingSec = Math.max(0, (note.timestamp + durSec) - currentTime);
+          const remainingTailLen = (remainingSec / APPROACH_TIME_S) * hitZoneY;
+
+          if (remainingTailLen > 0) {
+            ctx.save();
+            ctx.fillStyle = color;
+            ctx.shadowColor = color;
+            ctx.shadowBlur = 18;
+            ctx.globalAlpha = 0.65;
+            ctx.fillRect(x - 5, Math.max(0, hitZoneY - remainingTailLen), 10, remainingTailLen);
+
+            // Linha neon central da cauda
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(x, hitZoneY);
+            ctx.lineTo(x, Math.max(0, hitZoneY - remainingTailLen));
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Cabeça da nota vibrando na Hit Zone
+          ctx.beginPath();
           ctx.fillStyle = color;
-          ctx.globalAlpha = 0.35;
-          ctx.fillRect(x - 4, y, 8, tailLen);
-          ctx.globalAlpha = 1;
+          ctx.shadowColor = '#ffffff';
+          ctx.shadowBlur = 22;
+          ctx.arc(x, hitZoneY, 18 + Math.sin(currentTime * 24) * 2, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // NOTA EM APROXIMAÇÃO
+          const progress = 1 - timeToHit / APPROACH_TIME_S; // 0 = topo, 1 = hit zone
+          const y = progress * hitZoneY;
+
+          if (note.type === 'sustain' && durSec > 0) {
+            const tailLen = (durSec / APPROACH_TIME_S) * hitZoneY;
+            ctx.save();
+            ctx.fillStyle = color;
+            ctx.shadowColor = color;
+            ctx.shadowBlur = 8;
+            ctx.globalAlpha = 0.45;
+            ctx.fillRect(x - 4, Math.max(0, y - tailLen), 8, tailLen);
+            ctx.restore();
+          }
+
+          ctx.beginPath();
+          ctx.fillStyle = color;
+          ctx.shadowColor = color;
+          ctx.shadowBlur = note.missed ? 0 : 14;
+          const radius = note.type === 'chord' ? 20 : 16;
+          ctx.arc(x, y, radius, 0, Math.PI * 2);
+          ctx.fill();
         }
       }
       ctx.shadowBlur = 0;
+    }
+
+    // Partículas e efeitos de acerto (sparks & floating feedback)
+    const now = performance.now();
+    this.hitEffects = this.hitEffects.filter((fx) => now - fx.createdAt < 400);
+
+    for (const fx of this.hitEffects) {
+      const progress = (now - fx.createdAt) / 400; // 0..1
+      const alpha = 1 - progress;
+      const radius = 18 + progress * 24;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(fx.x, fx.y, radius, 0, Math.PI * 2);
+      ctx.strokeStyle = fx.color;
+      ctx.lineWidth = 3 * alpha;
+      ctx.globalAlpha = alpha;
+      ctx.shadowColor = fx.color;
+      ctx.shadowBlur = 12;
+      ctx.stroke();
+
+      ctx.font = '900 13px sans-serif';
+      ctx.fillStyle = fx.text.includes('PERFECT') ? '#3ddc97' : fx.text.includes('GREAT') ? '#ffd166' : '#fff';
+      ctx.textAlign = 'center';
+      ctx.shadowColor = '#000';
+      ctx.shadowBlur = 4;
+      ctx.fillText(fx.text, fx.x, fx.y - 24 - progress * 16);
+      ctx.restore();
     }
   }
 }

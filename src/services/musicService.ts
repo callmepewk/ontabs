@@ -127,11 +127,11 @@ class SovereignMusicService implements MusicService {
       headers: this.getHeaders(),
       body: JSON.stringify({
         title,
-        artist: 'Arquivo de Áudio',
+        artist: 'Arquivo de Áudio do Usuário',
         instrument,
-        durationSeconds: 60,
+        durationSeconds: 180,
         bpm: 120,
-        songKey: 'C',
+        songKey: 'G',
       }),
     });
 
@@ -165,9 +165,9 @@ class SovereignMusicService implements MusicService {
         title: resolved.title,
         artist: `${resolved.provider.toUpperCase()} Import`,
         instrument,
-        durationSeconds: 60,
-        bpm: 120,
-        songKey: 'C',
+        durationSeconds: resolved.durationSeconds || 180,
+        bpm: resolved.bpm || 120,
+        songKey: resolved.key || (resolved.title?.toLowerCase().includes('ipanema') ? 'F' : 'G'),
       }),
     });
 

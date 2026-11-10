@@ -13,6 +13,11 @@ export interface ChartNote {
   hit?: boolean;
   missed?: boolean;
   provenance?: 'USER_EXTRACTED' | 'SYNTHETIC_DEMO';
+  activeSustain?: boolean;
+  sustainComplete?: boolean;
+  sustainScoreAccumulated?: number;
+  midiPitch?: number;      // Altura real da nota musical (MIDI 0-127) para fidelidade de áudio
+  midiPitches?: number[];  // Alturas reais do acorde
 }
 
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'expert';
@@ -21,12 +26,27 @@ export interface GameChart {
   songId: string;
   title: string;
   artist: string;
+  album?: string;
+  releaseYear?: number;
   bpm: number;
+  bpmSource?: string;
   laneCount: 5 | 6;
   difficulty: Difficulty;
   notes: ChartNote[];
   durationSeconds: number;
+  officialDurationSeconds?: number;
+  officialUrl?: string;
+  officialPlatform?: string;
+  isrc?: string;
+  rhythmStyle?: string;
+  tuning?: string;
+  instrument?: string;
   provenance?: 'USER_EXTRACTED' | 'SYNTHETIC_DEMO';
+  lyrics?: Array<{ time: number; text: string }>;
+  lyricsProvenance?: string;
+  chords?: Array<{ name: string; timestamp: number; frequencies?: number[]; frets?: (number | string)[] }>;
+  songKey?: string;
+  sections?: SongSection[];
 }
 
 // Evento de origem, derivado da tablatura real do OnTabs.
@@ -35,6 +55,8 @@ export interface TabEvent {
   timestamp: number;       // segundos
   strings: number[];       // cordas/posições tocadas simultaneamente (1 = single note, 2+ = chord)
   sustainMs?: number;
+  midiPitch?: number;      // Altura real da nota musical (MIDI pitch)
+  midiPitches?: number[];  // Alturas reais do acorde
 }
 
 export type HitJudgement = 'perfect' | 'great' | 'good' | 'miss';
@@ -77,7 +99,14 @@ export interface ProgressRecord {
   updatedAt: number;
 }
 
-export type LearnMode = 'game' | 'tab' | 'chords' | 'rhythm';
+export type LearnMode = 'game' | 'tab' | 'chords' | 'rhythm' | 'mixer';
+
+export interface SongSection {
+  id?: string;
+  name: string;
+  startTime: number;
+  endTime?: number;
+}
 
 export interface GamepadInfo {
   index: number;

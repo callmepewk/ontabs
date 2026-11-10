@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="grad_song_mpb_construcao" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#374151" />
+      <stop offset="100%" stop-color="#111827" />
+    </linearGradient>
+    <radialGradient id="vinyl_song_mpb_construcao" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#000" stop-opacity="0.9" />
+      <stop offset="35%" stop-color="#18181b" stop-opacity="0.4" />
+      <stop offset="70%" stop-color="#000" stop-opacity="0.8" />
+      <stop offset="100%" stop-color="#27272a" stop-opacity="0.2" />
+    </radialGradient>
+  </defs>
+
+  <!-- Fundo do Álbum -->
+  <rect width="400" height="400" rx="12" fill="url(#grad_song_mpb_construcao)" />
+
+  <!-- Textura de Disco de Vinil -->
+  <circle cx="200" cy="200" r="170" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1.5" />
+  <circle cx="200" cy="200" r="145" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1" />
+  <circle cx="200" cy="200" r="120" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1.5" />
+  <circle cx="200" cy="200" r="95" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="1" />
+
+  <!-- Selo Central do Disco -->
+  <circle cx="200" cy="200" r="65" fill="#111827" stroke="#e5e7eb" stroke-width="2.5" />
+  <circle cx="200" cy="200" r="12" fill="#09090b" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" />
+
+  <!-- Badge de Status Forense -->
+  <g transform="translate(20, 24)">
+    <rect width="162" height="22" rx="4" fill="rgba(0,0,0,0.65)" stroke="#10b981" stroke-width="1" />
+    <text x="9" y="15" fill="#10b981" font-family="system-ui, -apple-system, sans-serif" font-size="10" font-weight="800" letter-spacing="1">VERIFIED CANONICAL</text>
+  </g>
+
+  <!-- Gênero / Ano -->
+  <text x="380" y="38" text-anchor="end" fill="rgba(255,255,255,0.6)" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="600">MPB / Poesia · 1971</text>
+
+  <!-- Barra de Acento Estilizada -->
+  <rect x="24" y="278" width="48" height="4" rx="2" fill="#e5e7eb" />
+
+  <!-- Informações Tipográficas Oficiais do Álbum -->
+  <text x="24" y="312" fill="#ffffff" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800" letter-spacing="-0.5">Construção</text>
+  <text x="24" y="340" fill="#e5e7eb" font-family="system-ui, -apple-system, sans-serif" font-size="15" font-weight="700">Chico Buarque</text>
+  <text x="24" y="364" fill="rgba(255,255,255,0.7)" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="500">Álbum: Construção</text>
+
+  <!-- Marca d'Água Discreta OnTabs -->
+  <text x="380" y="385" text-anchor="end" fill="rgba(255,255,255,0.3)" font-family="system-ui, -apple-system, sans-serif" font-size="10" font-weight="700" letter-spacing="1">ONTABS CANONICAL</text>
+</svg>

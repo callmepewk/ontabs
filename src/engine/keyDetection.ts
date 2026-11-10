@@ -99,3 +99,32 @@ export function detectKeyFromChroma(chroma: number[] | Float32Array): KeyResult 
     correlation: Number(bestScore.toFixed(3)),
   };
 }
+
+/**
+ * Detecta tonalidade musical Krumhansl-Schmuckler a partir de um conjunto de notas com frequência/MIDI.
+ */
+export function detectKeyFromNotes(notes: { midi?: number; frequency?: number }[]): KeyResult {
+  const chroma = new Float32Array(12);
+  for (const n of notes) {
+    let midi = n.midi;
+    if (midi === undefined && n.frequency && n.frequency > 0) {
+      midi = Math.round(69 + 12 * Math.log2(n.frequency / 440));
+    }
+    if (midi !== undefined && midi >= 0 && midi <= 127) {
+      chroma[midi % 12] += 1;
+    }
+  }
+
+  // Normalização
+  let max = 0;
+  for (let i = 0; i < 12; i++) {
+    if (chroma[i] > max) max = chroma[i];
+  }
+  if (max > 0) {
+    for (let i = 0; i < 12; i++) {
+      chroma[i] /= max;
+    }
+  }
+
+  return detectKeyFromChroma(chroma);
+}

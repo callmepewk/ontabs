@@ -17,7 +17,15 @@ export function TouchControls({ laneCount, laneColors, input }: TouchControlsPro
           style={{ background: laneColors[lane % laneColors.length] }}
           onPointerDown={(e) => {
             e.preventDefault();
-            input.touchHit(lane);
+            input.touchDown(lane);
+          }}
+          onPointerUp={(e) => {
+            e.preventDefault();
+            input.touchUp(lane);
+          }}
+          onPointerCancel={(e) => {
+            e.preventDefault();
+            input.touchUp(lane);
           }}
         />
       ))}

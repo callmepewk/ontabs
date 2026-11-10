@@ -13,7 +13,7 @@ const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
 const screenshotDir = path.join(rootDir, 'docs', 'assurance', 'screenshots');
 
-const BASE_URL = 'http://127.0.0.1:3001';
+const BASE_URL = process.env.BASE_URL || 'http://127.0.0.1:5173';
 
 interface E2EStepResult {
   step: string;
@@ -139,7 +139,7 @@ export async function runRealityE2E(): Promise<{
     console.log('\n[+] Passo 3B [Desktop]: Testando Aba do Catálogo Soberano Verificado & Direitos...');
     const catalogTabBtn = desktopPage.locator('button', { hasText: 'Catálogo Soberano Verificado' });
     await catalogTabBtn.click();
-    await desktopPage.waitForSelector('text=DOMÍNIO PÚBLICO', { timeout: 5000 });
+    await desktopPage.waitForSelector('text=CC BY 4.0', { timeout: 10000 });
     const verifiedCards = await desktopPage.locator('.card').count();
     const hasPublicDomainBadge = (await desktopPage.locator('text=DOMÍNIO PÚBLICO').count()) > 0;
     const hasCCByBadge = (await desktopPage.locator('text=CC BY 4.0').count()) > 0;

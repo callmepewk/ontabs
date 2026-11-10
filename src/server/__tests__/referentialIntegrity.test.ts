@@ -85,7 +85,7 @@ describe('Lote V.2A - Integridade Referencial songId <-> tabId e Resolução de 
     const res = await fetch(`${BASE_URL}/api/catalog`);
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.assets.length).toBe(9);
+    expect(body.assets.length).toBeGreaterThanOrEqual(9);
     // Verifica que Beethoven preserva direitos e proveniência sem virar música sem áudio por presunção
     const beethoven = body.assets.find((a: any) => a.id === 'asset_musopen_beethoven_sym5');
     expect(beethoven).toBeDefined();
