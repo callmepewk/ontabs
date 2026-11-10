@@ -1,8 +1,9 @@
 // src/engine/stemsMixer.ts
 // Ontabs Multi-Track Stems Mixer
 // Mixer de 4+ canais para reprodução sincronizada de stems com Solo, Mute, Volume e Pan estéreo.
+// Unificação canônica entre o padrão Demucs ('drums', 'bass', 'vocals', 'other') e Play-Along ('guitar')
 
-export type StemType = 'vocals' | 'drums' | 'bass' | 'other' | 'mix';
+export type StemType = 'vocals' | 'drums' | 'bass' | 'guitar' | 'other' | 'mix';
 
 export interface StemChannelState {
   id: StemType;
@@ -19,7 +20,7 @@ export const DEFAULT_STEM_CHANNELS: StemChannelState[] = [
   { id: 'vocals', name: 'Voz (Vocals)', volume: 1.0, pan: 0, muted: false, solo: false, loaded: false },
   { id: 'drums', name: 'Bateria (Drums)', volume: 1.0, pan: 0, muted: false, solo: false, loaded: false },
   { id: 'bass', name: 'Baixo (Bass)', volume: 1.0, pan: 0, muted: false, solo: false, loaded: false },
-  { id: 'other', name: 'Instrumental / Guitarras (Other)', volume: 1.0, pan: 0, muted: false, solo: false, loaded: false },
+  { id: 'other', name: 'Guitarras / Instrumental (Other / Guitar)', volume: 1.0, pan: 0, muted: false, solo: false, loaded: false },
   { id: 'mix', name: 'Mix Original', volume: 1.0, pan: 0, muted: false, solo: false, loaded: false },
 ];
 
@@ -32,9 +33,13 @@ export function calculateEffectiveChannelGains(channels: StemChannelState[]): Re
     vocals: 0,
     drums: 0,
     bass: 0,
+    guitar: 0,
     other: 0,
     mix: 0,
   };
+
+  const hasExplicitGuitar = channels.some((c) => c.id === 'guitar');
+  const hasExplicitOther = channels.some((c) => c.id === 'other');
 
   for (const c of channels) {
     if (c.muted) {
@@ -44,6 +49,15 @@ export function calculateEffectiveChannelGains(channels: StemChannelState[]): Re
     } else {
       result[c.id] = c.volume;
     }
+  }
+
+  // Canonical mapping: Demucs standard (vocals, drums, bass, other) and Play-Along standard (guitar).
+  // If 'guitar' channel is not explicitly provided, it aliases to 'other'.
+  // If 'other' channel is not explicitly provided, it aliases to 'guitar'.
+  if (!hasExplicitGuitar) {
+    result.guitar = result.other;
+  } else if (!hasExplicitOther) {
+    result.other = result.guitar;
   }
 
   return result;

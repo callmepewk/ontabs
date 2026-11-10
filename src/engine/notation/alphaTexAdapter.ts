@@ -50,9 +50,42 @@ function durationToToken(durationSec: number, beatSec: number): string {
 }
 
 /**
- * Gera string de afinação (tuning) para o AlphaTex
+ * Gera string de afinação (tuning) para o AlphaTex a partir da configuração do instrumento e do array de afinação
  */
-function getTuningDirective(instrument?: string, _tuning?: string[]): string {
+function getTuningDirective(instrument?: string, tuning?: string[]): string {
+  // Se uma afinação explícita for fornecida
+  if (tuning && Array.isArray(tuning) && tuning.length > 0) {
+    // Normalizar afinação: ordem da 1ª corda (mais aguda) até a mais grave
+    // Se o array estiver da mais grave à mais aguda (ex: ['E2', 'A2', 'D3', 'G3', 'B3', 'E4']), invertemos:
+    const notes = [...tuning];
+    const isLowestToHighest = notes.length >= 4 && (
+      (notes[0].includes('2') || notes[0].includes('1')) ||
+      (notes[notes.length - 1].includes('4') || notes[notes.length - 1].includes('3')) ||
+      (notes[0].toUpperCase().startsWith('E') && notes[notes.length - 1].toUpperCase().startsWith('G')) ||
+      (notes[0].toUpperCase().startsWith('D') && notes[notes.length - 1].toUpperCase().startsWith('E'))
+    );
+    if (isLowestToHighest) {
+      notes.reverse();
+    }
+
+    // Se as notas não tiverem oitavas especificadas (ex: ['E', 'B', 'G', 'D', 'A', 'D'])
+    const standardOctaves6 = [4, 3, 3, 3, 2, 2];
+    const standardOctaves4 = [2, 2, 1, 1];
+    const octaves = notes.length === 4 ? standardOctaves4 : standardOctaves6;
+
+    const formattedNotes = notes.map((n, idx) => {
+      const clean = n.trim().toLowerCase();
+      // Se já tem dígito de oitava (ex: e4, bb3)
+      if (/\d$/.test(clean)) {
+        return clean;
+      }
+      const oct = octaves[idx] !== undefined ? octaves[idx] : 3;
+      return `${clean}${oct}`;
+    });
+
+    return `\\tuning ${formattedNotes.join(' ')}`;
+  }
+
   if (instrument === 'bass') {
     return '\\tuning g2 d2 a1 e1';
   }
@@ -71,7 +104,7 @@ function formatNoteEvent(note: TabNoteEvent, beatSec: number, associatedChord?: 
     return `${durToken} r`;
   }
 
-  const chordLabel = associatedChord ? `"${associatedChord.name}" ` : '';
+  const chordTxt = associatedChord ? `{txt "${associatedChord.name.replace(/["\\]/g, '')}"}` : '';
 
   // Nota em múltiplas cordas simultâneas (acorde / dublagem)
   if (note.strings && note.strings.length > 1) {
@@ -79,13 +112,13 @@ function formatNoteEvent(note: TabNoteEvent, beatSec: number, associatedChord?: 
       const fret = (note as any).frets && (note as any).frets[idx] !== undefined ? (note as any).frets[idx] : (note.fret || 0);
       return `${fret}.${str}${tech}`;
     }).join(' ');
-    return `${chordLabel}${durToken} (${noteStrings})`;
+    return `${durToken} (${noteStrings})${chordTxt}`;
   }
 
   // Nota individual
   const str = note.stringNumber || (note.strings && note.strings[0]) || 1;
   const fret = note.fret !== undefined ? note.fret : 0;
-  return `${chordLabel}${durToken} ${fret}.${str}${tech}`;
+  return `${durToken} ${fret}.${str}${tech}${chordTxt}`;
 }
 
 /**

@@ -19,9 +19,13 @@ import { TabExportModal } from './TabExportModal';
 import { StemsMixerWidget } from './StemsMixerWidget';
 import { ChordDiagramWidget } from './ChordDiagramWidget';
 import { StrummingPatternWidget } from './StrummingPatternWidget';
-import { AlphaTabViewer } from './AlphaTabViewer';
 import { StemType } from '@/engine/stemsMixer';
 import { Button } from '@/components/ui';
+
+// Code-splitting via React.lazy para preservar LCP instantâneo da aplicação:
+const AlphaTabViewer = React.lazy(() =>
+  import('./AlphaTabViewer').then((mod) => ({ default: mod.AlphaTabViewer }))
+);
 
 export interface SynchronizedTabPlayerProps {
   initialTab: Tab;
@@ -72,6 +76,7 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
     vocals: 1.0,
     drums: 1.0,
     bass: 1.0,
+    guitar: 1.0,
     other: 1.0,
     mix: 1.0,
   });
@@ -1029,13 +1034,21 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
         </span>
       </div>
 
-      {/* Notação Oficial Industrial AlphaTab */}
+      {/* Notação Oficial Industrial AlphaTab (Code-Splitted via Suspense) */}
       <div style={{ marginBottom: 20 }}>
-        <AlphaTabViewer
-          tab={tab}
-          currentTime={currentTime}
-          isPlaying={isPlaying}
-        />
+        <React.Suspense
+          fallback={
+            <div style={{ padding: 24, textAlign: 'center', color: '#71717a', background: '#09090b', borderRadius: 8, border: '1px solid #1f1f23' }}>
+              Carregando Notação Musical Oficial...
+            </div>
+          }
+        >
+          <AlphaTabViewer
+            tab={tab}
+            currentTime={currentTime}
+            isPlaying={isPlaying}
+          />
+        </React.Suspense>
       </div>
 
       {/* 7. Grade da Tablatura com Cursor Móvel & Interatividade */}

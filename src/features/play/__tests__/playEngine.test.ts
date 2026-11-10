@@ -4,7 +4,7 @@
 
 import { describe, it, expect, vi } from 'vitest';
 import { GameEngine, DEFAULT_TIMING_WINDOWS, STRICT_PRO_WINDOWS } from '../gameEngine';
-import { generateGameChart } from '../chartGenerator';
+import { generateGameChart, stringToLane } from '../chartGenerator';
 import { GameChart, TabEvent } from '../types';
 
 class MockPlayAudio {
@@ -280,6 +280,67 @@ describe('OnTabs Play - ChartGenerator Provenance', () => {
       expect(chart.notes[0].lanes).toHaveLength(2);
       expect(chart.notes[0].lanes).toContain(0); // Pista da 6ª corda
       expect(chart.notes[0].lanes).toContain(5); // Pista da 1ª corda
+    });
+
+    it('comprova matematicamente bijeção estrita nas 6 cordas físicas em modo 6 pistas (Rocksmith 1:1)', () => {
+      // Cordas 1 a 6
+      const strings = [1, 2, 3, 4, 5, 6];
+      const mappedLanes = strings.map((s) => stringToLane(s, 6));
+
+      // Cada corda deve ter uma pista única (sem repetições)
+      const uniqueLanes = new Set(mappedLanes);
+      expect(uniqueLanes.size).toBe(6);
+
+      // A imagem deve ser exatamente {0, 1, 2, 3, 4, 5}
+      expect(Array.from(uniqueLanes).sort()).toEqual([0, 1, 2, 3, 4, 5]);
+
+      // Mapeamento físico decrescente (Grave à esquerda, Agudo à direita)
+      expect(stringToLane(6, 6)).toBe(0); // 6ª corda (Low E) -> Lane 0
+      expect(stringToLane(5, 6)).toBe(1); // 5ª corda (A)     -> Lane 1
+      expect(stringToLane(4, 6)).toBe(2); // 4ª corda (D)     -> Lane 2
+      expect(stringToLane(3, 6)).toBe(3); // 3ª corda (G)     -> Lane 3
+      expect(stringToLane(2, 6)).toBe(4); // 2ª corda (B)     -> Lane 4
+      expect(stringToLane(1, 6)).toBe(5); // 1ª corda (High E)-> Lane 5
+    });
+
+    it('preserva acordes polifônicos complexos de 4 e 6 cordas sem colapso de vozes', () => {
+      // 1. Pestana completa de 6 cordas (Fá Maior: cordas 1, 2, 3, 4, 5, 6)
+      const tabEvents6: TabEvent[] = [
+        { timestamp: 0.5, strings: [1, 2, 3, 4, 5, 6] },
+      ];
+      const chart6 = generateGameChart(tabEvents6, {
+        songId: 'full_barre_6',
+        title: 'Full Barre 6',
+        artist: 'Guitarist',
+        bpm: 120,
+        laneCount: 6,
+        difficulty: 'expert',
+        durationSeconds: 4,
+      });
+
+      expect(chart6.notes[0].type).toBe('chord');
+      expect(chart6.notes[0].lanes).toHaveLength(6);
+      expect(chart6.notes[0].lanes?.sort()).toEqual([0, 1, 2, 3, 4, 5]);
+
+      // 2. Acorde de 4 cordas em modo 5 pistas com resolução dinâmica de colisões
+      const tabEvents5: TabEvent[] = [
+        { timestamp: 1.0, strings: [1, 2, 3, 4] }, // Cordas agudas
+      ];
+      const chart5 = generateGameChart(tabEvents5, {
+        songId: 'poly_4_lane_5',
+        title: 'Poly 4 Lane 5',
+        artist: 'Guitarist',
+        bpm: 120,
+        laneCount: 5,
+        difficulty: 'expert',
+        durationSeconds: 4,
+      });
+
+      expect(chart5.notes[0].type).toBe('chord');
+      // No modo 5 pistas, as 4 vozes devem receber pistas distintas sem perda
+      expect(chart5.notes[0].lanes).toHaveLength(4);
+      const lanesSet = new Set(chart5.notes[0].lanes);
+      expect(lanesSet.size).toBe(4);
     });
   });
 });
