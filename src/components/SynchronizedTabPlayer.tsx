@@ -934,7 +934,17 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
       {/* 4. Mixer de Stems */}
       {showMixer && (
         <div style={{ marginBottom: 16 }}>
-          <StemsMixerWidget onGainChange={(gains) => setStemGains(gains)} stemsAvailable={true} />
+          <StemsMixerWidget
+            onGainChange={(gains) => setStemGains(gains)}
+            stemsAvailable={true}
+            provenance={
+              tab.source === 'upload'
+                ? 'SYNTHESIZED_ACCOMPANIMENT'
+                : tab.source === 'spotify'
+                ? 'METADATA_ONLY'
+                : 'STUDIO_MULTITRACK'
+            }
+          />
         </div>
       )}
 

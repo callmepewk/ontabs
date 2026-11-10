@@ -11,6 +11,7 @@ import {
   exportToMusicXml,
   exportToAsciiTab,
   exportToPrintableHtml,
+  exportToPdf,
 } from '../tabExport';
 import { Tab } from '@/types/domain';
 
@@ -212,5 +213,49 @@ describe('ONTABS — Universal Tablature Exporter & Physical File Fidelity', () 
     expect(readHtml).toContain('window.print()');
     expect(readHtml).toContain(testTab.title);
     expect(readHtml).toContain(testTab.artist);
+  });
+
+  it('5. Exportação PDF Binário Canônico (%PDF-1.4): grava e reabre arquivo PDF físico em disco com cabeçalho binário, catálogo, fontes e %%EOF', () => {
+    const pdfBytes = exportToPdf(testTab);
+    expect(pdfBytes).toBeInstanceOf(Uint8Array);
+    expect(pdfBytes.length).toBeGreaterThan(500);
+
+    const filePath = path.join(tempExportDir, 'ensaio.pdf');
+    fs.writeFileSync(filePath, Buffer.from(pdfBytes));
+
+    expect(fs.existsSync(filePath)).toBe(true);
+    const stats = fs.statSync(filePath);
+    expect(stats.size).toBe(pdfBytes.length);
+    expect(stats.size).toBeGreaterThan(500);
+
+    // Reabertura e validação física dos bytes binários do documento PDF
+    const fileBuf = fs.readFileSync(filePath);
+    const pdfString = fileBuf.toString('binary');
+
+    // Validação 1: Cabeçalho binário canônico PDF 1.4
+    expect(pdfString.startsWith('%PDF-1.4')).toBe(true);
+
+    // Validação 2: Catálogo e Páginas estruturadas
+    expect(pdfString).toContain('/Type /Catalog');
+    expect(pdfString).toContain('/Type /Pages');
+    expect(pdfString).toContain('/Type /Page');
+    expect(pdfString).toContain('/MediaBox [0 0 595.28 841.89]'); // Tamanho A4 oficial
+
+    // Validação 3: Fontes tipográficas embutidas
+    expect(pdfString).toContain('/Type /Font');
+    expect(pdfString).toContain('/BaseFont /Courier');
+    expect(pdfString).toContain('/BaseFont /Helvetica-Bold');
+
+    // Validação 4: Stream de texto com comandos gráficos e metadados
+    expect(pdfString).toContain('stream');
+    expect(pdfString).toContain('endstream');
+    expect(pdfString).toContain(testTab.title);
+    expect(pdfString).toContain(testTab.artist);
+
+    // Validação 5: Tabela cruzada XREF e Marcador Final canônico %%EOF
+    expect(pdfString).toContain('xref');
+    expect(pdfString).toContain('trailer');
+    expect(pdfString).toContain('/Root 1 0 R');
+    expect(pdfString.trimEnd().endsWith('%%EOF')).toBe(true);
   });
 });
