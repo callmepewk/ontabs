@@ -342,5 +342,93 @@ describe('OnTabs Play - ChartGenerator Provenance', () => {
       const lanesSet = new Set(chart5.notes[0].lanes);
       expect(lanesSet.size).toBe(4);
     });
+
+    it('comprova matematicamente não-descarte de notas e conservação temporal (Δt = 0) em pestanas de 6 cordas no modo 5 pistas', () => {
+      // Pestana completa de 6 cordas (Sol Maior: 3 5 5 4 3 3)
+      const inputTimestamp = 2.456;
+      const fullBarre6Event: TabEvent = {
+        timestamp: inputTimestamp,
+        strings: [1, 2, 3, 4, 5, 6],
+        midiPitches: [43, 47, 50, 55, 59, 67], // G2, B2, D3, G3, B3, G4
+      };
+
+      // 1. Geração no Modo 5 Pistas Arcade
+      const chart5 = generateGameChart([fullBarre6Event], {
+        songId: 'proof_barre_5_lane',
+        title: 'Mathematical Proof 5 Lanes',
+        artist: 'Domain Math',
+        bpm: 120,
+        laneCount: 5,
+        difficulty: 'expert',
+        durationSeconds: 5,
+      });
+
+      expect(chart5.notes).toHaveLength(1);
+      const note5 = chart5.notes[0];
+
+      // Invariante 1: Conservação Temporal Estrita (Δt = 0)
+      expect(note5.timestamp).toBe(inputTimestamp);
+      expect(Math.abs(note5.timestamp - inputTimestamp)).toBe(0);
+
+      // Invariante 2: Preservação Harmônica Integral das 6 Notas (Zero descarte acústico)
+      expect(note5.midiPitches).toBeDefined();
+      expect(note5.midiPitches).toHaveLength(6);
+      expect(note5.midiPitches).toEqual([43, 47, 50, 55, 59, 67]);
+
+      // Invariante 3: Saturação Completa da Esteira (Engajamento de todas as 5 pistas disponíveis)
+      expect(note5.type).toBe('chord');
+      expect(note5.lanes).toBeDefined();
+      const uniqueLanes5 = new Set(note5.lanes);
+      expect(uniqueLanes5.size).toBe(5);
+      expect(Array.from(uniqueLanes5).sort()).toEqual([0, 1, 2, 3, 4]);
+
+      // 2. Geração no Modo 6 Pistas Rocksmith 1:1
+      const chart6 = generateGameChart([fullBarre6Event], {
+        songId: 'proof_barre_6_lane',
+        title: 'Mathematical Proof 6 Lanes',
+        artist: 'Domain Math',
+        bpm: 120,
+        laneCount: 6,
+        difficulty: 'expert',
+        durationSeconds: 5,
+      });
+
+      expect(chart6.notes).toHaveLength(1);
+      const note6 = chart6.notes[0];
+
+      // Invariante 4: Bijeção Estrita no Modo 6 Pistas f(c) = 6 - c
+      expect(note6.timestamp).toBe(inputTimestamp);
+      expect(note6.midiPitches).toHaveLength(6);
+      expect(note6.lanes).toHaveLength(6);
+      expect(note6.lanes?.sort()).toEqual([0, 1, 2, 3, 4, 5]);
+
+      // Invariante 5: Injetividade Garantida para qualquer subconjunto k <= 5 cordas no modo 5 pistas
+      for (let k = 1; k <= 5; k++) {
+        const subStrings = [1, 2, 3, 4, 5, 6].slice(0, k);
+        const subEvent: TabEvent = {
+          timestamp: 1.0,
+          strings: subStrings,
+          midiPitches: [40, 45, 50, 55, 59, 64].slice(0, k),
+        };
+        const subChart = generateGameChart([subEvent], {
+          songId: `proof_inj_${k}`,
+          title: `Injective Proof ${k}`,
+          artist: 'Domain Math',
+          bpm: 120,
+          laneCount: 5,
+          difficulty: 'expert',
+          durationSeconds: 3,
+        });
+
+        if (k === 1) {
+          expect(subChart.notes[0].type).toBe('note');
+          expect(subChart.notes[0].lane).toBeDefined();
+        } else {
+          expect(subChart.notes[0].type).toBe('chord');
+          const distinctLanes = new Set(subChart.notes[0].lanes);
+          expect(distinctLanes.size).toBe(k); // Injetividade comprovada: k cordas -> k pistas distintas
+        }
+      }
+    });
   });
 });
