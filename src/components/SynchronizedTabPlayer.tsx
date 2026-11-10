@@ -19,6 +19,7 @@ import { TabExportModal } from './TabExportModal';
 import { StemsMixerWidget } from './StemsMixerWidget';
 import { ChordDiagramWidget } from './ChordDiagramWidget';
 import { StrummingPatternWidget } from './StrummingPatternWidget';
+import { AlphaTabViewer } from './AlphaTabViewer';
 import { StemType } from '@/engine/stemsMixer';
 import { Button } from '@/components/ui';
 
@@ -53,6 +54,7 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
   const [isDownbeat, setIsDownbeat] = useState<boolean>(true);
 
   // Modos de Interface
+  const [notationDisplayMode, setNotationDisplayMode] = useState<'alphatab' | 'editor'>('alphatab');
   const [editorMode, setEditorMode] = useState<boolean>(false);
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [showMixer, setShowMixer] = useState(false);
@@ -983,6 +985,58 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
           </div>
         </div>
       )}
+
+      {/* Alternador de Modo de Notação e Notação Profissional AlphaTab */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+        <div style={{ display: 'flex', gap: 6, background: '#18181b', padding: 4, borderRadius: 8, border: '1px solid #27272a' }}>
+          <button
+            type="button"
+            onClick={() => setNotationDisplayMode('alphatab')}
+            style={{
+              padding: '6px 14px',
+              borderRadius: 6,
+              background: notationDisplayMode === 'alphatab' ? '#10b981' : 'transparent',
+              color: notationDisplayMode === 'alphatab' ? '#000' : '#a1a1aa',
+              fontWeight: 700,
+              fontSize: 12,
+              cursor: 'pointer',
+              border: 'none',
+              transition: 'all 0.15s ease',
+            }}
+          >
+            🎼 Notação Oficial (AlphaTab)
+          </button>
+          <button
+            type="button"
+            onClick={() => setNotationDisplayMode('editor')}
+            style={{
+              padding: '6px 14px',
+              borderRadius: 6,
+              background: notationDisplayMode === 'editor' ? '#3b82f6' : 'transparent',
+              color: notationDisplayMode === 'editor' ? '#fff' : '#a1a1aa',
+              fontWeight: 700,
+              fontSize: 12,
+              cursor: 'pointer',
+              border: 'none',
+              transition: 'all 0.15s ease',
+            }}
+          >
+            ✏️ Grade de Edição Interativa
+          </button>
+        </div>
+        <span style={{ fontSize: 11, color: '#71717a' }}>
+          Renderização com compassos, claves, armaduras e divisão proporcional
+        </span>
+      </div>
+
+      {/* Notação Oficial Industrial AlphaTab */}
+      <div style={{ marginBottom: 20 }}>
+        <AlphaTabViewer
+          tab={tab}
+          currentTime={currentTime}
+          isPlaying={isPlaying}
+        />
+      </div>
 
       {/* 7. Grade da Tablatura com Cursor Móvel & Interatividade */}
       <div

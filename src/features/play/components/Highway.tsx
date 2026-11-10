@@ -44,9 +44,36 @@ export function Highway({ engine, laneCount, laneColors }: HighwayProps) {
     <div className="otp-highway">
       <canvas ref={canvasRef} />
       <div className="otp-hitzone-labels">
-        {Array.from({ length: laneCount }).map((_, i) => (
-          <div key={i} className="otp-lane-label" style={{ background: laneColors[i % laneColors.length] }} />
-        ))}
+        {Array.from({ length: laneCount }).map((_, i) => {
+          const keyLabel = laneCount >= 6 
+            ? ['A', 'S', 'D', 'J', 'K', 'L'][i] || `${i + 1}`
+            : ['A', 'S', 'D', 'F', 'G'][i] || `${i + 1}`;
+          const stringHint = laneCount >= 6
+            ? ['6ª (E)', '5ª (A)', '4ª (D)', '3ª (G)', '2ª (B)', '1ª (e)'][i]
+            : ['6ª', '5ª', '4ª', '3ª', '1ª/2ª'][i];
+
+          return (
+            <div
+              key={i}
+              className="otp-lane-label"
+              style={{
+                background: laneColors[i % laneColors.length],
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: `0 0 10px ${laneColors[i % laneColors.length]}`,
+              }}
+            >
+              <span style={{ fontSize: 13, fontWeight: 900, color: '#000', lineHeight: 1 }}>
+                {keyLabel}
+              </span>
+              <span style={{ fontSize: 9, fontWeight: 700, color: 'rgba(0,0,0,0.65)', lineHeight: 1 }}>
+                {stringHint || `(${i + 1})`}
+              </span>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

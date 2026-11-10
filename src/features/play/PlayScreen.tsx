@@ -31,6 +31,7 @@ import { ChordDiagramWidget } from '@/components/ChordDiagramWidget';
 import { StrummingPatternWidget } from '@/components/StrummingPatternWidget';
 import { StemsMixerWidget } from '@/components/StemsMixerWidget';
 import { playInstrumentNote } from '@/engine/instrumentSynthesizer';
+import { simplifyChordSymbol } from '@/engine/harmony/dualChordEngine';
 import { Tab, Song } from '@/types/domain';
 import './play.css';
 
@@ -62,6 +63,24 @@ export function PlayScreen({ chart, audioUrl, rawTab, song: _song, onDifficultyC
   const [lyricsVisible, setLyricsVisible] = useState(true);
   const [metronomeActive, setMetronomeActive] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
+  const [chordMode, setChordMode] = useState<'advanced' | 'simplified'>('advanced');
+
+  const activeRawChord = useMemo(() => {
+    if (!chart.chords || chart.chords.length === 0) return null;
+    const pastChords = chart.chords.filter((c) => c.timestamp <= currentTime + 0.15);
+    if (pastChords.length > 0) {
+      return pastChords[pastChords.length - 1];
+    }
+    return chart.chords[0];
+  }, [chart.chords, currentTime]);
+
+  const activeChordName = useMemo(() => {
+    if (!activeRawChord) return undefined;
+    if (chordMode === 'simplified') {
+      return simplifyChordSymbol(activeRawChord.name).symbol;
+    }
+    return activeRawChord.name;
+  }, [activeRawChord, chordMode]);
 
   const progress = useMemo(() => new ProgressService(), []);
   const {
@@ -522,6 +541,9 @@ export function PlayScreen({ chart, audioUrl, rawTab, song: _song, onDifficultyC
             onTogglePlayPause={handleTogglePlayPause}
             onSeek={handleSeek}
             sections={chart.sections}
+            activeChord={activeChordName}
+            chordMode={chordMode}
+            onToggleChordMode={() => setChordMode((m) => (m === 'advanced' ? 'simplified' : 'advanced'))}
           />
 
           {/* Navegação Entre Vistas Musicais (Mandato 6.0) */}

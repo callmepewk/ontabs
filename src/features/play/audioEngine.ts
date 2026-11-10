@@ -291,10 +291,19 @@ export class AudioEngine {
       }
     }
 
-    // Modo Estudo Instrumental — Mandato 5.2:
-    // Sem loops procedurais de bateria ou sintetizadores de teclado.
-    // Buffer limpo e silencioso para a duração da música, permitindo ao usuário
-    // tocar seu instrumento com metrônomo opcional e tablatura sincronizada.
+    // Se não houver arquivo de áudio carregado mas houver chart com notas/acordes,
+    // sintetiza acompanhamento instrumental autêntico multi-track via SoundFontBank e Karplus-Strong:
+    if (chart && ((chart.notes && chart.notes.length > 0) || (chart.chords && chart.chords.length > 0))) {
+      try {
+        await this.generateArrangementTrack(chart);
+        this.isStudyMode = false;
+        return;
+      } catch (err) {
+        console.warn('[AudioEngine] Falha ao sintetizar acompanhamento SoundFont, ativando modo estudo:', err);
+      }
+    }
+
+    // Modo Estudo Instrumental (Buffer silencioso quando explicitamente sem notas/arranjo):
     this.isStudyMode = true;
     const duration = Math.max(16, chart?.durationSeconds || 60);
     const sampleRate = this.ctx.sampleRate || 44100;
