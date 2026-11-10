@@ -31,15 +31,23 @@ export interface SongRecord {
   userId: string;
   title: string;
   artist: string;
+  album?: string;
+  releaseYear?: number;
+  isrc?: string;
   durationSeconds: number;
   bpm: number;
   songKey: string;
+  key?: string;
   tuning: string[];
   instrument: string;
   status: 'pending' | 'processing' | 'ready' | 'error';
   audioUrl?: string;
   coverUrl?: string;
   tabId?: string;
+  officialReferenceUrl?: string;
+  officialPlaybackUrl?: string;
+  canonicalArrangementId?: string;
+  difficulty?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -61,9 +69,12 @@ export interface TabRecord {
   instrument: string;
   tuning: string[];
   bpm: number;
+  durationSeconds: number;
   difficulty: string;
   sections: { id: string; name: string; startTime: number; endTime: number }[];
   notes: TabNoteRecord[];
+  chords?: any[];
+  rhythm?: any;
   createdAt: string;
   updatedAt: string;
 }
@@ -154,6 +165,11 @@ export class Database {
         if (!this.data.idempotencyRecords) {
           this.data.idempotencyRecords = [];
         }
+        if (this.data.sessions && !Array.isArray(this.data.sessions)) {
+          this.data.sessions = Object.values(this.data.sessions);
+        } else if (!this.data.sessions) {
+          this.data.sessions = [];
+        }
       } catch (err) {
         console.error('Erro ao ler banco de dados. Restaurando snapshot vazio.', err);
         this.save();
@@ -189,6 +205,7 @@ export class Database {
       userId: 'system',
       title: 'Canon Rock - Lead Guitar',
       artist: 'JerryC',
+      durationSeconds: 120,
       instrument: 'guitar',
       tuning: ['E2', 'A2', 'D3', 'G3', 'B3', 'E4'],
       bpm: 130,
@@ -308,11 +325,17 @@ export class Database {
   }
 
   public createSession(session: SessionRecord): void {
+    if (!Array.isArray(this.data.sessions)) {
+      this.data.sessions = this.data.sessions ? Object.values(this.data.sessions) : [];
+    }
     this.data.sessions.push(session);
     this.save();
   }
 
   public findSession(token: string): SessionRecord | null {
+    if (!Array.isArray(this.data.sessions)) {
+      this.data.sessions = this.data.sessions ? Object.values(this.data.sessions) : [];
+    }
     const sess = this.data.sessions.find((s) => s.token === token);
     if (!sess) return null;
     if (new Date(sess.expiresAt).getTime() < Date.now()) {
@@ -323,6 +346,9 @@ export class Database {
   }
 
   public deleteSession(token: string): void {
+    if (!Array.isArray(this.data.sessions)) {
+      this.data.sessions = this.data.sessions ? Object.values(this.data.sessions) : [];
+    }
     this.data.sessions = this.data.sessions.filter((s) => s.token !== token);
     this.save();
   }
@@ -359,7 +385,13 @@ export class Database {
 
     if (options.search) {
       const q = options.search.toLowerCase();
-      items = items.filter((s) => s.title.toLowerCase().includes(q) || s.artist.toLowerCase().includes(q));
+      items = items.filter(
+        (s) =>
+          s.title.toLowerCase().includes(q) ||
+          s.artist.toLowerCase().includes(q) ||
+          (s.songKey && s.songKey.toLowerCase() === q) ||
+          (s.songKey && s.songKey.toLowerCase().includes(q))
+      );
     }
 
     if (options.instrument) {
@@ -372,7 +404,9 @@ export class Database {
     const page = Math.max(1, options.page || 1);
     const pageSize = Math.max(1, options.pageSize || 10);
     const totalPages = Math.ceil(total / pageSize) || 1;
-    const paginated = items.slice((page - 1) * pageSize, page * pageSize);
+    const paginated = items
+      .slice((page - 1) * pageSize, page * pageSize)
+      .map((s) => ({ ...s, key: s.songKey || s.key }));
 
     return {
       items: paginated,
@@ -384,7 +418,9 @@ export class Database {
   }
 
   public getSong(id: string): SongRecord | null {
-    return this.data.songs.find((s) => s.id === id) || null;
+    const s = this.data.songs.find((item) => item.id === id);
+    if (!s) return null;
+    return { ...s, key: s.songKey || s.key };
   }
 
   public createSong(song: SongRecord): SongRecord {
