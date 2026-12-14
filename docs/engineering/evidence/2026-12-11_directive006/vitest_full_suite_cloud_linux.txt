@@ -1,0 +1,4 @@
+      Tests  477 passed | 1 skipped (478)
+   Start at  20:58:13
+   Duration  51.89s (transform 1.28s, setup 0ms, collect 3.23s, tests 39.76s, environment 11ms, prepare 2.45s)
+

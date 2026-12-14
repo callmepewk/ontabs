@@ -1,0 +1,5 @@
+ ✓ src/server/__tests__/bffDirective006.test.ts (18 tests) 2222ms
+   ✓ Diretiva 006 — P0 residual e LGPD > X-Forwarded-For só é considerado de proxy explicitamente confiável 355ms
+   ✓ Diretiva 006 — P0 residual e LGPD > A7 · atacante (outro IP, via proxy confiável) esgota suas tentativas e a vítima ainda entra 427ms
+   ✓ Diretiva 006 — P0 residual e LGPD > A11 · login de conta inexistente custa o mesmo que senha errada (sem oráculo de tempo grosseiro) 390ms
+      Tests  18 passed (18)

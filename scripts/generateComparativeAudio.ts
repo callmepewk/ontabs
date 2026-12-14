@@ -1,6 +1,6 @@
 // scripts/generateComparativeAudio.ts
 // Gera as 4 faixas de áudio PCM de 44.1kHz para o Demonstrador Comparativo Real (Gate 0)
-// Obra Canônica de Referência: Garota de Ipanema (Passagem Bar 1-8 em Fá Maior)
+// Progressão de referência em estilo bossa nova (Fá maior). Áudio 100% sintetizado: não reproduz nenhuma gravação.
 // Fmaj7 -> G7(9) -> Gm7 -> Gb7(SubV7) -> Fmaj7
 
 import fs from 'fs';

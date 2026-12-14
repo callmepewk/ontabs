@@ -1,0 +1,3 @@
+{ files: 17, parsed: 17, rejected: 0 }
+{}
+tutorial-tablature: {"title":"MusicXML importado","bpm":120,"tuning":["E2","A2","D3","G3","B3","E4"],"ts":"4/4","stats":{"measures":1,"notes":5,"chords":0,"tiesMerged":0,"derivedPositions":0,"skippedGrace":0,"skippedUnpitched":0,"tempoChanges":0,"partsIgnored":1},"warnings":["1 parte(s) adicional(is) ignorada(s); importada a parte \"P2\"."],"first":[{"timestamp":0,"stringNumber":3,"fret":5,"duration":0.5},{"timestamp":0.5,"stringNumber":3,"fret":7,"duration":0.5,"technique":"hammer"},{"timestamp":1,"stringNumber":3,"fret":8,"duration":0.25},{"timestamp":1.25,"stringNumber":3,"fret":7,"duration":0.25,"technique":"pull"},{"timestamp":1.5,"stringNumber":3,"fret":5,"duration":0.5,"technique":"pull"}]}

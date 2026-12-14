@@ -1,0 +1,13 @@
+{
+  "id": "WF-06",
+  "workflow": "backup",
+  "status": "PASS",
+  "startedAt": "2026-12-14T22:11:57.972Z",
+  "seconds": 5.6,
+  "details": {
+    "target": "/home/claude/local/ontabs/backups/ontabs-backup-2026-12-14T22-11-57-974Z",
+    "files": 19,
+    "totalBytes": 137841291
+  },
+  "evidenceDir": "artifacts/ops/2026-12-14T22-11-57-972Z_backup"
+}

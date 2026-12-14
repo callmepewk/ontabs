@@ -1,0 +1,12 @@
+{
+  "mission_id": "ONTABS-ACOUSTIC-PRODUCT-ASSURANCE-2027",
+  "dependencies": [
+    {"name": "@coderline/alphatab", "version": "1.9.0", "license": "MPL-2.0", "commercial_status": "COMPATIBLE_IF_UNMODIFIED_AND_HUMAN_CLEARED", "gate": "HG-01"},
+    {"name": "tonal", "version": "6.5.1", "license": "MIT", "commercial_status": "CLEARED"},
+    {"name": "react / react-dom", "version": "18.3.1", "license": "MIT", "commercial_status": "CLEARED"},
+    {"name": "react-router-dom", "version": "6.30.4", "license": "MIT", "commercial_status": "CLEARED"},
+    {"name": "torch / torchaudio", "version": "2.12.1+cpu / 2.11.0", "license": "BSD-3-Clause / BSD-2-Clause", "commercial_status": "CLEARED"},
+    {"name": "onnxruntime-directml", "version": "1.24.4", "license": "MIT", "commercial_status": "CLEARED"},
+    {"name": "HDEMUCS_HIGH_MUSDB_PLUS weights", "version": "torchaudio-pipeline", "license": "CC BY-NC-SA 4.0 (MUSDB18-HQ training corpus)", "commercial_status": "NON_COMMERCIAL_ONLY_RESTRICTED", "gate": "HG-01"}
+  ]
+}

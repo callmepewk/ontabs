@@ -7,8 +7,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Database } from '../db';
 import { dispatchApiRequest } from '../routes';
-import { createSessionForUser } from '../auth';
 import { evaluateAccessState, authorizeProtectedOperation, UserAccessRecord } from '../accessStateMachine';
+import { authHeaders, sessionFromHeaders, sessionForUser } from './helpers/sessionAuth';
 
 const TEST_DB_PATH = path.join(process.cwd(), 'data', 'test-admin-store.json');
 
@@ -46,6 +46,8 @@ describe('FASE ADMIN: Acesso Ilimitado e Autorização Segura no Servidor', () =
       body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({}));
+    const session = sessionFromHeaders(res.headers);
+    if (session) data.token = session; // RT-06: sessão vinda do Set-Cookie
     return { status: res.status, data };
   }
 
@@ -101,7 +103,7 @@ describe('FASE ADMIN: Acesso Ilimitado e Autorização Segura no Servidor', () =
     const token = reg.data.token;
 
     const metricsRes = await apiGet('/api/admin/metrics', {
-      Authorization: `Bearer ${token}`,
+      ...authHeaders(token),
     });
 
     expect(metricsRes.status).toBe(403);
@@ -160,7 +162,7 @@ describe('FASE ADMIN: Acesso Ilimitado e Autorização Segura no Servidor', () =
     expect(loginRes.data.user.role).toBe('admin');
 
     const metrics = await apiGet('/api/admin/metrics', {
-      Authorization: `Bearer ${loginRes.data.token}`,
+      ...authHeaders(loginRes.data.token),
     });
     expect(metrics.status).toBe(200);
     expect(metrics.data.systemState).toBe('SOVEREIGN_OPERATIONAL');
@@ -199,7 +201,8 @@ describe('FASE ADMIN: Acesso Ilimitado e Autorização Segura no Servidor', () =
       analysesThisMonth: 10,
     };
 
-    const auth = authorizeProtectedOperation(formerAdmin, true, 'audio_analysis');
+    // Sem o papel de admin, volta às regras comuns: trial expirado + cota gratuita do mês já usada → bloqueado
+    const auth = authorizeProtectedOperation({ ...formerAdmin, analysesThisMonth: 5, analysesMonth: new Date().toISOString().slice(0, 7) }, true, 'audio_analysis');
     expect(auth.isAuthorized).toBe(false);
     expect(auth.state).toBe('TRIAL_EXPIRED');
   });
@@ -249,10 +252,9 @@ describe('FASE ADMIN: Acesso Ilimitado e Autorização Segura no Servidor', () =
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     });
-    const session = createSessionForUser(db, owner.id);
 
     const res = await apiGet('/api/entitlement/status', {
-      'Authorization': `Bearer ${session.token}`,
+      ...authHeaders(sessionForUser(db, owner.id)),
     });
 
     expect(res.status).toBe(200);
@@ -301,9 +303,15 @@ describe('FASE ADMIN: Acesso Ilimitado e Autorização Segura no Servidor', () =
       updatedAt: new Date().toISOString(),
     });
 
+    // Auditoria A3: a identidade M2M vem de ONTABS_M2M_USER_ID (id), nunca de e-mail fixo no código
+    const noId = await apiGet('/api/entitlement/status', { 'x-ontabs-admin-secret': 'super_secret_env_value_12345' });
+    expect(noId.data.role).toBe('visitor');
+
+    process.env.ONTABS_M2M_USER_ID = 'pedro_m2m';
     const resAllowed = await apiGet('/api/entitlement/status', {
       'x-ontabs-admin-secret': 'super_secret_env_value_12345',
     });
+    delete process.env.ONTABS_M2M_USER_ID;
     expect(resAllowed.data.accessState).toBe('ADMIN_UNLIMITED');
     expect(resAllowed.data.role).toBe('owner');
   });

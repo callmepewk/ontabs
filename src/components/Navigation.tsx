@@ -9,6 +9,8 @@ import { User } from '@/types/domain';
 interface NavItem {
   to: string;
   label: string;
+  /** Rótulo da barra inferior do celular (7 itens em 360 px: os longos vazavam da tela). */
+  shortLabel?: string;
   icon: React.ReactNode;
   end?: boolean;
 }
@@ -69,11 +71,11 @@ const IconSettings = () => (
 const LINKS: NavItem[] = [
   { to: '/', label: 'Início', icon: <IconHome />, end: true },
   { to: '/converter', label: 'Converter', icon: <IconConverter /> },
-  { to: '/play', label: 'OnTabs Play', icon: <IconPlay /> },
+  { to: '/play', label: 'OnTabs Play', shortLabel: 'Play', icon: <IconPlay /> },
   { to: '/library', label: 'Biblioteca', icon: <IconLibrary /> },
-  { to: '/setlists', label: 'Repertórios', icon: <IconSetlists /> },
+  { to: '/setlists', label: 'Repertórios', shortLabel: 'Listas', icon: <IconSetlists /> },
   { to: '/planos', label: 'Planos', icon: <IconPlans /> },
-  { to: '/settings', label: 'Configurações', icon: <IconSettings /> },
+  { to: '/settings', label: 'Configurações', shortLabel: 'Ajustes', icon: <IconSettings /> },
 ];
 
 export function Sidebar() {
@@ -217,12 +219,14 @@ export function MobileNav() {
           to={item.to}
           end={item.end}
           className={({ isActive }) => `app-nav-link${isActive ? ' active' : ''}`}
+          title={item.label}
           style={{
             flexDirection: 'column',
             fontSize: '10px',
             gap: '3px',
-            padding: '6px 8px',
-            minWidth: '44px',
+            padding: '6px 2px',
+            flex: '1 1 0',
+            minWidth: 0,
             minHeight: '44px',
             justifyContent: 'center',
           }}
@@ -230,7 +234,7 @@ export function MobileNav() {
           <span style={{ display: 'flex', alignItems: 'center', opacity: 0.85 }} aria-hidden="true">
             {item.icon}
           </span>
-          <span style={{ whiteSpace: 'nowrap' }}>{item.label}</span>
+          <span style={{ whiteSpace: 'nowrap', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.shortLabel ?? item.label}</span>
         </NavLink>
       ))}
     </nav>

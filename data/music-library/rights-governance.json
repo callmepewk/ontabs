@@ -1,0 +1,73 @@
+{
+  "schema": "ontabs.rights-governance.v1",
+  "createdAt": "2026-12-11",
+  "purpose": "Registro de governança de direitos (Diretiva 005 §4). NÃO é parecer jurídico. Aplica regras determinísticas sobre os registros de catalog.json, que permanecem intactos. Toda liberação pública de obra em quarentena exige decisão humana registrada em humanDecisions.",
+  "policy": {
+    "recognizedGrantLicenses": ["CC0-1.0", "CC-BY-4.0"],
+    "nonCommercialLicenses": ["CC-BY-NC-SA-4.0"],
+    "notALicenseGrant": ["EDUCATIONAL-FAIR-USE", "STUDY_AND_TAB_FAIR_USE"],
+    "internalOnlyLicenses": ["CAMBRIDGE-MT-PRACTICE-ONLY"],
+    "metadataOnlyLicenses": ["SPOTIFY-TOS-METADATA-ONLY"],
+    "publicDomainRule": {
+      "territory": "BR",
+      "basis": "Lei 9.610/1998, art. 41: proteção por 70 anos contados de 1º de janeiro do ano subsequente ao falecimento do autor.",
+      "publicDomainFromYear": "anoDoFalecimentoDoÚltimoAutor + 71",
+      "requires": "authorDeathYears para TODOS os autores (música e letra)"
+    }
+  },
+  "authorDeathYears": {
+    "Ludwig van Beethoven": 1827,
+    "Ernesto Nazareth": 1934,
+    "Chiquinha Gonzaga": 1935,
+    "Pixinguinha": 1973,
+    "João de Barro (Braguinha)": 2006
+  },
+  "compositionAuthors": {
+    "asset_musopen_beethoven_sym5": ["Ludwig van Beethoven"],
+    "asset_br_ernesto_nazareth_odeon_1912": ["Ernesto Nazareth"],
+    "asset_br_chiquinha_gonzaga_atraente_1907": ["Chiquinha Gonzaga"],
+    "asset_song_mpb_carinhoso": ["Pixinguinha", "João de Barro (Braguinha)"]
+  },
+  "tabProvenance": {
+    "song_thee_sacred_souls_its_our_love": {
+      "kind": "SCRIPT_AUTHORED",
+      "verification": "UNVERIFIED",
+      "evidence": "scripts/buildCompleteItsOurLove227s.ts gera a tab a partir de formas de acorde escritas à mão; não houve transcrição do áudio nem conferência contra referência independente.",
+      "declaredVerificationStatusIgnored": "VERIFIED_FULL"
+    }
+  },
+  "systemSongsWithoutCatalogRecord": {
+    "song_demo_canon_rock": "Sem registro de direitos no catálogo. 'Canon Rock' é um arranjo de JerryC (2005), distinto do Cânone de Pachelbel (domínio público)."
+  },
+  "humanDecisions": [],
+  "openDecisions": [
+    {
+      "id": "HD-F1",
+      "scope": "19 obras com licenseId EDUCATIONAL-FAIR-USE e 1 com STUDY_AND_TAB_FAIR_USE",
+      "question": "Obter licença (editoras/gravadoras ou agregadores licenciados), substituir por obras licenciadas/originais, ou manter apenas para uso privado do usuário?",
+      "effectUntilDecided": "QUARANTINED: fora da listagem pública; registros e tabs preservados; acessíveis a admin/owner.",
+      "owner": "Responsável jurídico / produto"
+    },
+    {
+      "id": "HD-F2",
+      "scope": "asset_song_mpb_carinhoso",
+      "question": "Composição protegida no Brasil até 31/12/2043 (Pixinguinha †1973) e letra até 31/12/2076 (João de Barro †2006). Licenciar ou retirar?",
+      "effectUntilDecided": "QUARANTINED",
+      "owner": "Responsável jurídico / produto"
+    },
+    {
+      "id": "HD-F3",
+      "scope": "Tabs de sistema sem proveniência registrada (31) e song_thee_sacred_souls_its_our_love marcada VERIFIED_FULL",
+      "question": "Registrar a origem de cada tab (transcrita do áudio, importada, autoral, script) e só então reivindicar verificação.",
+      "effectUntilDecided": "API expõe verificationStatus efetivo = UNVERIFIED onde não há evidência; o valor declarado é preservado em declaredVerificationStatus.",
+      "owner": "Engenharia musical"
+    },
+    {
+      "id": "HD-NC",
+      "scope": "Licenças CC-BY-NC-SA-4.0 (catálogo) e pesos HDemucs (HG-01)",
+      "question": "O OnTabs terá uso comercial? Se sim, conteúdo e modelos NC não podem ser usados.",
+      "effectUntilDecided": "RESTRICTED_PENDING_DECISION",
+      "owner": "Produto / jurídico"
+    }
+  ]
+}

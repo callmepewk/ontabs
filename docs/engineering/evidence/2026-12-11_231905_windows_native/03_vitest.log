@@ -1,0 +1,253 @@
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mC:/Users/pedro/OneDrive/Desktop/ontabs-app[39m
+
+ [32m✓[39m src/services/__tests__/settingsService.test.ts [2m([22m[2m20 tests[22m[2m)[22m[90m 12[2mms[22m[39m
+ [32m✓[39m src/features/play/__tests__/playEngine.test.ts [2m([22m[2m15 tests[22m[2m)[22m[90m 13[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/musicXmlRoundTrip.test.ts [2m([22m[2m9 tests[22m[2m)[22m[90m 25[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/exportFidelity.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 29[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/harmonicSieve.test.ts [2m([22m[2m11 tests[22m[2m)[22m[90m 68[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/transcriptionBenchmark.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 100[2mms[22m[39m
+ [32m✓[39m src/engine/notation/__tests__/alphaTexAdapter.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 42[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/musicEngine.test.ts [2m([22m[2m18 tests[22m[2m)[22m[90m 90[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/pcmAudioValidation.test.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 46[2mms[22m[39m
+ [32m✓[39m src/server/__tests__/adminAuthorization.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 583[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/audioAnalysisIntegration.test.ts [2m([22m[2m12 tests[22m[2m)[22m[90m 135[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/groundTruthComparative.test.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 134[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/directive007MusicalCorrectness.test.ts [2m([22m[2m50 tests[22m[2m)[22m[33m 958[2mms[22m[39m
+   [33m[2m✓[22m[39m Detector de altura (NCCF) e faixa do afinador[2m > [22mruído branco não vira nota (antes, com a normalização errada, a "clareza" era inflada) [33m361[2mms[22m[39m
+   [33m[2m✓[22m[39m Detector de altura (NCCF) e faixa do afinador[2m > [22mcom piso de 27 Hz, ruído continua sem nota falsa (isola o defeito de normalização: antes, ~29% dos quadros viravam nota) [33m337[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/techniquesAndEvents.test.ts [2m([22m[2m13 tests[22m[2m)[22m[90m 30[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/realAudioConversionE2E.test.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 188[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/deepMusicalIntelligenceAndFidelity.test.ts [2m([22m[2m13 tests[22m[2m)[22m[90m 14[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/collectiveArrangement.test.ts [2m([22m[2m13 tests[22m[2m)[22m[90m 13[2mms[22m[39m
+ [32m✓[39m src/server/__tests__/serverIntegration.test.ts [2m([22m[2m27 tests[22m[2m)[22m[33m 1399[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/tabExportAndEditor.test.ts [2m([22m[2m14 tests[22m[2m)[22m[90m 18[2mms[22m[39m
+ [32m✓[39m src/features/play/__tests__/gameplayExperienceE2E.test.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 7[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/electricBass.test.ts [2m([22m[2m8 tests[22m[2m)[22m[90m 9[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/mathAndDijkstra.test.ts [2m([22m[2m19 tests[22m[2m)[22m[90m 74[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/strummingAndAntithesis.test.ts [2m([22m[2m11 tests[22m[2m)[22m[90m 12[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/summerSunMandateRegression.test.ts [2m([22m[2m9 tests[22m[2m)[22m[90m 109[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/scientificRegistry.test.ts [2m([22m[2m8 tests[22m[2m)[22m[90m 16[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/realInstrumentGroundTruth.test.ts [2m([22m[2m2 tests[22m[2m)[22m[90m 98[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/instrumentArrangementAndCompliance.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 239[2mms[22m[39m
+ [31m❯[39m src/server/__tests__/bffAdversarial005.test.ts [2m([22m[2m22 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 2149[2mms[22m[39m
+   [33m[2m✓[22m[39m BFF adversarial (Diretiva 005)[2m > [22mlogin: força bruta na mesma conta é limitada (429) [33m702[2mms[22m[39m
+[31m   [31m×[31m BFF adversarial (Diretiva 005)[2m > [22mS1 · corpo acima de 10 MB recebe 413 em vez de pendurar a requisição[90m 38[2mms[22m[31m[39m
+[31m     → expected 'aborted/hung' to be 413 // Object.is equality[39m
+ [32m✓[39m src/features/play/__tests__/highwayInteractiveFidelity.test.ts [2m([22m[2m3 tests[22m[2m)[22m[90m 9[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/admissionGate.test.ts [2m([22m[2m9 tests[22m[2m)[22m[90m 8[2mms[22m[39m
+ [32m✓[39m src/server/__tests__/mediaValidator.test.ts [2m([22m[2m9 tests[22m[2m)[22m[90m 24[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/audioAndBand.test.ts [2m([22m[2m12 tests[22m[2m)[22m[90m 9[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/asciiRoundTrip.test.ts [2m([22m[2m11 tests[22m[2m)[22m[90m 18[2mms[22m[39m
+ [32m✓[39m src/pages/__tests__/LibraryPage.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[90m 53[2mms[22m[39m
+ [32m✓[39m src/server/__tests__/accessStateMachine.test.ts [2m([22m[2m8 tests[22m[2m)[22m[90m 7[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/midiRoundTrip.test.ts [2m([22m[2m10 tests[22m[2m)[22m[90m 18[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/instrumentRealismAndHighway.test.ts [2m([22m[2m7 tests[22m[2m)[22m[90m 9[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/activeListenerEvolution.test.ts [2m([22m[2m3 tests[22m[2m)[22m[90m 15[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/f0StressAndAcoustics.test.ts [2m([22m[2m6 tests[22m[2m)[22m[90m 46[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/instrumentFidelityAndHighwayPitch.test.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 11[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/metronomeEngine.test.ts [2m([22m[2m7 tests[22m[2m)[22m[90m 8[2mms[22m[39m
+(node:20472) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ [32m✓[39m src/pages/__tests__/SettingsPage.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[90m 25[2mms[22m[39m
+ [32m✓[39m src/server/__tests__/securityHardening.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 196[2mms[22m[39m
+ [32m✓[39m src/server/__tests__/redTeamDirective007.test.ts [2m([22m[2m9 tests[22m[2m)[22m[90m 93[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/directive004Regressions.test.ts [2m([22m[2m9 tests[22m[2m)[22m[90m 32[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/strummingDerivation.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 8[2mms[22m[39m
+[90mstdout[2m | src/engine/__tests__/audioRealityRunner.test.ts[2m > [22m[2mOntabs Audio Reality Runner & Regulatory Compliance (Gate 0 & 1)[2m > [22m[2mExecuta o Audio Reality Runner de ponta a ponta em modo isolado (writeFiles: false) e aprova com status PASS
+[22m[39m================================================================
+   ONTABS OPERATIONAL AUDIO REALITY RUNNER (GATE 0 & GATE 1)
+   Conformidade de Termos, Separação de Stems e Arranjo de Banda
+================================================================
+
+[+] TRACK A: Executando Resolução de Referência Externa...
+    - Provedor: SPOTIFY
+    - ID da Faixa: 1hIQPCM3oWXrpnXmgTDaKG
+    - Título Resolvido: Can't You Hear Me Knocking
+    - Artista: The Rolling Stones
+    - Álbum: Sticky Fingers (1971)
+    - Duração Oficial: 435 segundos
+    - Modo de Acesso: METADATA_ONLY
+    - Áudio Stream Disponível: false
+    - Declaração TOS: O link do Spotify vincula os metadados oficiais da faixa. O áudio do Spotify é protegido por DR...
+
+[+] TRACK B: Executando Pipeline de Áudio Real Autorizado...
+    - Amostras Decodificadas: 352800 (8s @ 44100Hz)
+    - RMS: 0.2057 | Pico: 0.9500 | Clipping: NÃO
+    - BPM Estimado: 60 (Confiança: 100.0%)
+    - Provedor Demucs Local: BLOQUEADO
+      * Motivo: Ambiente de execução local não possui runtime Python com modelo Demucs v4 instalado ou GPU dedicada.
+    - Separação de Stems Multi-Track: PASS
+      * Stems: drums, bass, vocals, other
+      * Alinhamento Temporal: ALINHADO
+      * Distinção "Other" como Acompanhamento: VERIFICADA
+    - Transcrição Contrabaixo Elétrico (4 Cordas Standard EADG):
+      * Total de Notas: 8
+      * Casa Média no Braço: 1.4
+      * Técnicas: Pluck (8), Ghost Notes (0)
+    - Transcrição Guitarra Solo (Dijkstra Fret Optimizer):
+      * Total de Notas Posicionadas: 7
+      * Custo Ergonômico Mínimo Calculado: 3.25
+    - Inteligência de Duas Guitarras (Double Guitar Roles):
+      * Guitarra A: lead | Guitarra B: rhythm
+      * Confiança: 82.0% (Guitarra A possui registro médio mais agudo e maior densidade melódica que a Guitarra B.)
+    - Relações Polifônicas Identificadas: 2 segmentos
+    - Arrangement Map Gerado:
+      * Pistas de Banda Ativas: 3
+      * Transições de Seção Detectadas: 1
+
+[i] Modo isolado ativo: gravação de relatórios em disco suprimida (writeFiles: false).
+
+================================================================
+   EXECUÇÃO CONCLUÍDA: STATUS GERAL PASS
+================================================================
+
+
+[90mstdout[2m | src/engine/__tests__/audioRealityRunner.test.ts[2m > [22m[2mOntabs Audio Reality Runner & Regulatory Compliance (Gate 0 & 1)[2m > [22m[2mPermite direcionar persistência de relatórios para diretório isolado customizado
+[22m[39m================================================================
+   ONTABS OPERATIONAL AUDIO REALITY RUNNER (GATE 0 & GATE 1)
+   Conformidade de Termos, Separação de Stems e Arranjo de Banda
+================================================================
+
+[+] TRACK A: Executando Resolução de Referência Externa...
+    - Provedor: SPOTIFY
+    - ID da Faixa: 1hIQPCM3oWXrpnXmgTDaKG
+    - Título Resolvido: Can't You Hear Me Knocking
+    - Artista: The Rolling Stones
+    - Álbum: Sticky Fingers (1971)
+    - Duração Oficial: 435 segundos
+    - Modo de Acesso: METADATA_ONLY
+    - Áudio Stream Disponível: false
+    - Declaração TOS: O link do Spotify vincula os metadados oficiais da faixa. O áudio do Spotify é protegido por DR...
+
+[+] TRACK B: Executando Pipeline de Áudio Real Autorizado...
+    - Amostras Decodificadas: 352800 (8s @ 44100Hz)
+    - RMS: 0.2058 | Pico: 0.9500 | Clipping: NÃO
+    - BPM Estimado: 60 (Confiança: 100.0%)
+    - Provedor Demucs Local: BLOQUEADO
+      * Motivo: Ambiente de execução local não possui runtime Python com modelo Demucs v4 instalado ou GPU dedicada.
+    - Separação de Stems Multi-Track: PASS
+      * Stems: drums, bass, vocals, other
+      * Alinhamento Temporal: ALINHADO
+      * Distinção "Other" como Acompanhamento: VERIFICADA
+    - Transcrição Contrabaixo Elétrico (4 Cordas Standard EADG):
+      * Total de Notas: 8
+      * Casa Média no Braço: 1.4
+      * Técnicas: Pluck (8), Ghost Notes (0)
+    - Transcrição Guitarra Solo (Dijkstra Fret Optimizer):
+      * Total de Notas Posicionadas: 7
+      * Custo Ergonômico Mínimo Calculado: 3.25
+    - Inteligência de Duas Guitarras (Double Guitar Roles):
+      * Guitarra A: lead | Guitarra B: rhythm
+      * Confiança: 82.0% (Guitarra A possui registro médio mais agudo e maior densidade melódica que a Guitarra B.)
+    - Relações Polifônicas Identificadas: 2 segmentos
+    - Arrangement Map Gerado:
+      * Pistas de Banda Ativas: 3
+      * Transições de Seção Detectadas: 1
+
+[✓] Relatório JSON gravado em: C:\Users\pedro\AppData\Local\Temp\ontabs-reality-test-uOZWtW\reality_run_report.json
+[✓] Relatório Markdown gravado em: C:\Users\pedro\AppData\Local\Temp\ontabs-reality-test-uOZWtW\ONTABS_AUDIO_REALITY_REPORT.md
+
+================================================================
+   EXECUÇÃO CONCLUÍDA: STATUS GERAL PASS
+================================================================
+
+
+ [32m✓[39m src/engine/__tests__/audioRealityRunner.test.ts [2m([22m[2m3 tests[22m[2m)[22m[90m 170[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/connectors.test.ts [2m([22m[2m7 tests[22m[2m)[22m[90m 7[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/sessionClockAndSolo.test.ts [2m([22m[2m2 tests[22m[2m)[22m[90m 7[2mms[22m[39m
+ [32m✓[39m src/components/__tests__/SynchronizedTabPlayer.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[90m 52[2mms[22m[39m
+ [32m✓[39m src/components/__tests__/AlphaTabViewer.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[90m 11[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/musicTheoryEngine.test.ts [2m([22m[2m3 tests[22m[2m)[22m[90m 8[2mms[22m[39m
+ [32m✓[39m src/components/ui/__tests__/primitives.test.ts [2m([22m[2m2 tests[22m[2m)[22m[90m 4[2mms[22m[39m
+ [32m✓[39m src/server/__tests__/dbConcurrency.test.ts [2m([22m[2m1 test[22m[2m)[22m[90m 66[2mms[22m[39m
+ [32m✓[39m src/engine/harmony/__tests__/dualChordEngine.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 9[2mms[22m[39m
+ [31m❯[39m src/server/__tests__/bffDirective006.test.ts [2m([22m[2m18 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 8230[2mms[22m[39m
+   [33m[2m✓[22m[39m Diretiva 006 — P0 residual e LGPD[2m > [22mPromover a owner exige e-mail verificado do alvo + senha do ator; admin nunca promove [33m460[2mms[22m[39m
+[31m   [31m×[31m Diretiva 006 — P0 residual e LGPD[2m > [22mO último owner nunca é removido (regra pura + bootstrap)[33m 5025[2mms[22m[31m[39m
+[31m     → Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".[39m
+   [33m[2m✓[22m[39m Diretiva 006 — P0 residual e LGPD[2m > [22mX-Forwarded-For só é considerado de proxy explicitamente confiável [33m433[2mms[22m[39m
+   [33m[2m✓[22m[39m Diretiva 006 — P0 residual e LGPD[2m > [22mA7 · atacante (outro IP, via proxy confiável) esgota suas tentativas e a vítima ainda entra [33m523[2mms[22m[39m
+   [33m[2m✓[22m[39m Diretiva 006 — P0 residual e LGPD[2m > [22mA11 · login de conta inexistente custa o mesmo que senha errada (sem oráculo de tempo grosseiro) [33m482[2mms[22m[39m
+   [33m[2m✓[22m[39m Diretiva 006 — P0 residual e LGPD[2m > [22mExclusão de conta apaga registros, sessões e arquivos privados; nada fica acessível nem órfão [33m322[2mms[22m[39m
+ [31m❯[39m src/server/__tests__/referentialIntegrity.test.ts [2m([22m[2m8 tests[22m[2m | [22m[33m8 skipped[39m[2m)[22m[33m 10044[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/instrumentPipelines.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 16166[2mms[22m[39m
+   [33m[2m✓[22m[39m Real Acoustic Pipelines & Neural Stem Separation (TRINITY-2027)[2m > [22mLocalNeuralStemSeparationProvider separates real audio via HDEMUCS_HIGH_MUSDB_PLUS when available [33m15199[2mms[22m[39m
+   [33m[2m✓[22m[39m Real Acoustic Pipelines & Neural Stem Separation (TRINITY-2027)[2m > [22mSpecialized instrument pipelines extract real events from HDemucs-separated acoustic stems [33m838[2mms[22m[39m
+ [32m✓[39m src/engine/__tests__/universalLibraryValidation.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 37332[2mms[22m[39m
+   [33m[2m✓[22m[39m ONTABS MANDATE 2.2 — Universal Music Engine & Library-Wide Audio Validation[2m > [22m4. Renderiza arranjo multi-track sem Math.sin buzzer para todas as 26 músicas com áudio limpo (Sem Clipping) [33m37289[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯[1m[7m Failed Suites 1 [27m[22m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[31m[1m[7m FAIL [27m[22m[39m src/server/__tests__/referentialIntegrity.test.ts[2m > [22mLote V.2A - Integridade Referencial songId <-> tabId e Resolução de Rotas
+[31m[1mError[22m: Hook timed out in 10000ms.
+If this is a long-running hook, pass a timeout value as the last argument or configure it globally with "hookTimeout".[39m
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[1m[7m Failed Tests 2 [27m[22m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[31m[1m[7m FAIL [27m[22m[39m src/server/__tests__/bffAdversarial005.test.ts[2m > [22mBFF adversarial (Diretiva 005)[2m > [22mS1 · corpo acima de 10 MB recebe 413 em vez de pendurar a requisição
+[31m[1mAssertionError[22m: expected 'aborted/hung' to be 413 // Object.is equality[39m
+
+[32m- Expected:[39m 
+413
+
+[31m+ Received:[39m 
+"aborted/hung"
+
+[36m [2m❯[22m src/server/__tests__/bffAdversarial005.test.ts:[2m190:64[22m[39m
+    [90m188| [39m    [35mconst[39m res [33m=[39m [35mawait[39m [34mfetch[39m([32m`[39m[36m${[39m[33mBASE[39m[36m}[39m[32m/api/setlists`[39m[33m,[39m { method[33m:[39m [32m'POST'[39m[33m,[39m …
+    [90m189| [39m    [34mclearTimeout[39m(t)[33m;[39m
+    [90m190| [39m    [34mexpect[39m(res [35minstanceof[39m [33mError[39m [33m?[39m [32m'aborted/hung'[39m [33m:[39m res[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m41[39m…
+    [90m   | [39m                                                               [31m^[39m
+    [90m191| [39m  })[33m;[39m
+    [90m192| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m src/server/__tests__/bffDirective006.test.ts[2m > [22mDiretiva 006 — P0 residual e LGPD[2m > [22mO último owner nunca é removido (regra pura + bootstrap)
+[31m[1mError[22m: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".[39m
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯[1m[7m Unhandled Errors [27m[22m⎯⎯⎯⎯⎯⎯[39m
+[31m[1m
+Vitest caught 2 unhandled errors during the test run.
+This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.[22m[39m
+
+[31m⎯⎯⎯⎯⎯[1m[7m Uncaught Exception [27m[22m⎯⎯⎯⎯⎯[39m
+[31m[1mError[22m: listen EADDRINUSE: address already in use 127.0.0.1:3199[39m
+[90m [2m❯[22m Server.setupListenHandle [as _listen2] node:net:[2m2324:16[22m[39m
+[90m [2m❯[22m listenInCluster node:net:[2m2433:12[22m[39m
+[90m [2m❯[22m node:net:[2m2662:7[22m[39m
+[90m [2m❯[22m processTicksAndRejections node:internal/process/task_queues:[2m90:21[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[22m[39m
+[31m[1mSerialized Error:[22m[39m [90m{ code: 'EADDRINUSE', errno: -4091, syscall: 'listen', address: '127.0.0.1', port: 3199 }[39m
+[31mThis error originated in "[1msrc/server/__tests__/bffDirective006.test.ts[22m" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.[39m
+[31mThe latest test that might've caused the error is "[1mO último owner nunca é removido (regra pura + bootstrap)[22m". It might mean one of the following:
+- The error was thrown, while Vitest was running this test.
+- If the error occurred after the test had been completed, this was the last documented test before it was thrown.[39m
+
+[31m⎯⎯⎯⎯⎯[1m[7m Uncaught Exception [27m[22m⎯⎯⎯⎯⎯[39m
+[31m[1mError[22m: listen EADDRINUSE: address already in use 127.0.0.1:3198[39m
+[90m [2m❯[22m Server.setupListenHandle [as _listen2] node:net:[2m2324:16[22m[39m
+[90m [2m❯[22m listenInCluster node:net:[2m2433:12[22m[39m
+[90m [2m❯[22m node:net:[2m2662:7[22m[39m
+[90m [2m❯[22m processTicksAndRejections node:internal/process/task_queues:[2m90:21[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[22m[39m
+[31m[1mSerialized Error:[22m[39m [90m{ code: 'EADDRINUSE', errno: -4091, syscall: 'listen', address: '127.0.0.1', port: 3198 }[39m
+[31mThis error originated in "[1msrc/server/__tests__/referentialIntegrity.test.ts[22m" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.[39m
+[31mThe latest test that might've caused the error is "[1mLote V.2A - Integridade Referencial songId <-> tabId e Resolução de Rotas[22m". It might mean one of the following:
+- The error was thrown, while Vitest was running this test.
+- If the error occurred after the test had been completed, this was the last documented test before it was thrown.[39m
+[31m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[39m
+
+[2m Test Files [22m [1m[31m3 failed[39m[22m[2m | [22m[1m[32m56 passed[39m[22m[90m (59)[39m
+[2m      Tests [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m527 passed[39m[22m[2m | [22m[33m8 skipped[39m[90m (537)[39m
+[2m     Errors [22m [1m[31m2 errors[39m[22m
+[2m   Start at [22m 23:20:05
+[2m   Duration [22m 39.53s[2m (transform 2.96s, setup 0ms, collect 8.82s, tests 79.30s, environment 15ms, prepare 10.70s)[22m
+

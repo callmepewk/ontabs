@@ -4,6 +4,53 @@
 // Unificação canônica entre o padrão Demucs ('drums', 'bass', 'vocals', 'other') e Play-Along ('guitar')
 
 export type StemType = 'vocals' | 'drums' | 'bass' | 'guitar' | 'other' | 'mix';
+export type SelectiveListeningMode = 'full_mix' | 'rhythm_only' | 'harmony_only' | 'melody_only' | 'ab_original';
+
+export interface SelectiveListeningPreset {
+  mode: SelectiveListeningMode;
+  label: string;
+  description: string;
+  honestLimitation: string;
+  channelGains: Record<StemType, number>;
+}
+
+export const SELECTIVE_LISTENING_PRESETS: Record<SelectiveListeningMode, SelectiveListeningPreset> = {
+  full_mix: {
+    mode: 'full_mix',
+    label: 'Mix Completo',
+    description: 'Reprodução integral de todos os stems ou mixagem original.',
+    honestLimitation: 'Sem atenuação seletiva.',
+    channelGains: { vocals: 1, drums: 1, bass: 1, guitar: 1, other: 1, mix: 1 },
+  },
+  rhythm_only: {
+    mode: 'rhythm_only',
+    label: 'Rhythm Only (Pulso & Groove)',
+    description: 'Foca em bateria e contrabaixo para estudo de pulso, acentos e groove.',
+    honestLimitation: 'Isolamento de bateria+baixo não captura levadas rítmicas presentes em guitarra/piano do stem "other".',
+    channelGains: { vocals: 0, drums: 1, bass: 0.85, guitar: 0, other: 0, mix: 0 },
+  },
+  harmony_only: {
+    mode: 'harmony_only',
+    label: 'Harmony Only (Base Harmônica)',
+    description: 'Destaca acompanhamento harmônico e baixo, atenuando voz principal e bateria.',
+    honestLimitation: 'O stem "other" é residual e pode conter riffs melódicos além dos acordes de base.',
+    channelGains: { vocals: 0, drums: 0.1, bass: 0.9, guitar: 1, other: 1, mix: 0 },
+  },
+  melody_only: {
+    mode: 'melody_only',
+    label: 'Melody Only (Linha Melódica)',
+    description: 'Isola voz principal e atenua base rítmica para estudo de melodia.',
+    honestLimitation: 'Em faixas instrumentais sem voz, requer extração melódica por pitch/sieve sobre o stem "other".',
+    channelGains: { vocals: 1, drums: 0, bass: 0, guitar: 0.25, other: 0.25, mix: 0 },
+  },
+  ab_original: {
+    mode: 'ab_original',
+    label: 'A/B Original',
+    description: 'Alterna instantaneamente para o áudio original não processado para referência acústica.',
+    honestLimitation: 'Requer áudio fonte original (AUDIO_SOURCE).',
+    channelGains: { vocals: 0, drums: 0, bass: 0, guitar: 0, other: 0, mix: 1 },
+  },
+};
 
 export interface StemChannelState {
   id: StemType;
@@ -88,6 +135,17 @@ export class StemsMixer {
   public setPan(id: StemType, pan: number): void {
     const ch = this.channels.get(id);
     if (ch) ch.pan = Math.max(-1, Math.min(1, pan));
+  }
+
+  public applySelectiveMode(mode: SelectiveListeningMode): Record<StemType, number> {
+    const preset = SELECTIVE_LISTENING_PRESETS[mode];
+    for (const [id, ch] of this.channels.entries()) {
+      const g = preset.channelGains[id] ?? 0;
+      ch.volume = g;
+      ch.muted = g === 0;
+      ch.solo = false;
+    }
+    return calculateEffectiveChannelGains(this.getAllChannels());
   }
 
   public toggleMute(id: StemType): boolean {

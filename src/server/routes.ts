@@ -1,28 +1,52 @@
 // src/server/routes.ts
 // Router de APIs REST do Ontabs - Decoupled & Sovereign Backend
-// Suporte a CORS, parsing JSON, autenticação por Bearer/Cookie e autorização estrita.
+// Suporte a CORS, parsing JSON, sessão por cookie HttpOnly + token anti-CSRF (RT-06) e autorização estrita.
 
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { Database, UserRecord, SongRecord, TabRecord } from './db';
-import { hashPassword, verifyPassword, createSessionForUser, getSessionFromToken } from './auth';
+import { Database, UserRecord, SongRecord, TabRecord, SetlistRecord } from './db';
+import { hashPassword, verifyPassword, createSessionForUser, getSessionFromToken, renewSessionIfDue } from './auth';
+import {
+  sessionTokenFrom, sessionCookies, clearedSessionCookies, isHttpsRequest, csrfMatches, isSafeMethod, originAllowed, CSRF_HEADER,
+} from './sessionCookies';
+import type { SessionRecord } from './db';
 import {
   evaluateAccessState,
   authorizeProtectedOperation,
   initializeUserTrial,
   PLAN_CATALOG,
   PlanCode,
+  effectiveAnalysesThisMonth,
+  nextAnalysesCount,
 } from './accessStateMachine';
 import { Instrument } from '@/types/domain';
 import { optimizeFretSequence } from '../engine/fretOptimization';
+import { INSTRUMENT_CONFIGS, FrettedInstrument } from '../engine/tunings';
 import { resolveExternalConnectorUrl } from '../engine/connectors';
 import {
   validateMediaBuffer,
   sanitizeSafeFilename,
   getIsolatedUserUploadPath,
 } from './mediaValidator';
+import {
+  ValidationError,
+  boundedString,
+  boundedNumber,
+  validInstrument,
+  validateConvertNotes,
+  sanitizeTabPayload,
+  sanitizeSetlistUpdate,
+  sanitizePractice,
+  evaluateRoleChange,
+  resolveClientAddress,
+  initialOwnerEmails,
+  storageExtensionFor,
+  LIMITS,
+  Role,
+} from './requestGuards';
+import { isPubliclyListable, publicationPolicyFor, effectiveTabProvenance } from './contentGovernance';
 
 export interface RequestContext {
   req: http.IncomingMessage;
@@ -33,15 +57,48 @@ export interface RequestContext {
   visitorId: string;
 }
 
-const ALLOWED_CORS_HEADERS = 'Content-Type, Authorization, X-Visitor-Id, Idempotency-Key, X-Idempotency-Key, X-Ontabs-Admin-Key';
+const ALLOWED_CORS_HEADERS = 'Content-Type, X-CSRF-Token, X-Visitor-Id, Idempotency-Key, X-Idempotency-Key, X-Ontabs-Admin-Key, X-Ontabs-Admin-Secret';
+
+const SECURITY_HEADERS: Record<string, string> = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  // Diretiva Mestre: sem 'unsafe-inline' em script-src (o build não tem script inline). Com o token de sessão
+  // em localStorage (RT-06), bloquear script injetado é a principal barreira contra roubo de sessão por XSS.
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+};
+
+function timingSafeSecretEqual(a: string | string[] | undefined, b: string): boolean {
+  if (typeof a !== 'string') return false;
+  const bufA = Buffer.from(a.trim(), 'utf8');
+  const bufB = Buffer.from(b.trim(), 'utf8');
+  if (bufA.length !== bufB.length || bufA.length === 0) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+const DUMMY_HASH = hashPassword('ontabs-timing-equalizer');
+
+const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+function checkEndpointRateLimit(key: string, maxRequests = 120, windowMs = 60_000): boolean {
+  const now = Date.now();
+  const cur = rateBuckets.get(key);
+  if (!cur || cur.resetAt <= now) {
+    rateBuckets.set(key, { count: 1, resetAt: now + windowMs });
+    return true;
+  }
+  if (cur.count >= maxRequests) return false;
+  cur.count += 1;
+  return true;
+}
 
 function sendJson(res: http.ServerResponse, statusCode: number, data: any): void {
   const json = JSON.stringify(data);
   res.writeHead(statusCode, {
     'Content-Type': 'application/json',
-    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Origin': process.env.ONTABS_ALLOWED_ORIGIN || 'http://localhost:5173',
     'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': ALLOWED_CORS_HEADERS,
+    ...SECURITY_HEADERS,
   });
   res.end(json);
 }
@@ -49,9 +106,10 @@ function sendJson(res: http.ServerResponse, statusCode: number, data: any): void
 export function handleCors(req: http.IncomingMessage, res: http.ServerResponse): boolean {
   if (req.method === 'OPTIONS') {
     res.writeHead(204, {
-      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Origin': process.env.ONTABS_ALLOWED_ORIGIN || 'http://localhost:5173',
       'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
       'Access-Control-Allow-Headers': ALLOWED_CORS_HEADERS,
+      ...SECURITY_HEADERS,
     });
     res.end();
     return true;
@@ -102,20 +160,131 @@ export function sanitizeVisitorId(headerValue: string | string[] | undefined): s
   return lower.startsWith('vis_') ? lower : `vis_${lower}`;
 }
 
-export async function parseRequestBody(req: http.IncomingMessage): Promise<any> {
+// Diretiva Mestre (validação nativa no Windows, 2026-12-11): responder 413 e fechar o socket enquanto
+// o cliente ainda envia o corpo faz o Windows mandar RST; o cliente perde a resposta e vê "falha de rede"
+// em vez do 413. Aqui o restante do corpo é descartado (sem acumular em memória) até o fim, com tetos de
+// volume e de tempo; só então o 413 é enviado e a conexão é encerrada de forma ordenada.
+const OVERSIZE_DRAIN_LIMIT_BYTES = 64 * 1024 * 1024;
+const OVERSIZE_DRAIN_TIMEOUT_MS = 10_000;
+export function rejectOversizedBody(req: http.IncomingMessage, res: http.ServerResponse, message: string, status = 413, extraHeaders: Record<string, string> = {}): Promise<void> {
   return new Promise((resolve) => {
-    let body = '';
-    req.on('data', (chunk) => {
-      body += chunk;
-      // Proteção contra payload gigantesco (> 10MB)
-      if (body.length > 10 * 1024 * 1024) {
-        req.destroy();
+    let done = false;
+    let drained = 0;
+    const finish = (abort: boolean) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      if (!res.headersSent && !res.writableEnded) {
+        res.setHeader('Connection', 'close');
+        for (const [k, v] of Object.entries(extraHeaders)) res.setHeader(k, v);
+        sendJson(res, status, { error: message });
       }
+      if (abort) res.once('finish', () => req.socket?.destroy());
+      resolve();
+    };
+    const timer = setTimeout(() => finish(true), OVERSIZE_DRAIN_TIMEOUT_MS);
+    if (req.complete || req.readableEnded) return finish(false);
+    req.on('data', (chunk: Buffer) => {
+      drained += chunk.length;
+      if (drained > OVERSIZE_DRAIN_LIMIT_BYTES) finish(true);
+    });
+    req.on('end', () => finish(false));
+    req.on('error', () => finish(true));
+    req.on('aborted', () => finish(true));
+    req.resume();
+  });
+}
+
+// Diretiva Mestre (camada 09): cada upload de 30 MB custa ~220 MB de memória no backend (corpo + JSON + áudio
+// decodificado). Com o túnel público, vários ao mesmo tempo podem esgotar a RAM. Corpos grandes (> 1 MB) passam
+// por um limite de concorrência; o excedente recebe 503 + Retry-After, com o corpo drenado (sem RST).
+export const LARGE_BODY_THRESHOLD_BYTES = 1024 * 1024;
+export const MAX_CONCURRENT_LARGE_BODIES = Math.max(1, Number(process.env.ONTABS_MAX_CONCURRENT_UPLOADS || 2));
+let largeBodiesInFlight = 0;
+export function largeBodiesInFlightNow(): number { return largeBodiesInFlight; }
+
+export type RegistrationMode = 'open' | 'invite' | 'closed';
+export const INVITE_CODE_PLACEHOLDER = 'troque-por-um-codigo-longo';
+/** Modo de cadastro. 'invite' sem ONTABS_INVITE_CODE (≥ 8 caracteres) vira 'closed' (falha segura). */
+export function registrationMode(env: NodeJS.ProcessEnv = process.env): RegistrationMode {
+  // HD-10 (Diretiva 008): com o Quick Tunnel ativo (o launcher define ONTABS_PUBLIC_TUNNEL=1) o cadastro é
+  // por convite. "open" não vale com o serviço exposto; sem código de convite válido o cadastro fica fechado.
+  const publicTunnel = env.ONTABS_PUBLIC_TUNNEL === '1';
+  const declared = (env.ONTABS_REGISTRATION_MODE || '').trim().toLowerCase();
+  const m = publicTunnel ? (declared === 'closed' ? 'closed' : 'invite') : (declared || 'open');
+  if (m === 'closed') return 'closed';
+  if (m === 'invite') {
+    const code = env.ONTABS_INVITE_CODE || '';
+    // V-11: o código de exemplo do ontabs.config.local.example é público; não vale como convite
+    return code.length >= 8 && code !== INVITE_CODE_PLACEHOLDER ? 'invite' : 'closed';
+  }
+  return 'open';
+}
+
+/**
+ * HD-07 (Diretiva 008): o limite de músicas do plano (PLAN_CATALOG.maxSongs, o mesmo exibido em /api/plans)
+ * passa a valer. Só bloqueia a CRIAÇÃO de músicas novas; nada existente é apagado ou escondido.
+ */
+export function songLimitExceeded(db: Database, user: UserRecord, visitorConsumed: boolean): { limit: number; count: number } | null {
+  const limit = authorizeProtectedOperation(user, visitorConsumed, 'save_tab').plan.maxSongs;
+  const count = db.countSongsByUser(user.id);
+  return count >= limit ? { limit, count } : null;
+}
+
+function songLimitMessage(l: { limit: number; count: number }): Record<string, unknown> {
+  return {
+    error: `Seu plano permite até ${l.limit} ${l.limit === 1 ? 'música' : 'músicas'} na biblioteca (você tem ${l.count}). Apague uma música ou mude de plano para adicionar outra.`,
+    reasonCode: 'SONG_LIMIT_REACHED', limit: l.limit, count: l.count,
+  };
+}
+
+/** Raiz dos arquivos enviados. ONTABS_UPLOADS_DIR isola a verificação automatizada dos arquivos reais do usuário. */
+export function uploadsRootDir(): string {
+  return process.env.ONTABS_UPLOADS_DIR ? path.resolve(process.env.ONTABS_UPLOADS_DIR) : path.resolve(process.cwd(), 'uploads');
+}
+
+export const BODY_TOO_LARGE = Symbol('BODY_TOO_LARGE');
+const MAX_BODY_BYTES = 10 * 1024 * 1024;
+
+// Teto do corpo por rota. A conversão recebe o áudio em base64 (≈ 4/3 do arquivo): para cumprir o limite
+// de 30 MB anunciado na tela e aplicado pelo validador de mídia, o teto dela é 42 MB. Antes era 10 MB para
+// tudo, e qualquer áudio acima de ~7,4 MB recebia 413 apesar da promessa de 30 MB.
+export const CONVERT_MAX_BODY_BYTES = 42 * 1024 * 1024;
+export const AUTH_MAX_BODY_BYTES = 64 * 1024;
+export function maxBodyBytesFor(pathname: string): number {
+  if (pathname.startsWith('/api/auth/') || pathname.startsWith('/api/admin/')) return AUTH_MAX_BODY_BYTES;
+  if (pathname === '/api/music/convert') return CONVERT_MAX_BODY_BYTES;
+  return MAX_BODY_BYTES;
+}
+
+export async function parseRequestBody(req: http.IncomingMessage, maxBytes: number = MAX_BODY_BYTES): Promise<any> {
+  return new Promise((resolve) => {
+    // Os pedaços são guardados como bytes e decodificados de uma vez. Antes, `body += chunk` decodificava
+    // cada pedaço isoladamente e um caractere UTF-8 de vários bytes partido na fronteira virava "\uFFFD".
+    let chunks: Buffer[] = [];
+    let size = 0;
+    let settled = false;
+    req.on('data', (chunk: Buffer) => {
+      if (settled) return;
+      size += chunk.length;
+      if (size > maxBytes) {
+        settled = true;
+        chunks = [];
+        // Não pausa: quem recebe BODY_TOO_LARGE drena o restante com rejectOversizedBody().
+        resolve(BODY_TOO_LARGE);
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('error', () => {
+      if (!settled) { settled = true; resolve({}); }
     });
     req.on('end', () => {
-      if (!body) return resolve({});
+      if (settled) return;
+      settled = true;
+      if (size === 0) return resolve({});
       try {
-        resolve(JSON.parse(body));
+        resolve(JSON.parse(Buffer.concat(chunks, size).toString('utf8')));
       } catch {
         resolve({});
       }
@@ -143,11 +312,18 @@ function tryServeStatic(req: http.IncomingMessage, res: http.ServerResponse, pat
   const distDir = path.resolve(process.cwd(), 'dist');
   if (!fs.existsSync(distDir)) return false;
 
+  // Mapas de código-fonte nunca são servidos (expunham o código-fonte inteiro pelo túnel público).
+  if (pathname.toLowerCase().endsWith('.map')) {
+    sendJson(res, 404, { error: 'Endpoint não encontrado.' });
+    return true;
+  }
+
   // 1. Arquivo exato requisitado (ex: /assets/index-xxx.js)
   const normalized = path.normalize(pathname).replace(/^(\.\.[/\\])+/, '');
   const filePath = path.join(distDir, normalized);
+  const insideDist = filePath === distDir || filePath.startsWith(distDir + path.sep);
 
-  if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+  if (insideDist && fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
     const ext = path.extname(filePath).toLowerCase();
     const contentType = STATIC_MIME_TYPES[ext] || 'application/octet-stream';
     const content = fs.readFileSync(filePath);
@@ -155,6 +331,8 @@ function tryServeStatic(req: http.IncomingMessage, res: http.ServerResponse, pat
       'Content-Type': contentType,
       'Content-Length': content.length,
       'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=31536000, immutable',
+      // Diretiva 007 (RT-03): antes os arquivos estáticos e o index.html saíam SEM CSP/X-Frame-Options/nosniff
+      ...SECURITY_HEADERS,
     });
     res.end(content);
     return true;
@@ -166,6 +344,7 @@ function tryServeStatic(req: http.IncomingMessage, res: http.ServerResponse, pat
     const content = fs.readFileSync(indexPath);
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
+      ...SECURITY_HEADERS,
       'Content-Length': content.length,
       'Cache-Control': 'no-cache',
     });
@@ -176,15 +355,26 @@ function tryServeStatic(req: http.IncomingMessage, res: http.ServerResponse, pat
   return false;
 }
 
+export interface AuthContext {
+  user: UserRecord | null;
+  via: 'cookie' | 'm2m' | null;
+  session: SessionRecord | null;
+  token: string | null;
+}
+
 export function extractAuthUser(req: http.IncomingMessage, db: Database): UserRecord | null {
-  // 1. Autenticação primária segura: Bearer Token de Sessão assinado no servidor
-  const authHeader = req.headers['authorization'];
-  if (authHeader) {
-    const match = authHeader.match(/^Bearer\s+(.+)$/i);
-    if (match) {
-      const token = match[1].trim();
-      const session = getSessionFromToken(db, token);
-      if (session && session.user) return session.user;
+  return extractAuthContext(req, db).user;
+}
+
+export function extractAuthContext(req: http.IncomingMessage, db: Database): AuthContext {
+  // 1. RT-06: sessão SOMENTE pelo cookie HttpOnly (o cabeçalho Authorization: Bearer não é mais aceito;
+  // o segredo da sessão nunca é entregue ao JavaScript da página)
+  const token = sessionTokenFrom(req);
+  if (token) {
+    const found = getSessionFromToken(db, token);
+    // A6 (auditoria): conta suspensa não opera (antes: só o convert bloqueava)
+    if (found && found.user && (found.user as { status?: string }).status !== 'suspended') {
+      return { user: found.user, via: 'cookie', session: found.session, token };
     }
   }
 
@@ -193,15 +383,102 @@ export function extractAuthUser(req: http.IncomingMessage, db: Database): UserRe
   const envAdminSecret = process.env.ONTABS_ADMIN_SECRET;
   if (envAdminSecret && envAdminSecret.trim().length >= 16) {
     const providedSecret = req.headers['x-ontabs-admin-secret'];
-    if (providedSecret && providedSecret === envAdminSecret.trim()) {
-      return db.findUserByEmail('pedro.cto@ontabs.test') || db.findUserByEmail('pedro@ontabs.com');
+    if (timingSafeSecretEqual(providedSecret, envAdminSecret)) {
+      // A3 (auditoria): antes resolvia por e-mail fixo no código — qualquer um que se cadastrasse
+      // com esse e-mail (sem verificação) recebia as ações M2M. Agora: id explícito no ambiente.
+      const m2mUserId = process.env.ONTABS_M2M_USER_ID;
+      const m2mUser = m2mUserId ? db.findUserById(m2mUserId) : null;
+      return { user: m2mUser, via: m2mUser ? 'm2m' : null, session: null, token: null };
     }
   }
 
-  return null;
+  return { user: null, via: null, session: null, token: null };
 }
 
 export async function dispatchApiRequest(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  db: Database
+): Promise<void> {
+  try {
+    return await dispatchApiRequestInner(req, res, db);
+  } catch (err) {
+    if (err instanceof ValidationError) {
+      if (!res.headersSent) return sendJson(res, err.status, { error: err.message });
+      return;
+    }
+    console.error('[api] erro não tratado:', err);
+    if (!res.headersSent) return sendJson(res, 500, { error: 'Erro interno.' });
+  }
+}
+
+/** Verificação efetiva: 'VERIFIED_*' declarado sem evidência registrada vira UNVERIFIED (o declarado é preservado). */
+function annotateVerification<T extends { id: string; userId?: string }>(song: T): T & { verificationStatus?: string; declaredVerificationStatus?: string } {
+  const declared = (song as { verificationStatus?: string }).verificationStatus;
+  if (song.userId !== 'system' || !declared || !declared.startsWith('VERIFIED')) return song;
+  const prov = effectiveTabProvenance(song.id);
+  if (prov.verification === 'VERIFIED') return song;
+  return { ...song, verificationStatus: 'UNVERIFIED', declaredVerificationStatus: declared };
+}
+
+function annotateTab(tab: TabRecord): TabRecord & { provenance: unknown } {
+  const own = (tab as TabRecord & { provenance?: unknown }).provenance;
+  return { ...tab, provenance: own ?? effectiveTabProvenance(tab.songId) };
+}
+
+function clientKey(req: http.IncomingMessage): string {
+  // Diretiva 006: X-Forwarded-For só vale vindo de proxy listado em ONTABS_TRUSTED_PROXIES
+  return resolveClientAddress(req.socket?.remoteAddress, req.headers['x-forwarded-for']);
+}
+
+/** Token de verificação só é devolvido na resposta em ambiente de desenvolvimento explícito. */
+function verificationDelivery(token: string): Record<string, string> {
+  if (process.env.ONTABS_DEV_RETURN_VERIFICATION_TOKEN === '1') {
+    return { status: 'PENDING', delivery: 'DEV_RESPONSE_ONLY', devToken: token };
+  }
+  // Nenhum provedor de e-mail está configurado (exigiria contrato/custo — Human Gate)
+  return { status: 'PENDING', delivery: 'NOT_CONFIGURED' };
+}
+
+/** Apaga os arquivos de áudio (uploads/audio/<songId>.*) das músicas indicadas. */
+function deleteSongAudioFiles(songIds: string[]): { filesDeleted: number; remaining: string[] } {
+  const audioDir = path.resolve(uploadsRootDir(), 'audio');
+  let filesDeleted = 0;
+  const remaining: string[] = [];
+  if (!fs.existsSync(audioDir) || songIds.length === 0) return { filesDeleted, remaining };
+  const wanted = new Set(songIds);
+  for (const f of fs.readdirSync(audioDir)) {
+    if (!wanted.has(f.replace(/\.[a-z0-9]+$/i, ''))) continue;
+    try { fs.unlinkSync(path.join(audioDir, f)); filesDeleted++; } catch { remaining.push(f); }
+  }
+  return { filesDeleted, remaining };
+}
+
+/** Remove os arquivos privados de mídia de um conjunto de músicas e a pasta isolada do usuário. */
+function deletePrivateMediaFor(userId: string, songIds: string[]): { filesDeleted: number; dirsDeleted: number; remaining: string[] } {
+  const uploadsRoot = path.resolve(uploadsRootDir());
+  const audioDir = path.join(uploadsRoot, 'audio');
+  let filesDeleted = 0;
+  let dirsDeleted = 0;
+  const remaining: string[] = [];
+  if (fs.existsSync(audioDir)) {
+    const wanted = new Set(songIds);
+    for (const f of fs.readdirSync(audioDir)) {
+      const base = f.replace(/\.[a-z0-9]+$/i, '');
+      if (!wanted.has(base)) continue;
+      const full = path.join(audioDir, f);
+      try { fs.unlinkSync(full); filesDeleted++; } catch { remaining.push(f); }
+    }
+  }
+  const safeUserId = userId.replace(/[^a-zA-Z0-9_-]/g, '_');
+  const userDir = path.join(uploadsRoot, safeUserId);
+  if (safeUserId && safeUserId !== 'audio' && userDir.startsWith(uploadsRoot + path.sep) && fs.existsSync(userDir)) {
+    try { fs.rmSync(userDir, { recursive: true, force: true }); dirsDeleted++; } catch { remaining.push(safeUserId + '/'); }
+  }
+  return { filesDeleted, dirsDeleted, remaining };
+}
+
+async function dispatchApiRequestInner(
   req: http.IncomingMessage,
   res: http.ServerResponse,
   db: Database
@@ -216,10 +493,53 @@ export async function dispatchApiRequest(
   // Servir arquivos estáticos do frontend em produção/standalone (SPA fallback para /, /library, etc.)
   if (tryServeStatic(req, res, pathname)) return;
 
-  const user = extractAuthUser(req, db);
+  const authCtx = extractAuthContext(req, db);
+  const user = authCtx.user;
+  const secureCookies = isHttpsRequest(req);
+  // RT-06: o que altera estado exige origem compatível e, com sessão por cookie, o token anti-CSRF da sessão
+  if (!isSafeMethod(method) && pathname.startsWith('/api/')) {
+    if (!originAllowed(req)) {
+      return rejectOversizedBody(req, res, 'Origem da requisição não permitida.', 403);
+    }
+    const csrfExempt = pathname === '/api/auth/login' || pathname === '/api/auth/register';
+    if (authCtx.via === 'cookie' && !csrfExempt && !csrfMatches(authCtx.session?.csrfHash, req.headers[CSRF_HEADER])) {
+      return rejectOversizedBody(req, res, 'Token anti-CSRF ausente ou inválido. Recarregue a página.', 403);
+    }
+  }
+  if (authCtx.via === 'cookie' && authCtx.token && authCtx.session) {
+    const renewedUntil = renewSessionIfDue(db, authCtx.token, authCtx.session);
+    if (renewedUntil) {
+      // reemite os cookies com a nova validade; o token anti-CSRF continua o mesmo (lido do cookie atual)
+      const csrfCookie = /(?:^|;\s*)ontabs_csrf=([a-f0-9]{64})/.exec(String(req.headers.cookie || ''));
+      if (csrfCookie) res.setHeader('Set-Cookie', sessionCookies(authCtx.token, csrfCookie[1], renewedUntil, secureCookies));
+    }
+  }
   const visitorId = sanitizeVisitorId(req.headers['x-visitor-id']);
   const visitorConsumed = db.hasVisitorConsumedFreeUse(visitorId);
-  const body = method === 'POST' || method === 'PUT' ? await parseRequestBody(req) : {};
+  // A5 (auditoria): rejeita cedo pelo Content-Length, antes de bufferizar; rotas de auth têm teto de 64 KB
+  if (method === 'POST' || method === 'PUT') {
+    const declared = Number(req.headers['content-length'] || 0);
+    const cap = maxBodyBytesFor(pathname);
+    if (declared > cap) {
+      return rejectOversizedBody(req, res, 'Corpo da requisição grande demais para esta rota.');
+    }
+  }
+  const declaredBytes = Number(req.headers['content-length'] || 0);
+  const isLargeBody = (method === 'POST' || method === 'PUT')
+    && (declaredBytes > LARGE_BODY_THRESHOLD_BYTES || (!req.headers['content-length'] && pathname === '/api/music/convert'));
+  if (isLargeBody && largeBodiesInFlight >= MAX_CONCURRENT_LARGE_BODIES) {
+    return rejectOversizedBody(req, res, 'Servidor ocupado processando outros envios grandes. Tente de novo em alguns segundos.', 503, { 'Retry-After': '5' });
+  }
+  if (isLargeBody) largeBodiesInFlight++;
+  let released = !isLargeBody;
+  const releaseLarge = () => { if (!released) { released = true; largeBodiesInFlight--; } };
+  if (isLargeBody) { res.once('close', releaseLarge); res.once('finish', releaseLarge); }
+  const rawBody = method === 'POST' || method === 'PUT' ? await parseRequestBody(req, maxBodyBytesFor(pathname)) : {};
+  if (rawBody === BODY_TOO_LARGE) {
+    return rejectOversizedBody(req, res, 'Corpo da requisição excede o limite desta rota.');
+  }
+  // A13: corpo JSON que não é objeto (null, número, string) vira {} em vez de TypeError → 500
+  const body = rawBody && typeof rawBody === 'object' && !Array.isArray(rawBody) ? rawBody : {};
 
   // --- HEALTH CHECK ---
   if (pathname === '/api/health' && method === 'GET') {
@@ -232,13 +552,36 @@ export async function dispatchApiRequest(
   }
 
   // --- AUTH ENDPOINTS ---
+  // Diretiva Mestre (camada 08): com o Quick Tunnel por padrão, qualquer pessoa com o link chega ao cadastro.
+  // ONTABS_REGISTRATION_MODE: open (padrão, comportamento anterior) | invite (exige ONTABS_INVITE_CODE) | closed.
+  if (pathname === '/api/auth/registration-mode' && method === 'GET') {
+    return sendJson(res, 200, { mode: registrationMode() });
+  }
+
   if (pathname === '/api/auth/register' && method === 'POST') {
     const { email, password, name } = body;
+    const regMode = registrationMode();
+    if (regMode === 'closed') {
+      return sendJson(res, 403, { error: 'O cadastro de novas contas está fechado nesta instalação.', reasonCode: 'REGISTRATION_CLOSED' });
+    }
+    if (regMode === 'invite' && !timingSafeSecretEqual(typeof body.inviteCode === 'string' ? body.inviteCode : undefined, process.env.ONTABS_INVITE_CODE as string)) {
+      if (!checkEndpointRateLimit(`invite:${clientKey(req)}`, 10, 60 * 60_000)) {
+        return sendJson(res, 429, { error: 'Muitas tentativas de convite. Tente mais tarde.' });
+      }
+      return sendJson(res, 403, { error: 'Código de convite inválido.', reasonCode: 'INVITE_REQUIRED' });
+    }
     if (!email || !password || typeof email !== 'string' || typeof password !== 'string') {
       return sendJson(res, 400, { error: 'E-mail e senha são obrigatórios.' });
     }
-    if (password.length < 6) {
-      return sendJson(res, 400, { error: 'A senha deve conter pelo menos 6 caracteres.' });
+    const registerLimit = Number(process.env.ONTABS_REGISTER_LIMIT_PER_HOUR) > 0 ? Number(process.env.ONTABS_REGISTER_LIMIT_PER_HOUR) : 20;
+    if (!checkEndpointRateLimit(`register:${clientKey(req)}`, registerLimit, 60 * 60_000)) {
+      return sendJson(res, 429, { error: 'Muitos cadastros a partir deste endereço. Tente mais tarde.' });
+    }
+    if (!/^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(email)) {
+      return sendJson(res, 400, { error: 'E-mail inválido.' });
+    }
+    if (password.length < 8 || password.length > 256) {
+      return sendJson(res, 400, { error: 'A senha deve ter entre 8 e 256 caracteres.' });
     }
 
     const existing = db.findUserByEmail(email);
@@ -246,21 +589,21 @@ export async function dispatchApiRequest(
       return sendJson(res, 409, { error: 'Este e-mail já está cadastrado.' });
     }
 
-    const adminEmails = (process.env.ONTABS_ADMIN_EMAILS || 'pedro@ontabs.com,admin@ontabs.com,pedro.cto@ontabs.test')
-      .toLowerCase()
-      .split(',')
-      .map((e) => e.trim());
-    const isInitialAdmin = adminEmails.includes(email.toLowerCase()) || email.toLowerCase().endsWith('@ontabs.com') || email.toLowerCase().endsWith('@ontabs.test');
-    const role: 'user' | 'admin' | 'owner' = isInitialAdmin ? 'owner' : 'user';
+    // Antes: lista padrão embutida ('admin@ontabs.com', ...) — qualquer pessoa que se cadastrasse
+    // com um desses e-mails (sem verificação de e-mail) virava 'owner'. Agora só via ambiente.
+    // A4 (auditoria): sem verificação de e-mail, o papel só é concedido no primeiro uso (nenhum owner ainda)
+    // Diretiva 006: o cadastro NUNCA concede owner. O e-mail listado em ONTABS_ADMIN_EMAILS só vira
+    // owner depois de verificado (POST /api/auth/email/verify) e se ainda não existir nenhum owner.
+    const role: 'user' | 'admin' | 'owner' = 'user';
 
     const trial = initializeUserTrial();
     const { hash, salt } = hashPassword(password);
     const now = new Date().toISOString();
 
     const newUser: UserRecord = {
-      id: `usr_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+      id: `usr_${Date.now()}_${crypto.randomBytes(8).toString('hex')}`,
       email,
-      name: name || email.split('@')[0],
+      name: boundedString(name, 'name', email.split('@')[0]),
       role,
       passwordHash: hash,
       salt,
@@ -276,7 +619,10 @@ export async function dispatchApiRequest(
     };
 
     db.createUser(newUser);
+    db.reassignVisitorContent(visitorId, newUser.id); // V-07
     const session = createSessionForUser(db, newUser.id);
+    res.setHeader('Set-Cookie', sessionCookies(session.token, session.csrfToken, session.expiresAt, secureCookies));
+    const verificationToken = db.createEmailVerification(newUser.id);
 
     return sendJson(res, 201, {
       user: {
@@ -286,28 +632,50 @@ export async function dispatchApiRequest(
         role: newUser.role,
         planCode: newUser.planCode,
         trialEndsAt: newUser.trialEndsAt,
+        emailVerified: false,
       },
-      token: session.token,
+      csrfToken: session.csrfToken,
+      emailVerification: verificationDelivery(verificationToken),
     });
   }
 
   if (pathname === '/api/auth/login' && method === 'POST') {
     const { email, password } = body;
-    if (!email || !password) {
+    if (!email || !password || typeof email !== 'string' || typeof password !== 'string') {
       return sendJson(res, 400, { error: 'E-mail e senha são obrigatórios.' });
+    }
+    // Anti força bruta: por endereço de origem e por conta
+    // A7 (auditoria): o balde só por conta permitia a terceiros bloquear a vítima. Agora:
+    // por (conta, IP) apertado + por conta global folgado (freia força bruta distribuída).
+    if (
+      !checkEndpointRateLimit(`login-ip:${clientKey(req)}`, 30, 15 * 60_000) ||
+      !checkEndpointRateLimit(`login-acct-ip:${email.toLowerCase()}:${clientKey(req)}`, 10, 15 * 60_000) ||
+      !checkEndpointRateLimit(`login-acct:${email.toLowerCase()}`, 100, 15 * 60_000)
+    ) {
+      return sendJson(res, 429, { error: 'Muitas tentativas de login. Aguarde alguns minutos.' });
     }
 
     const existing = db.findUserByEmail(email);
     if (!existing) {
+      // A11 (auditoria): roda o scrypt mesmo sem conta, para não revelar existência pelo tempo
+      verifyPassword(password, DUMMY_HASH.hash, DUMMY_HASH.salt);
       return sendJson(res, 401, { error: 'Credenciais inválidas.' });
     }
-
     const isValid = verifyPassword(password, existing.passwordHash, existing.salt);
     if (!isValid) {
       return sendJson(res, 401, { error: 'Credenciais inválidas.' });
     }
+    // V-09: a suspensão só é revelada a quem provou a senha (antes: respondia 403 antes de verificar,
+    // dizendo a qualquer um que o e-mail existe e está suspenso)
+    if ((existing as { status?: string }).status === 'suspended') {
+      return sendJson(res, 403, { error: 'Conta suspensa.' });
+    }
 
+    db.reassignVisitorContent(visitorId, existing.id); // V-07
+    // RT-06: uma sessão anterior deste navegador é encerrada (sem fixação de sessão)
+    if (authCtx.via === 'cookie' && authCtx.token) db.deleteSession(authCtx.token);
     const session = createSessionForUser(db, existing.id);
+    res.setHeader('Set-Cookie', sessionCookies(session.token, session.csrfToken, session.expiresAt, secureCookies));
     return sendJson(res, 200, {
       user: {
         id: existing.id,
@@ -317,16 +685,87 @@ export async function dispatchApiRequest(
         planCode: existing.planCode,
         trialEndsAt: existing.trialEndsAt,
       },
-      token: session.token,
+      csrfToken: session.csrfToken,
     });
   }
 
-  if (pathname === '/api/auth/logout' && method === 'POST') {
-    const authHeader = req.headers['authorization'];
-    if (authHeader) {
-      const match = authHeader.match(/^Bearer\s+(.+)$/i);
-      if (match) db.deleteSession(match[1]);
+  // --- Diretiva 006: verificação de e-mail ---
+  if (pathname === '/api/auth/email/request-verification' && method === 'POST') {
+    if (!user) return sendJson(res, 401, { error: 'Não autenticado.' });
+    if (user.emailVerifiedAt) return sendJson(res, 200, { status: 'ALREADY_VERIFIED' });
+    if (!checkEndpointRateLimit(`email-verif:${user.id}`, 5, 60 * 60_000)) {
+      return sendJson(res, 429, { error: 'Muitas solicitações de verificação. Aguarde.' });
     }
+    return sendJson(res, 200, verificationDelivery(db.createEmailVerification(user.id)));
+  }
+
+  if (pathname === '/api/auth/email/verify' && method === 'POST') {
+    if (!checkEndpointRateLimit(`email-verify:${clientKey(req)}`, 30, 60 * 60_000)) {
+      return sendJson(res, 429, { error: 'Muitas tentativas. Aguarde.' });
+    }
+    const token = typeof body.token === 'string' ? body.token : '';
+    if (!/^[a-f0-9]{64}$/.test(token)) return sendJson(res, 400, { error: 'Token de verificação inválido.' });
+    const userId = db.consumeEmailVerification(token);
+    const target = userId ? db.findUserById(userId) : null;
+    if (!target) return sendJson(res, 400, { error: 'Token de verificação inválido ou expirado.' });
+    db.updateUser(target.id, { emailVerifiedAt: new Date().toISOString() });
+    db.appendAudit({ action: 'EMAIL_VERIFIED', actorId: target.id, targetId: target.id, details: {}, ip: clientKey(req) });
+    let grantedRole: string | null = null;
+    if (initialOwnerEmails().has(target.email.toLowerCase()) && db.countUsersWithRole('owner') === 0) {
+      db.updateUser(target.id, { role: 'owner' });
+      grantedRole = 'owner';
+      db.appendAudit({ action: 'OWNER_GRANTED_BY_ENV', actorId: 'system:ONTABS_ADMIN_EMAILS', targetId: target.id, details: { from: target.role ?? 'user', to: 'owner' }, ip: clientKey(req) });
+    }
+    return sendJson(res, 200, { success: true, emailVerified: true, grantedRole });
+  }
+
+  // --- Diretiva 006: revogação de todas as sessões ---
+  if (pathname === '/api/auth/logout-all' && method === 'POST') {
+    if (!user) return sendJson(res, 401, { error: 'Não autenticado.' });
+    const revoked = db.revokeSessionsForUser(user.id);
+    db.appendAudit({ action: 'SESSIONS_REVOKED', actorId: user.id, targetId: user.id, details: { revoked }, ip: clientKey(req) });
+    return sendJson(res, 200, { success: true, revoked });
+  }
+
+  // --- Diretiva 006 / LGPD: portabilidade e eliminação ---
+  if (pathname === '/api/account/export' && method === 'GET') {
+    if (!user) return sendJson(res, 401, { error: 'Não autenticado.' });
+    res.setHeader('Content-Disposition', 'attachment; filename="ontabs-meus-dados.json"');
+    return sendJson(res, 200, { exportedAt: new Date().toISOString(), data: db.exportUserData(user.id) });
+  }
+
+  if (pathname === '/api/account/delete' && method === 'POST') {
+    if (!user) return sendJson(res, 401, { error: 'Não autenticado.' });
+    if (body.confirm !== 'EXCLUIR MINHA CONTA') {
+      return sendJson(res, 400, { error: 'Confirmação ausente. Envie confirm: "EXCLUIR MINHA CONTA".' });
+    }
+    if (!checkEndpointRateLimit(`acct-delete:${user.id}`, 10, 15 * 60_000)) {
+      return sendJson(res, 429, { error: 'Muitas tentativas. Aguarde.' });
+    }
+    const pw = typeof body.password === 'string' ? body.password : '';
+    if (!pw || !verifyPassword(pw, user.passwordHash, user.salt)) {
+      return sendJson(res, 401, { error: 'Senha atual incorreta.' });
+    }
+    if (user.role === 'owner' && db.countUsersWithRole('owner') <= 1) {
+      return sendJson(res, 409, { error: 'Você é o único owner. Transfira o papel a outro owner antes de excluir a conta.' });
+    }
+    const { songIds, counts } = db.deleteUserCascade(user.id);
+    // V-03: áudio de músicas apagadas ANTES desta correção não tem mais dono identificável; não é apagado
+    // automaticamente (com um banco de teste, uma varredura apagaria áudio real). Ver o relatório de órfãos.
+    const media = deletePrivateMediaFor(user.id, songIds);
+    db.appendAudit({
+      action: 'ACCOUNT_DELETED', actorId: user.id, targetId: user.id,
+      details: { ...counts, filesDeleted: media.filesDeleted, dirsDeleted: media.dirsDeleted, filesRemaining: media.remaining.length },
+      ip: clientKey(req),
+    });
+    return sendJson(res, 200, { success: true, deleted: { ...counts, filesDeleted: media.filesDeleted, dirsDeleted: media.dirsDeleted }, filesRemaining: media.remaining });
+  }
+
+  if (pathname === '/api/auth/logout' && method === 'POST') {
+    // RT-06: encerra a sessão no servidor e apaga os cookies no navegador
+    const logoutToken = sessionTokenFrom(req);
+    if (logoutToken) db.deleteSession(logoutToken);
+    res.setHeader('Set-Cookie', clearedSessionCookies(secureCookies));
     return sendJson(res, 200, { success: true });
   }
 
@@ -345,7 +784,8 @@ export async function dispatchApiRequest(
         trialStartedAt: user.trialStartedAt,
         trialEndsAt: user.trialEndsAt,
         subscriptionStatus: user.subscriptionStatus,
-        analysesThisMonth: user.analysesThisMonth,
+        analysesThisMonth: effectiveAnalysesThisMonth(user),
+        emailVerified: Boolean(user.emailVerifiedAt),
       },
       accessState: state,
     });
@@ -366,8 +806,10 @@ export async function dispatchApiRequest(
   }
 
   if (pathname === '/api/entitlement/consume-free' && method === 'POST') {
-    db.markVisitorFreeUseConsumed(visitorId);
-    return sendJson(res, 200, { success: true, visitorConsumed: true });
+    // A10 (auditoria): qualquer pessoa podia queimar o uso gratuito de OUTRO visitante enviando o
+    // X-Visitor-Id dele. O frontend nunca chamou esta rota; o consumo acontece só no servidor, dentro
+    // de uma conversão bem-sucedida. A rota foi aposentada.
+    return sendJson(res, 410, { error: 'Rota desativada: o uso gratuito é consumido pelo servidor ao concluir uma conversão.' });
   }
 
   // --- PLANOS & CHECKOUT READINESS ---
@@ -437,8 +879,10 @@ export async function dispatchApiRequest(
       userId: isAdmin ? undefined : (user ? user.id : visitorId),
       search,
       instrument,
-      page,
-      pageSize,
+      page: Number.isFinite(page) && page > 0 ? page : 1,
+      pageSize: Number.isFinite(pageSize) && pageSize > 0 ? Math.min(pageSize, 100) : 10,
+      // Músicas de sistema só aparecem se a política de publicação permitir (quarentena F1/F2)
+      visible: isAdmin ? undefined : (s) => s.userId !== 'system' || isPubliclyListable(s),
     });
 
     return sendJson(res, 200, result);
@@ -466,9 +910,18 @@ export async function dispatchApiRequest(
     if (!isSystemResource && !isOwner) {
       return sendJson(res, 403, { error: 'Acesso negado: recurso privado restrito ao proprietário.' });
     }
+    const isAdminViewer = user?.role === 'admin' || user?.role === 'owner';
+    const policy = publicationPolicyFor(song);
+    if (isSystemResource && !policy.publiclyListable && !isAdminViewer) {
+      return sendJson(res, 451, { error: 'Conteúdo indisponível: direitos de publicação não verificados.', publicationPolicy: policy });
+    }
 
     const tab = song.tabId ? db.getTab(song.tabId) : db.getTabBySongId(song.id);
-    return sendJson(res, 200, { song, tab });
+    return sendJson(res, 200, {
+      song: annotateVerification(song),
+      tab: tab ? annotateTab(tab) : tab,
+      publicationPolicy: isSystemResource ? policy : undefined,
+    });
   }
 
   if (pathname.startsWith('/api/songs/') && method === 'DELETE') {
@@ -480,7 +933,9 @@ export async function dispatchApiRequest(
     if (!deleted) {
       return sendJson(res, 403, { error: 'Operação não autorizada ou música não encontrada.' });
     }
-    return sendJson(res, 200, { success: true });
+    // V-03: o áudio enviado vai junto com a música
+    const media = deleteSongAudioFiles([songId]);
+    return sendJson(res, 200, { success: true, filesDeleted: media.filesDeleted });
   }
 
   // --- CATÁLOGO VERIFICADO & DIREITOS AUTORAIS ---
@@ -493,7 +948,13 @@ export async function dispatchApiRequest(
       const catalogData = JSON.parse(fs.readFileSync(catalogPath, 'utf-8'));
       const collection = url.searchParams.get('collection');
       const genre = url.searchParams.get('genre');
-      let filteredAssets = catalogData.assets || [];
+      const isAdmin = user?.role === 'admin' || user?.role === 'owner';
+      const includeRestricted = isAdmin && url.searchParams.get('includeRestricted') === '1';
+      // Política de publicação (Diretiva 005 §4): obras sem direitos verificados não são listadas
+      // publicamente. Os registros originais continuam no arquivo, intactos.
+      let filteredAssets = (catalogData.assets || [])
+        .filter((a: any) => includeRestricted || isPubliclyListable(a))
+        .map((a: any) => ({ ...a, publicationPolicy: publicationPolicyFor(a) }));
 
       if (collection) {
         filteredAssets = filteredAssets.filter((a: any) => a.targetCollection === collection);
@@ -512,19 +973,25 @@ export async function dispatchApiRequest(
         assets: filteredAssets,
       });
     } catch (err: any) {
-      return sendJson(res, 500, { error: 'Erro ao processar catálogo.', details: err?.message });
+      console.error('[catalog]', err?.message);
+      return sendJson(res, 500, { error: 'Erro ao processar catálogo.' });
     }
   }
 
   // --- STREAMING DE ÁUDIO SOBERANO (HTTP 206 / 200 COM RANGE) ---
   if (pathname.startsWith('/api/media/audio/') && method === 'GET') {
     const rawAudioId = pathname.replace('/api/media/audio/', '').trim();
-    const audioId = decodeURIComponent(rawAudioId);
+    let audioId: string;
+    try {
+      audioId = decodeURIComponent(rawAudioId);
+    } catch {
+      return sendJson(res, 400, { error: 'Identificador de áudio inválido.' });
+    }
     if (!audioId || audioId.includes('..') || audioId.includes('/') || audioId.includes('\\')) {
       return sendJson(res, 400, { error: 'Identificador de áudio inválido.' });
     }
 
-    const uploadsAudioDir = path.resolve(process.cwd(), 'uploads', 'audio');
+    const uploadsAudioDir = path.resolve(uploadsRootDir(), 'audio');
     const publicAudioDir = path.resolve(process.cwd(), 'public', 'audio');
     const extensions = ['', '.mp3', '.wav', '.m4a', '.ogg'];
     let targetFilePath: string | null = null;
@@ -540,6 +1007,19 @@ export async function dispatchApiRequest(
       return sendJson(res, 404, { error: 'Arquivo de áudio não encontrado no servidor.' });
     }
 
+    // Autorização (antes: nenhuma — qualquer pessoa baixava o áudio enviado por qualquer usuário).
+    // Áudio em public/audio é público por definição; em uploads/ pertence ao dono da música.
+    if (targetFilePath.startsWith(uploadsAudioDir + path.sep)) {
+      const ownerSong = db.getSong(audioId) ?? db.listSongs({}).items.find((s) => s.audioUrl === `/api/media/audio/${audioId}`);
+      const isAdmin = user?.role === 'admin' || user?.role === 'owner';
+      const actor = user?.id ?? visitorId;
+      const allowed = ownerSong && (ownerSong.userId === actor || isAdmin || (ownerSong.userId === 'system' && isPubliclyListable(ownerSong)));
+      if (!allowed) {
+        // 404 em vez de 403: não confirma a existência de arquivos alheios
+        return sendJson(res, 404, { error: 'Arquivo de áudio não encontrado no servidor.' });
+      }
+    }
+
     const stat = fs.statSync(targetFilePath);
     const totalSize = stat.size;
     const fileExt = path.extname(targetFilePath).toLowerCase();
@@ -548,8 +1028,13 @@ export async function dispatchApiRequest(
     const range = req.headers.range;
     if (range) {
       const parts = range.replace(/bytes=/, '').split('-');
-      const start = parseInt(parts[0], 10);
-      const end = parts[1] ? parseInt(parts[1], 10) : totalSize - 1;
+      // V-10: "bytes=-N" (últimos N bytes) é válido pela RFC 7233; antes virava 416
+      const suffix = parts[0] === '' && parts[1] ? parseInt(parts[1], 10) : null;
+      const start = suffix != null ? Math.max(0, totalSize - suffix) : parseInt(parts[0], 10);
+      const end = suffix != null ? totalSize - 1 : parts[1] ? Math.min(parseInt(parts[1], 10), totalSize - 1) : totalSize - 1;
+      if (Number.isNaN(start) || Number.isNaN(end) || start < 0 || end >= totalSize || start > end) {
+        return sendJson(res, 416, { error: 'Range inválido.' });
+      }
       const chunksize = end - start + 1;
       const fileStream = fs.createReadStream(targetFilePath, { start, end });
       res.writeHead(206, {
@@ -557,7 +1042,7 @@ export async function dispatchApiRequest(
         'Accept-Ranges': 'bytes',
         'Content-Length': chunksize,
         'Content-Type': contentType,
-        'Access-Control-Allow-Origin': '*',
+        ...SECURITY_HEADERS,
       });
       fileStream.pipe(res);
       return;
@@ -566,7 +1051,7 @@ export async function dispatchApiRequest(
         'Content-Length': totalSize,
         'Content-Type': contentType,
         'Accept-Ranges': 'bytes',
-        'Access-Control-Allow-Origin': '*',
+        ...SECURITY_HEADERS,
       });
       fs.createReadStream(targetFilePath).pipe(res);
       return;
@@ -585,14 +1070,21 @@ export async function dispatchApiRequest(
 
     try {
       const buffer = Buffer.from(dataBase64, 'base64');
-      const validation = validateMediaBuffer(buffer, filename);
+      // sampleOnly: pré-checagem com amostra parcial (o navegador envia 32 KB). Nada é gravado aqui;
+      // a conversão revalida o arquivo completo sem esse relaxamento.
+      const validation = validateMediaBuffer(buffer, filename, undefined, { sampleOnly: body.sampleOnly === true });
       const sanitizedFilename = sanitizeSafeFilename(filename);
 
       let isolatedPath = null;
+      // A9 (auditoria): validar cria pasta isolada por visitante — limitado por IP para anônimos
+      if (validation.isValid && !user && !checkEndpointRateLimit(`anon-validate:${clientKey(req)}`, 30, 60 * 60_000)) {
+        return sendJson(res, 429, { error: 'Muitas validações sem conta. Aguarde.' });
+      }
       if (validation.isValid) {
-        const uploadBase = path.resolve(process.cwd(), 'uploads');
+        const uploadBase = path.resolve(uploadsRootDir());
         const userId = user?.id || visitorId;
-        const isolated = getIsolatedUserUploadPath(uploadBase, userId, sanitizedFilename);
+        // Diretiva 006: validar não cria mais pasta em disco (antes deixava diretórios vazios por visitante)
+        const isolated = getIsolatedUserUploadPath(uploadBase, userId, sanitizedFilename, false);
         isolatedPath = isolated.safePath;
       }
 
@@ -602,7 +1094,8 @@ export async function dispatchApiRequest(
         isolatedPath: isolatedPath ? path.basename(isolatedPath) : null,
       });
     } catch (err: any) {
-      return sendJson(res, 500, { error: 'Erro ao validar buffer de mídia.', details: err?.message });
+      console.error('[media/validate]', err?.message);
+      return sendJson(res, 500, { error: 'Erro ao validar buffer de mídia.' });
     }
   }
 
@@ -631,16 +1124,54 @@ export async function dispatchApiRequest(
       }
     }
 
-    // 0. Validação binária de mídia prévia (se enviada)
-    if (body.mediaBase64 && body.mediaFilename) {
+    // V-02 (verificação separada): sem áudio e sem notas não há o que converter. Antes, gravava uma tab vazia
+    // "pronta" e consumia a conversão gratuita do visitante ou uma análise do plano.
+    const hasMedia = typeof body.mediaBase64 === 'string' && body.mediaBase64.length > 0;
+    const hasNotes = Array.isArray(body.notes) && body.notes.length > 0;
+    if (!hasMedia && !hasNotes) {
+      return sendJson(res, 400, { error: 'Nada para converter: envie um arquivo de áudio ou notas detectadas.', reasonCode: 'NO_MUSICAL_CONTENT' });
+    }
+
+    // 0. Validação binária de mídia: OBRIGATÓRIA sempre que houver mídia (antes, sem
+    // mediaFilename o arquivo era gravado sem validação nenhuma).
+    let detectedStorageExt: string | null = null;
+    // Decodificado uma vez só e reaproveitado na gravação (antes: duas cópias de até 30 MB por requisição)
+    let decodedMedia: Buffer | null = null;
+    if (body.mediaBase64 !== undefined) {
+      if (typeof body.mediaBase64 !== 'string' || typeof body.mediaFilename !== 'string' || !body.mediaFilename) {
+        return sendJson(res, 400, { error: 'Mídia enviada sem nome de arquivo válido.', reasonCode: 'MISSING_FILENAME' });
+      }
       const mediaBuf = Buffer.from(body.mediaBase64, 'base64');
+      decodedMedia = mediaBuf;
       const validation = validateMediaBuffer(mediaBuf, body.mediaFilename);
+      detectedStorageExt = storageExtensionFor(validation.detectedFormat);
       if (!validation.isValid) {
         return sendJson(res, 400, {
           error: validation.error || 'Arquivo de mídia inválido ou corrompido.',
           reasonCode: validation.reasonCode,
           detectedFormat: validation.detectedFormat,
         });
+      }
+      if (!detectedStorageExt) {
+        return sendJson(res, 400, { error: 'Formato de áudio não suportado para armazenamento.', reasonCode: 'UNSUPPORTED_FORMAT' });
+      }
+    }
+
+    // 0b. Contrato de entrada (validado ANTES de consumir a cota do usuário)
+    const convTitle = boundedString(body.title, 'title', 'Nova Análise Musical');
+    const convArtist = boundedString(body.artist, 'artist', 'Artista Independente');
+    const convInstrument = validInstrument(body.instrument);
+    const convNotes = validateConvertNotes(body.notes);
+    const convDuration = boundedNumber(body.durationSeconds, 'durationSeconds', 0, LIMITS.maxDurationSeconds, 60);
+    const convBpm = boundedNumber(body.bpm, 'bpm', LIMITS.minBpm, LIMITS.maxBpm, 120);
+    const convKey = boundedString(body.songKey, 'songKey', 'C');
+
+    // A1 (auditoria): o "uso gratuito único" do visitante dependia só do X-Visitor-Id, que o cliente
+    // troca à vontade. Teto adicional por IP para anônimos (padrão 3/dia, configurável).
+    if (!user) {
+      const anonLimit = Number(process.env.ONTABS_ANON_CONVERT_PER_DAY) > 0 ? Number(process.env.ONTABS_ANON_CONVERT_PER_DAY) : 3;
+      if (!checkEndpointRateLimit(`anon-convert:${clientKey(req)}`, anonLimit, 24 * 60 * 60_000)) {
+        return sendJson(res, 429, { error: 'Limite de conversões sem conta atingido. Crie uma conta gratuita para continuar.' });
       }
     }
 
@@ -653,27 +1184,31 @@ export async function dispatchApiRequest(
       });
     }
 
+    // 1b. HD-07: limite de músicas do plano, verificado ANTES de consumir a cota
+    if (user) {
+      const over = songLimitExceeded(db, user, visitorConsumed);
+      if (over) return sendJson(res, 403, songLimitMessage(over));
+    }
+
     // 2. Se for visitante, consome atomicamente a utilização gratuita única
     if (!user) {
       db.markVisitorFreeUseConsumed(visitorId);
     } else {
-      db.updateUser(user.id, {
-        analysesThisMonth: (user.analysesThisMonth || 0) + 1,
-      });
+      // V-04: contagem com reinício mensal
+      db.updateUser(user.id, nextAnalysesCount(user));
     }
 
-    const {
-      title = 'Nova Análise Musical',
-      artist = 'Artista Independente',
-      instrument = 'guitar',
-      notes = [],
-      durationSeconds = 60,
-      bpm = 120,
-      songKey = 'C',
-    } = body;
+    const title = convTitle;
+    const artist = convArtist;
+    const instrument = convInstrument;
+    const notes = convNotes;
+    const durationSeconds = convDuration;
+    const bpm = convBpm;
+    const songKey = convKey;
 
-    const songId = `song_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
-    const tabId = `tab_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+    // IDs com 64 bits de aleatoriedade criptográfica (antes: 4 caracteres de Math.random — enumeráveis)
+    const songId = `song_${Date.now()}_${crypto.randomBytes(8).toString('hex')}`;
+    const tabId = `tab_${Date.now()}_${crypto.randomBytes(8).toString('hex')}`;
     const now = new Date().toISOString();
 
     // 3. Execução da Otimização Musical de Domínio (sem notas sintéticas fabricadas)
@@ -681,6 +1216,8 @@ export async function dispatchApiRequest(
       ? optimizeFretSequence(notes, instrument as Instrument)
       : [];
 
+    // V-05: a afinação gravada é a mesma que optimizeFretSequence usou para escolher corda e casa
+    const convertTuning = [...(INSTRUMENT_CONFIGS[instrument as FrettedInstrument] ?? INSTRUMENT_CONFIGS.guitar)!.defaultTuningNotes];
     const effectiveOwnerId = user ? user.id : visitorId;
     if (effectiveOwnerId === 'system' || effectiveOwnerId.startsWith('system')) {
       return sendJson(res, 400, { error: 'Identificador de titularidade reservado inválido.' });
@@ -690,10 +1227,11 @@ export async function dispatchApiRequest(
     let savedAudioUrl: string | undefined = undefined;
     if (body.mediaBase64 && typeof body.mediaBase64 === 'string') {
       try {
-        const mediaBuf = Buffer.from(body.mediaBase64, 'base64');
-        const audioDir = path.resolve(process.cwd(), 'uploads', 'audio');
+        const mediaBuf = decodedMedia ?? Buffer.from(body.mediaBase64, 'base64');
+        const audioDir = path.resolve(uploadsRootDir(), 'audio');
         if (!fs.existsSync(audioDir)) fs.mkdirSync(audioDir, { recursive: true });
-        const ext = body.mediaFilename ? path.extname(body.mediaFilename) || '.mp3' : '.mp3';
+        // Extensão pelo formato DETECTADO nos magic bytes, nunca pelo nome enviado
+        const ext = detectedStorageExt ?? '.mp3';
         const audioFilePath = path.join(audioDir, `${songId}${ext}`);
         fs.writeFileSync(audioFilePath, mediaBuf);
         savedAudioUrl = `/api/media/audio/${songId}`;
@@ -710,7 +1248,7 @@ export async function dispatchApiRequest(
       durationSeconds: Number(durationSeconds),
       bpm: Number(bpm),
       songKey,
-      tuning: ['E2', 'A2', 'D3', 'G3', 'B3', 'E4'],
+      tuning: convertTuning, // V-05: afinação do instrumento (antes: de guitarra para qualquer instrumento)
       instrument,
       status: 'ready',
       tabId,
@@ -727,7 +1265,7 @@ export async function dispatchApiRequest(
       artist,
       durationSeconds: Number(durationSeconds),
       instrument,
-      tuning: ['E2', 'A2', 'D3', 'G3', 'B3', 'E4'],
+      tuning: convertTuning, // V-05: afinação do instrumento (antes: de guitarra para qualquer instrumento)
       bpm: Number(bpm),
       difficulty: 'medium',
       sections: [{ id: 'sec_1', name: 'Parte A', startTime: 0, endTime: durationSeconds }],
@@ -740,11 +1278,17 @@ export async function dispatchApiRequest(
     db.saveTab(newTab);
 
     // Métricas reais de confiança da análise de áudio
-    const avgClarity = notes.length > 0
-      ? notes.reduce((acc: number, n: any) => acc + (typeof n.clarity === 'number' ? n.clarity : 0.7), 0) / notes.length
+    // Só a clareza MEDIDA conta (antes: nota sem clareza valia 0,7 inventado)
+    const measured = notes.filter((n) => typeof n.clarity === 'number');
+    const avgClarity = measured.length > 0
+      ? measured.reduce((acc: number, n) => acc + (n.clarity as number), 0) / measured.length
       : 0;
-    const confidenceScore = notes.length > 0 ? Number((avgClarity * 100).toFixed(1)) : 0;
-    const confidenceLevel = notes.length > 0 ? (confidenceScore >= 75 ? 'HIGH' : confidenceScore >= 50 ? 'MODERATE' : 'LOW') : 'METADATA_INFERRED';
+    const confidenceScore = measured.length > 0 ? Number((avgClarity * 100).toFixed(1)) : 0;
+    const confidenceLevel = notes.length === 0
+      ? 'METADATA_INFERRED'
+      : measured.length === 0
+        ? 'UNMEASURED'
+        : (confidenceScore >= 75 ? 'HIGH' : confidenceScore >= 50 ? 'MODERATE' : 'LOW');
 
     const responsePayload = {
       success: true,
@@ -760,7 +1304,9 @@ export async function dispatchApiRequest(
         f0Clarity: Number(avgClarity.toFixed(3)),
         notesDetected: notes.length,
         provenance: notes.length > 0 ? 'AUDIO_SPECTRAL_AUTOCORRELATION' : 'METADATA_DERIVED',
-        temporalStability: notes.length > 0 ? Number(Math.min(0.98, 0.70 + (notes.length / 50) * 0.25).toFixed(2)) : 0.5,
+        // Antes: fórmula inventada (0,70 + n/50·0,25). Estabilidade temporal não é medida aqui.
+        temporalStability: null,
+        clarityMeasuredNotes: measured.length,
       },
       song: newSong,
       tab: newTab,
@@ -800,46 +1346,110 @@ export async function dispatchApiRequest(
     if (!isSystemResource && !isOwner) {
       return sendJson(res, 403, { error: 'Acesso negado: recurso privado restrito ao proprietário.' });
     }
+    if (isSystemResource && !(user?.role === 'admin' || user?.role === 'owner')) {
+      const parentSong = tab.songId ? db.getSong(tab.songId) : null;
+      const policy = parentSong ? publicationPolicyFor(parentSong) : publicationPolicyFor({ id: tab.id, userId: 'system' });
+      if (!policy.publiclyListable) {
+        return sendJson(res, 451, { error: 'Conteúdo indisponível: direitos de publicação não verificados.', publicationPolicy: policy });
+      }
+    }
 
-    return sendJson(res, 200, tab);
+    return sendJson(res, 200, annotateTab(tab));
   }
 
   if (pathname === '/api/tabs' && method === 'POST') {
     if (!user) {
       return sendJson(res, 401, { error: 'Autenticação necessária para salvar tablaturas.' });
     }
-    const tab = body as TabRecord;
-    if (!tab || !tab.id) {
-      return sendJson(res, 400, { error: 'Dados da tablatura incompletos.' });
+    // Contrato de entrada: campos do servidor (userId, timestamps, proveniência) nunca vêm do cliente
+    const tab = sanitizeTabPayload(body) as unknown as TabRecord;
+    // Anti-IDOR: um id existente só pode ser sobrescrito pelo dono (ou admin/owner).
+    // Antes, qualquer usuário autenticado sobrescrevia tabs alheias — inclusive as do catálogo
+    // ('system') — e ainda tomava a posse delas.
+    // A8 (auditoria): id de tab igual a um id de música sombreava a resolução tab↔song
+    if (db.getSong(tab.id)) {
+      return sendJson(res, 409, { error: 'Identificador de tablatura colide com o de uma música.' });
     }
-    tab.userId = user.id;
+    const existingTab = db.getTab(tab.id);
+    const isPrivileged = (user as { role?: string }).role === 'admin' || (user as { role?: string }).role === 'owner';
+    if (existingTab && existingTab.userId !== user.id && !isPrivileged) {
+      return sendJson(res, 403, { error: 'Esta tablatura pertence a outro usuário e não pode ser sobrescrita.' });
+    }
+    // songId só pode apontar para música do próprio usuário (antes: era possível vincular uma tab
+    // à música de outra pessoa e ela passava a aparecer em GET /api/songs/:id da vítima)
+    if (tab.songId) {
+      const song = db.getSong(tab.songId);
+      if (song && song.userId !== user.id && !isPrivileged) {
+        return sendJson(res, 403, { error: 'A música vinculada pertence a outro usuário.' });
+      }
+    }
+    tab.userId = existingTab && isPrivileged ? existingTab.userId : user.id;
+    const nowIso = new Date().toISOString();
+    tab.createdAt = existingTab?.createdAt ?? nowIso;
+    tab.updatedAt = nowIso;
+    (tab as TabRecord & { provenance?: unknown }).provenance = (existingTab as (TabRecord & { provenance?: unknown }) | null)?.provenance ?? {
+      kind: 'USER_EDITED',
+      verification: 'UNVERIFIED',
+      recordedBy: user.id,
+      recordedAt: nowIso,
+    };
+    // V-06 (verificação separada): tab importada (MIDI, MusicXML, texto) sem música não aparecia na Biblioteca e o
+    // Play respondia "não encontrada". Uma tab nova sem songId ganha uma música própria (sem áudio).
+    if (!existingTab && !tab.songId) {
+      const over = songLimitExceeded(db, user, visitorConsumed);
+      if (over) return sendJson(res, 403, songLimitMessage(over));
+      const t = tab as TabRecord & { bpm?: number; key?: string; tuning?: string[]; instrument?: string; title?: string; artist?: string };
+      const notes = Array.isArray(t.notes) ? t.notes : [];
+      const lastEnd = notes.reduce((m, n) => Math.max(m, Number(n.timestamp || 0) + Number((n as { duration?: number }).duration || 0)), 0);
+      const instrumentName = typeof t.instrument === 'string' ? t.instrument : 'guitar';
+      const cfg = INSTRUMENT_CONFIGS[instrumentName as FrettedInstrument] ?? INSTRUMENT_CONFIGS.guitar;
+      const songId = `song_${Date.now()}_${crypto.randomBytes(8).toString('hex')}`;
+      db.createSong({
+        id: songId,
+        userId: user.id,
+        title: (t.title || 'Tablatura importada').replace(/\s*\((guitar|bass|ukulele|[a-z_]+)\)\s*$/i, ''),
+        artist: t.artist || 'Importada',
+        durationSeconds: Math.ceil(lastEnd),
+        bpm: Number(t.bpm) > 0 ? Number(t.bpm) : 120,
+        songKey: t.key || 'C',
+        tuning: Array.isArray(t.tuning) && t.tuning.length ? t.tuning : [...cfg!.defaultTuningNotes],
+        instrument: instrumentName,
+        status: 'ready',
+        tabId: tab.id,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      } as SongRecord);
+      tab.songId = songId;
+    }
     const saved = db.saveTab(tab);
     return sendJson(res, 200, saved);
   }
 
   // --- PRÁTICA E PROGRESSO ---
+  const actorOwnerId = user?.id || visitorId;
   if (pathname === '/api/practice' && method === 'POST') {
-    const { songId, score, accuracy, maxCombo } = body;
+    // Antes: acurácia ausente virava 100% (valor inventado). Agora é obrigatória e limitada a 0..100.
+    const { songId, score, accuracy, maxCombo } = sanitizePractice(body);
     const practice = db.recordPractice({
-      id: `prc_${Date.now()}`,
-      userId: user?.id || 'visitor',
-      songId: songId || 'demo',
-      score: score || 0,
-      accuracy: accuracy || 100,
-      maxCombo: maxCombo || 0,
+      id: `prc_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`,
+      userId: actorOwnerId,
+      songId,
+      score,
+      accuracy,
+      maxCombo,
       createdAt: new Date().toISOString(),
     });
     return sendJson(res, 201, practice);
   }
 
   if (pathname === '/api/practice' && method === 'GET') {
-    const history = db.listPractice(user?.id || 'visitor');
+    const history = db.listPractice(actorOwnerId);
     return sendJson(res, 200, history);
   }
 
   // --- SETLISTS & REPERTÓRIO DE BANDA ---
   if (pathname === '/api/setlists' && method === 'GET') {
-    const setlists = db.listSetlists(user?.id || 'visitor');
+    const setlists = db.listSetlists(actorOwnerId);
     return sendJson(res, 200, setlists);
   }
 
@@ -848,6 +1458,10 @@ export async function dispatchApiRequest(
     const setlist = db.getSetlist(id);
     if (!setlist) {
       return sendJson(res, 404, { error: 'Setlist não encontrado.' });
+    }
+    const isAdmin = user?.role === 'admin' || user?.role === 'owner';
+    if (setlist.userId !== actorOwnerId && setlist.userId !== 'system' && !isAdmin) {
+      return sendJson(res, 403, { error: 'Acesso não autorizado a este setlist.' });
     }
     return sendJson(res, 200, setlist);
   }
@@ -858,12 +1472,13 @@ export async function dispatchApiRequest(
       return sendJson(res, 400, { error: 'O nome do setlist é obrigatório.' });
     }
     const now = new Date().toISOString();
+    const safe = sanitizeSetlistUpdate({ name, description, items: items || [] });
     const newSetlist = db.createSetlist({
-      id: `set_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-      userId: user?.id || 'visitor',
-      name: name.trim(),
-      description,
-      items: items || [],
+      id: `set_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`,
+      userId: actorOwnerId,
+      name: safe.name ?? name.trim(),
+      description: safe.description,
+      items: (safe.items ?? []) as never,
       createdAt: now,
       updatedAt: now,
     });
@@ -872,7 +1487,9 @@ export async function dispatchApiRequest(
 
   if (pathname.startsWith('/api/setlists/') && method === 'PUT') {
     const id = pathname.replace('/api/setlists/', '');
-    const updated = db.updateSetlist(id, body, user?.id || 'visitor');
+    const isAdmin = user?.role === 'admin' || user?.role === 'owner';
+    // Só campos editáveis (antes: o corpo inteiro era mesclado, inclusive userId)
+    const updated = db.updateSetlist(id, sanitizeSetlistUpdate(body) as Partial<SetlistRecord>, isAdmin ? 'admin' : actorOwnerId);
     if (!updated) {
       return sendJson(res, 404, { error: 'Setlist não encontrado ou acesso não autorizado.' });
     }
@@ -881,7 +1498,8 @@ export async function dispatchApiRequest(
 
   if (pathname.startsWith('/api/setlists/') && method === 'DELETE') {
     const id = pathname.replace('/api/setlists/', '');
-    const deleted = db.deleteSetlist(id, user?.id || 'visitor');
+    const isAdmin = user?.role === 'admin' || user?.role === 'owner';
+    const deleted = db.deleteSetlist(id, isAdmin ? 'admin' : actorOwnerId);
     if (!deleted) {
       return sendJson(res, 404, { error: 'Setlist não encontrado ou acesso não autorizado.' });
     }
@@ -896,7 +1514,7 @@ export async function dispatchApiRequest(
     return sendJson(res, 200, {
       totalUsers: db.countUsers ? db.countUsers() : 1,
       totalSongs: db.listSongs({}).total,
-      totalSetlists: db.listSetlists(user.id).length,
+      totalSetlists: db.countAllSetlists(), // V-10: antes contava só os setlists do próprio admin
       uptimeSeconds: Math.round(process.uptime()),
       systemState: 'SOVEREIGN_OPERATIONAL',
       timestamp: new Date().toISOString(),
@@ -911,8 +1529,12 @@ export async function dispatchApiRequest(
       });
     }
 
+    // A2 (auditoria): a chave era o X-Visitor-Id (controlado pelo cliente) — agora o IP de origem
+    if (!checkEndpointRateLimit(`bootstrap:${clientKey(req)}`, 10, 60 * 60_000)) {
+      return sendJson(res, 429, { error: 'Muitas tentativas de bootstrap. Aguarde.' });
+    }
     const adminKey = req.headers['x-ontabs-admin-key'];
-    if (!adminKey || adminKey !== configuredSecret) {
+    if (!timingSafeSecretEqual(adminKey, configuredSecret)) {
       return sendJson(res, 401, { error: 'Chave de segurança de bootstrap administrativo inválida.' });
     }
 
@@ -926,7 +1548,12 @@ export async function dispatchApiRequest(
       return sendJson(res, 404, { error: 'Usuário não encontrado para bootstrap.' });
     }
 
+    if (targetUser.role === 'owner' && role !== 'owner' && db.countUsersWithRole('owner') <= 1) {
+      return sendJson(res, 409, { error: 'Não é possível remover o último owner.' });
+    }
+    const previousRole = targetUser.role ?? 'user';
     const updated = db.updateUser(targetUser.id, { role });
+    db.appendAudit({ action: 'ADMIN_BOOTSTRAP', actorId: 'system:ONTABS_ADMIN_SECRET', targetId: targetUser.id, details: { from: previousRole, to: role }, ip: clientKey(req) });
     return sendJson(res, 200, {
       success: true,
       user: {
@@ -947,12 +1574,49 @@ export async function dispatchApiRequest(
       return sendJson(res, 400, { error: 'Role inválido. Deve ser admin, owner ou user.' });
     }
 
+    const target = db.findUserById(targetUserId);
+    if (!target) {
+      return sendJson(res, 404, { error: 'Usuário alvo não encontrado.' });
+    }
+    // Antes: qualquer admin podia promover a 'owner' (inclusive a si mesmo) e rebaixar owners.
+    // Diretiva 006: regra completa em evaluateRoleChange (último owner, e-mail verificado, step-up).
+    const stepUpVerified = typeof body.currentPassword === 'string'
+      && checkEndpointRateLimit(`role-stepup:${user.id}`, 10, 15 * 60_000)
+      && verifyPassword(body.currentPassword, user.passwordHash, user.salt);
+    const decision = evaluateRoleChange(user, target, role as Role, { ownerCount: db.countUsersWithRole('owner'), stepUpVerified });
+    if (!decision.allowed) {
+      const messages: Record<string, [number, string]> = {
+        SELF_CHANGE: [403, 'Seu papel não permite esta alteração de papel.'],
+        INSUFFICIENT_ROLE: [403, 'Seu papel não permite esta alteração de papel.'],
+        LAST_OWNER: [409, 'Não é possível remover o último owner.'],
+        EMAIL_NOT_VERIFIED: [409, 'O usuário alvo precisa verificar o e-mail antes de receber privilégios.'],
+        STEP_UP_REQUIRED: [401, 'Confirme sua senha atual (currentPassword) para alterar papéis de owner.'],
+      };
+      const [status, error] = messages[decision.reason];
+      return sendJson(res, status, { error, reasonCode: decision.reason });
+    }
+    if (decision.noop) {
+      return sendJson(res, 200, { success: true, updatedUserId: targetUserId, newRole: role, changed: false });
+    }
+    const previousRole = target.role ?? 'user';
     const updated = db.updateUser(targetUserId, { role });
     if (!updated) {
       return sendJson(res, 404, { error: 'Usuário alvo não encontrado.' });
     }
+    if (previousRole !== role) {
+      // Rebaixar encerra as sessões do alvo (privilégio não sobrevive em tokens já emitidos)
+      const revoked = role === 'user' || (previousRole === 'owner' && role === 'admin') ? db.revokeSessionsForUser(targetUserId) : 0;
+      db.appendAudit({ action: 'ROLE_CHANGE', actorId: user.id, targetId: targetUserId, details: { from: previousRole, to: role, stepUp: decision.requiresStepUp, sessionsRevoked: revoked }, ip: clientKey(req) });
+    }
 
-    return sendJson(res, 200, { success: true, updatedUserId: targetUserId, newRole: role });
+    return sendJson(res, 200, { success: true, updatedUserId: targetUserId, newRole: role, changed: true });
+  }
+
+  if (pathname === '/api/admin/audit' && method === 'GET') {
+    if (!user || user.role !== 'owner') {
+      return sendJson(res, 403, { error: 'Trilha de auditoria restrita a owners.' });
+    }
+    return sendJson(res, 200, { entries: db.listAudit(200), chainBrokenAtSeq: db.verifyAuditChain() });
   }
 
   // Rota não encontrada

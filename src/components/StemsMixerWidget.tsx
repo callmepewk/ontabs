@@ -3,7 +3,13 @@
 // Controle individual de ganho, Solo, Mute e Pan estéreo para Voz, Bateria, Baixo e Outros/Guitarras.
 
 import React, { useState } from 'react';
-import { StemsMixer, StemType, StemChannelState } from '@/engine/stemsMixer';
+import {
+  StemsMixer,
+  StemType,
+  StemChannelState,
+  SelectiveListeningMode,
+  SELECTIVE_LISTENING_PRESETS,
+} from '@/engine/stemsMixer';
 
 export type StemProvenance =
   | 'STUDIO_MULTITRACK'
@@ -20,16 +26,23 @@ export interface StemsMixerWidgetProps {
 export const StemsMixerWidget: React.FC<StemsMixerWidgetProps> = ({
   onGainChange,
   stemsAvailable = true,
-  provenance = 'STUDIO_MULTITRACK',
+  provenance = 'SYNTHESIZED_ACCOMPANIMENT', // Diretiva 007: padrão honesto (antes 'STUDIO_MULTITRACK')
 }) => {
   const [mixer] = useState<StemsMixer>(() => new StemsMixer());
   const [channels, setChannels] = useState<StemChannelState[]>(() => mixer.getAllChannels());
+  const [selectiveMode, setSelectiveMode] = useState<SelectiveListeningMode>('full_mix');
 
   function updateMixer() {
     setChannels([...mixer.getAllChannels()]);
     if (onGainChange) {
       onGainChange(mixer.getEffectiveGains());
     }
+  }
+
+  function handleSelectiveMode(mode: SelectiveListeningMode) {
+    setSelectiveMode(mode);
+    mixer.applySelectiveMode(mode);
+    updateMixer();
   }
 
   function handleVolumeChange(id: StemType, val: number) {
@@ -53,6 +66,7 @@ export const StemsMixerWidget: React.FC<StemsMixerWidgetProps> = ({
   }
 
   function handleReset() {
+    setSelectiveMode('full_mix');
     mixer.resetAll();
     updateMixer();
   }
@@ -74,7 +88,7 @@ export const StemsMixerWidget: React.FC<StemsMixerWidgetProps> = ({
           <h3 style={{ margin: 0, fontSize: 16, color: '#f4f4f5', display: 'flex', alignItems: 'center', gap: 8 }}>
             🎛️ Mixer de Stems Multi-Track (Isolamento de Instrumentos)
           </h3>
-          <p style={{ margin: '4px 0 0', fontSize: 12, color: '#71717a' }}>
+          <p style={{ margin: '4px 0 0', fontSize: 12, color: '#a1a1aa' }}>
             Isole a guitarra mutando os demais instrumentos, ou remova a guitarra para praticar junto com o resto da banda.
           </p>
         </div>
@@ -93,6 +107,39 @@ export const StemsMixerWidget: React.FC<StemsMixerWidgetProps> = ({
           Resetar Mixer
         </button>
       </div>
+
+      {/* Modos de Escuta Seletiva (Rhythm / Harmony / Melody / A-B Original) */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+        {(Object.keys(SELECTIVE_LISTENING_PRESETS) as SelectiveListeningMode[]).map((modeKey) => {
+          const preset = SELECTIVE_LISTENING_PRESETS[modeKey];
+          const active = selectiveMode === modeKey;
+          return (
+            <button
+              key={modeKey}
+              type="button"
+              onClick={() => handleSelectiveMode(modeKey)}
+              title={`${preset.description} (${preset.honestLimitation})`}
+              style={{
+                background: active ? '#10b981' : '#18181b',
+                color: active ? '#000' : '#d4d4d8',
+                border: `1px solid ${active ? '#10b981' : '#3f3f46'}`,
+                borderRadius: 6,
+                padding: '4px 10px',
+                fontSize: 11,
+                fontWeight: active ? 700 : 500,
+                cursor: 'pointer',
+              }}
+            >
+              {preset.label}
+            </button>
+          );
+        })}
+      </div>
+      {selectiveMode !== 'full_mix' && (
+        <div style={{ fontSize: 11, color: '#a1a1aa', marginBottom: 12 }}>
+          Nota técnica: {SELECTIVE_LISTENING_PRESETS[selectiveMode].honestLimitation}
+        </div>
+      )}
 
       {/* Banner de Proveniência e Transparência Acústica */}
       <div
@@ -260,7 +307,7 @@ export const StemsMixerWidget: React.FC<StemsMixerWidgetProps> = ({
 
               {/* Fader de Volume */}
               <div style={{ marginBottom: 8 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: '#71717a', marginBottom: 2 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: '#a1a1aa', marginBottom: 2 }}>
                   <span>Vol</span>
                   <span>{effectiveGain === 0 ? 'MUDO' : `${(effectiveGain * 100).toFixed(0)}%`}</span>
                 </div>
@@ -281,7 +328,7 @@ export const StemsMixerWidget: React.FC<StemsMixerWidgetProps> = ({
 
               {/* Pan Estéreo */}
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: '#71717a', marginBottom: 2 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: '#a1a1aa', marginBottom: 2 }}>
                   <span>Pan</span>
                   <span>{ch.pan === 0 ? 'C' : ch.pan < 0 ? `L${Math.round(-ch.pan * 100)}` : `R${Math.round(ch.pan * 100)}`}</span>
                 </div>

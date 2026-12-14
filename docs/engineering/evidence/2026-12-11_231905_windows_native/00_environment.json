@@ -1,0 +1,14 @@
+﻿{
+    "npm":  "11.19.0",
+    "gitHead":  "1350deb972b224f9d9cf6ed8b092f1c7e5e01ec2",
+    "kind":  "WINDOWS_NATIVE",
+    "collectedAt":  "2026-12-11T23:19:05.9267606-03:00",
+    "os":  {
+               "Caption":  "Microsoft Windows 11 Pro",
+               "Version":  "10.0.26300",
+               "BuildNumber":  "26300"
+           },
+    "node":  "v26.7.0",
+    "gitBranch":  "recovery/core-remediation",
+    "psVersion":  "5.1.26100.10248"
+}

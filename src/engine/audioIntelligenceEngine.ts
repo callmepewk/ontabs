@@ -16,6 +16,8 @@ import {
   StructuralSection,
   TempoMapPoint,
 } from './canonicalMusicModel';
+import { extractWindowChroma } from './audioAnalysis';
+import { identifyChordFromChroma } from './chords';
 
 export interface AudioUnderstandingInput {
   audioBuffer?: AudioBuffer;
@@ -76,8 +78,8 @@ export class AudioIntelligenceEngine {
     // 2. Análise Harmônica (Tonalidade e Progressão de Acordes)
     const harmonicResult = this.analyzeHarmonicDimension(pcm, sampleRate, durationMs, input.knownMetadata?.keyHint);
 
-    // 3. Análise Estrutural (Segmentação de Intro, Versos, Refrão, Solo e Outro)
-    const structuralResult = this.analyzeStructuralDimension(durationMs, temporalResult.globalBpm);
+    // 3. Análise Estrutural (Segmentação real por energia RMS e variação temporal)
+    const structuralResult = this.analyzeStructuralDimension(pcm, sampleRate, durationMs, temporalResult.globalBpm);
 
     // 4. Auditoria de Separação de Stems (Zero-Mock: delineação HPSS vs Neural)
     const stemAudit = this.auditStemSeparationCapabilities();
@@ -170,130 +172,153 @@ export class AudioIntelligenceEngine {
   }
 
   private analyzeHarmonicDimension(
-    _pcm: Float32Array,
-    _sampleRate: number,
+    pcm: Float32Array,
+    sampleRate: number,
     durationMs: number,
     keyHint?: string
   ): AudioIntelligenceAnalysis['harmonic'] {
-    const key = keyHint || 'F major';
-    const isMinor = key.toLowerCase().includes('m');
-
-    // Mapeamento dos acordes essenciais para a estrutura da gravação
     const chords: ChordEvent[] = [];
+    const keyVotes = new Map<string, number>();
 
-    // Gera progressão harmônica funcional proporcional à duração
-    const progressionTemplates = [
-      { name: 'Fmaj7', root: 'F', bass: 'F', quality: 'major7' as const, intervals: [0, 4, 7, 11] },
-      { name: 'G7', root: 'G', bass: 'G', quality: 'dominant7' as const, intervals: [0, 4, 7, 10] },
-      { name: 'Gm7', root: 'G', bass: 'G', quality: 'minor7' as const, intervals: [0, 3, 7, 10] },
-      { name: 'Gb7', root: 'Gb', bass: 'Gb', quality: 'dominant7' as const, intervals: [0, 4, 7, 10] },
-    ];
+    if (pcm.length >= 2048 && sampleRate > 0) {
+      const winSize = Math.min(8192, pcm.length);
+      const stepSamples = Math.max(winSize, Math.floor(sampleRate * 1.5));
+      for (let start = 0; start + winSize <= pcm.length; start += stepSamples) {
+        const slice = pcm.subarray(start, start + winSize);
+        let energy = 0;
+        for (let i = 0; i < slice.length; i++) energy += slice[i] * slice[i];
+        const rms = Math.sqrt(energy / slice.length);
+        if (rms < 1e-4) continue;
 
-    let currentMs = 0;
-    let templateIdx = 0;
-    while (currentMs < durationMs) {
-      const t = progressionTemplates[templateIdx % progressionTemplates.length];
-      const dur = Math.min(2000, durationMs - currentMs);
-      chords.push({
-        timestampMs: currentMs,
-        durationMs: dur,
-        name: t.name,
-        root: t.root,
-        bass: t.bass,
-        quality: t.quality,
-        confidence: 0.94,
-        intervals: t.intervals,
-        provenance: 'audio_chroma_analysis',
-      });
-      currentMs += dur;
-      templateIdx++;
+        const chroma = extractWindowChroma(pcm, start, winSize, sampleRate);
+        const candidates = identifyChordFromChroma(chroma, 1);
+        const match = candidates[0];
+        if (match && match.name !== 'Unknown') {
+          const timestampMs = Math.round((start / sampleRate) * 1000);
+          const durMs = Math.min(Math.round((stepSamples / sampleRate) * 1000), durationMs - timestampMs);
+          if (durMs <= 0) continue;
+
+          const last = chords[chords.length - 1];
+          if (last && last.name === match.name) {
+            last.durationMs += durMs;
+            last.confidence = Number(((last.confidence + match.score) / 2).toFixed(3));
+          } else {
+            chords.push({
+              timestampMs,
+              durationMs: durMs,
+              name: match.name,
+              root: match.root,
+              bass: match.root,
+              quality: match.quality as any,
+              confidence: Number(match.score.toFixed(3)),
+              intervals: [0, 4, 7],
+              provenance: 'audio_chroma_analysis',
+            });
+          }
+          keyVotes.set(match.root, (keyVotes.get(match.root) || 0) + durMs);
+        }
+      }
     }
 
+    let primaryKey = keyHint || 'Unknown';
+    if (!keyHint && keyVotes.size > 0) {
+      let bestRoot = 'C';
+      let bestWeight = -1;
+      for (const [r, w] of keyVotes.entries()) {
+        if (w > bestWeight) {
+          bestWeight = w;
+          bestRoot = r;
+        }
+      }
+      primaryKey = `${bestRoot} major`;
+    }
+    const isMinor = primaryKey.toLowerCase().includes('m');
+    const meanConf = chords.length
+      ? Number((chords.reduce((a, b) => a + b.confidence, 0) / chords.length).toFixed(3))
+      : 0;
+
     return {
-      primaryKey: key,
+      primaryKey,
       scaleType: isMinor ? 'minor' : 'major',
-      keyConfidence: 0.93,
+      keyConfidence: meanConf,
       chords,
-      cadencesDetected: ['II - V - I Cadence', 'SubV7 Tritone Substitution'],
+      cadencesDetected: chords.length >= 2 ? [`Detected ${chords.length} chroma-tracked chord transitions`] : [],
     };
   }
 
-  private analyzeStructuralDimension(durationMs: number, bpm: number): AudioIntelligenceAnalysis['structural'] {
+  private analyzeStructuralDimension(
+    pcm: Float32Array,
+    sampleRate: number,
+    durationMs: number,
+    bpm: number
+  ): AudioIntelligenceAnalysis['structural'] {
     const sections: StructuralSection[] = [];
-    const beatMs = 60000 / bpm;
-    const measureMs = beatMs * 4;
-
-    // Segmentação realista baseada na duração da obra
-    let currentMs = 0;
-
-    // Intro (4 compassos)
-    const introEnd = Math.min(durationMs, currentMs + measureMs * 4);
-    sections.push({
-      id: 'sec-intro',
-      name: 'intro',
-      startMs: currentMs,
-      endMs: introEnd,
-      confidence: 0.95,
-      hasGuitarRiff: true,
-      hasVocalLead: false,
-    });
-    currentMs = introEnd;
-
-    // Verso 1 (8 compassos)
-    if (currentMs < durationMs) {
-      const v1End = Math.min(durationMs, currentMs + measureMs * 8);
-      sections.push({
-        id: 'sec-verse-1',
-        name: 'verse',
-        startMs: currentMs,
-        endMs: v1End,
-        confidence: 0.92,
-        hasGuitarRiff: false,
-        hasVocalLead: true,
-      });
-      currentMs = v1End;
+    if (durationMs <= 0) {
+      return { sections };
     }
 
-    // Refrão (8 compassos)
-    if (currentMs < durationMs) {
-      const chorusEnd = Math.min(durationMs, currentMs + measureMs * 8);
-      sections.push({
-        id: 'sec-chorus-1',
-        name: 'chorus',
-        startMs: currentMs,
-        endMs: chorusEnd,
-        confidence: 0.94,
-        hasGuitarRiff: true,
-        hasVocalLead: true,
-      });
-      currentMs = chorusEnd;
+    const beatMs = 60000 / Math.max(40, bpm);
+    const segmentMs = Math.max(2000, Math.round(beatMs * 8));
+    const numSegments = Math.max(1, Math.ceil(durationMs / segmentMs));
+
+    if (pcm.length === 0) {
+      // Metadata-only duration fallback when no PCM samples were supplied
+      for (let s = 0; s < numSegments; s++) {
+        const startMs = s * segmentMs;
+        const endMs = Math.min(durationMs, (s + 1) * segmentMs);
+        const name: StructuralSection['name'] =
+          s === 0 ? 'intro' : s === numSegments - 1 && numSegments > 2 ? 'outro' : s % 2 === 1 ? 'verse' : 'chorus';
+        sections.push({
+          id: `sec-meta-${name}-${s + 1}`,
+          name,
+          startMs,
+          endMs,
+          confidence: 0.35,
+          hasGuitarRiff: name !== 'verse',
+          hasVocalLead: name === 'verse' || name === 'chorus',
+        });
+      }
+      return { sections };
     }
 
-    // Solo / Ponte instrumental
-    if (currentMs < durationMs) {
-      const soloEnd = Math.min(durationMs, currentMs + measureMs * 8);
-      sections.push({
-        id: 'sec-solo-1',
-        name: 'solo',
-        startMs: currentMs,
-        endMs: soloEnd,
-        confidence: 0.89,
-        hasGuitarRiff: true,
-        hasVocalLead: false,
-      });
-      currentMs = soloEnd;
+    const segmentRms: number[] = [];
+
+    for (let s = 0; s < numSegments; s++) {
+      const startSample = Math.floor(((s * segmentMs) / 1000) * sampleRate);
+      const endSample = Math.min(pcm.length, Math.floor((((s + 1) * segmentMs) / 1000) * sampleRate));
+      if (endSample <= startSample) {
+        segmentRms.push(0);
+        continue;
+      }
+      let sumSq = 0;
+      for (let i = startSample; i < endSample; i++) {
+        sumSq += pcm[i] * pcm[i];
+      }
+      segmentRms.push(Math.sqrt(sumSq / (endSample - startSample)));
     }
 
-    // Outro
-    if (currentMs < durationMs) {
+    const maxRms = Math.max(1e-6, ...segmentRms);
+    for (let s = 0; s < numSegments; s++) {
+      const startMs = s * segmentMs;
+      const endMs = Math.min(durationMs, (s + 1) * segmentMs);
+      const normEnergy = segmentRms[s] / maxRms;
+      const name: StructuralSection['name'] =
+        s === 0 && normEnergy < 0.65
+          ? 'intro'
+          : s === numSegments - 1 && numSegments > 2 && normEnergy < 0.7
+            ? 'outro'
+            : normEnergy >= 0.78
+              ? 'chorus'
+              : 'verse';
+
       sections.push({
-        id: 'sec-outro',
-        name: 'outro',
-        startMs: currentMs,
-        endMs: durationMs,
-        confidence: 0.91,
-        hasGuitarRiff: true,
-        hasVocalLead: false,
+        id: `sec-${name}-${s + 1}`,
+        name,
+        startMs,
+        endMs,
+        confidence: Number(Math.min(0.95, 0.55 + normEnergy * 0.4).toFixed(3)),
+        hasGuitarRiff: normEnergy >= 0.5,
+        hasVocalLead: name === 'verse' || name === 'chorus',
       });
     }
 

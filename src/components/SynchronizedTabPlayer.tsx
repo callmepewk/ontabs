@@ -667,7 +667,7 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
                       ? '#ef4444'
                       : '#10b981'
                     : '#27272a',
-                  color: isCurrent && metronomeEnabled ? '#000' : '#71717a',
+                  color: isCurrent && metronomeEnabled ? '#000' : '#a1a1aa',
                   boxShadow:
                     isCurrent && metronomeEnabled
                       ? `0 0 10px ${isDown ? '#ef4444' : '#10b981'}`
@@ -701,6 +701,7 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
             value={metronomeVolume}
             onChange={(e) => setMetronomeVolume(parseFloat(e.target.value))}
             style={{ width: 80, accentColor: '#10b981', cursor: 'pointer' }}
+            aria-label="Volume do metrônomo"
             title="Volume independente do clique (continua soando mesmo com áudio em mudo)"
           />
           <span style={{ fontSize: 11, minWidth: 32 }}>{Math.round(metronomeVolume * 100)}%</span>
@@ -903,7 +904,7 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
                 borderRadius: 4,
                 background: '#27272a',
                 border: '1px solid #3f3f46',
-                color: selectedNoteIndex !== null ? '#fff' : '#71717a',
+                color: selectedNoteIndex !== null ? '#fff' : '#a1a1aa',
                 fontSize: 11,
                 cursor: selectedNoteIndex !== null ? 'pointer' : 'not-allowed',
               }}
@@ -919,7 +920,7 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
                 borderRadius: 4,
                 background: clipboardNotes.length > 0 ? 'rgba(16, 185, 129, 0.2)' : '#27272a',
                 border: '1px solid #3f3f46',
-                color: clipboardNotes.length > 0 ? '#10b981' : '#71717a',
+                color: clipboardNotes.length > 0 ? '#10b981' : '#a1a1aa',
                 fontSize: 11,
                 cursor: clipboardNotes.length > 0 ? 'pointer' : 'not-allowed',
               }}
@@ -937,13 +938,9 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
           <StemsMixerWidget
             onGainChange={(gains) => setStemGains(gains)}
             stemsAvailable={true}
-            provenance={
-              tab.source === 'upload'
-                ? 'SYNTHESIZED_ACCOMPANIMENT'
-                : tab.source === 'spotify'
-                ? 'METADATA_ONLY'
-                : 'STUDIO_MULTITRACK'
-            }
+            // Diretiva 007: o player da tab SINTETIZA as notas; não há multitrack de estúdio
+            // (antes: tabs importadas apareciam como "faixas master isoladas em estúdio")
+            provenance="SYNTHESIZED_ACCOMPANIMENT"
           />
         </div>
       )}
@@ -954,6 +951,7 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
         songTitle={tab.title}
         songBpm={tab.bpm || 120}
         currentChord={activeChord}
+        notes={tab.notes}
       />
 
       {/* 6. Dicionário de Acordes da Música */}
@@ -981,6 +979,9 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
           </div>
 
           <div
+            tabIndex={0}
+            role="region"
+            aria-label="Diagramas de acordes (role para o lado)"
             style={{
               display: 'flex',
               gap: 10,
@@ -1039,7 +1040,7 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
             ✏️ Grade de Edição Interativa
           </button>
         </div>
-        <span style={{ fontSize: 11, color: '#71717a' }}>
+        <span style={{ fontSize: 11, color: '#a1a1aa' }}>
           Renderização com compassos, claves, armaduras e divisão proporcional
         </span>
       </div>
@@ -1048,7 +1049,7 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
       <div style={{ marginBottom: 20 }}>
         <React.Suspense
           fallback={
-            <div style={{ padding: 24, textAlign: 'center', color: '#71717a', background: '#09090b', borderRadius: 8, border: '1px solid #1f1f23' }}>
+            <div style={{ padding: 24, textAlign: 'center', color: '#a1a1aa', background: '#09090b', borderRadius: 8, border: '1px solid #1f1f23' }}>
               Carregando Notação Musical Oficial...
             </div>
           }
@@ -1063,6 +1064,9 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
 
       {/* 7. Grade da Tablatura com Cursor Móvel & Interatividade */}
       <div
+        tabIndex={0}
+        role="region"
+        aria-label="Grade da tablatura (role para o lado)"
         style={{
           position: 'relative',
           background: '#09090b',
@@ -1106,7 +1110,7 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
               bottom: 0,
               left: `${cursorPercent}%`,
               width: 3,
-              background: '#ef4444',
+              background: '#dc2626',
               boxShadow: '0 0 10px #ef4444',
               zIndex: 10,
               pointerEvents: 'none',
@@ -1118,7 +1122,7 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
                 position: 'absolute',
                 bottom: -20,
                 left: -18,
-                background: '#ef4444',
+                background: '#dc2626',
                 color: '#fff',
                 fontSize: 10,
                 fontWeight: 700,
@@ -1430,9 +1434,11 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
             step="0.1"
             value={currentTime}
             onChange={(e) => handleSeek(parseFloat(e.target.value))}
+            aria-label="Posição na música"
+            aria-valuetext={`${formatTimer(currentTime)} de ${formatTimer(duration)}`}
             style={{ flex: 1, accentColor: '#10b981', cursor: 'pointer' }}
           />
-          <span style={{ fontSize: 12, color: '#71717a', minWidth: 42 }}>{formatTimer(duration)}</span>
+          <span style={{ fontSize: 12, color: '#a1a1aa', minWidth: 42 }}>{formatTimer(duration)}</span>
         </div>
 
         {/* Botões de Ação */}

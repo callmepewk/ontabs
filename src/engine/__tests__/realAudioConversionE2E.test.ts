@@ -1,11 +1,14 @@
 // src/engine/__tests__/realAudioConversionE2E.test.ts
 // Teste de Homologação de Conversão de Áudio Real (WAV) de Ponta a Ponta
-// Ingestão de sinal acústico real de guitarra elétrica, extração DSP de F0 e persistência no banco.
+// V-12 (verificação separada): o WAV usado é SINTETIZADO (scripts/generateComparativeAudio.ts), não gravação real.
+// Testa decodificação, fluxo, F0 e persistência — num banco TEMPORÁRIO (antes gravava no data/ontabs-store.json real).
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import fs from 'fs';
 import path from 'path';
-import { db } from '../../server/db';
+import os from 'os';
+import { Database } from '../../server/db';
+const db = new Database(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ontabs-conv-')), 'store.json'));
 import {
   computeEnvelopeAndFlux,
   estimateBpmFromFlux,
@@ -60,7 +63,7 @@ function parseWavFile(filePath: string): { sampleRate: number; channels: number;
   return { sampleRate, channels, channelData };
 }
 
-describe('ONTABS — Real Acoustic Audio File Conversion (End-to-End DSP Pipeline)', () => {
+describe('ONTABS — Conversão de arquivo WAV sintetizado (pipeline DSP ponta a ponta, banco temporário)', () => {
   const wavPath = path.resolve(process.cwd(), 'public', 'audio', 'comparative', 'electric_guitar_isolated.wav');
   let testSongId: string;
   let testTabId: string;
@@ -76,7 +79,7 @@ describe('ONTABS — Real Acoustic Audio File Conversion (End-to-End DSP Pipelin
     }
   });
 
-  it('1. Decodifica áudio PCM real de guitarra elétrica de 1.41 MB e calcula métricas de RMS e Pico', () => {
+  it('1. Decodifica o WAV sintetizado de guitarra elétrica (1.41 MB) e calcula métricas de RMS e Pico', () => {
     const { sampleRate, channelData } = parseWavFile(wavPath);
     expect(sampleRate).toBeGreaterThanOrEqual(44100);
     expect(channelData.length).toBeGreaterThan(100000);
@@ -112,7 +115,7 @@ describe('ONTABS — Real Acoustic Audio File Conversion (End-to-End DSP Pipelin
     expect(bpmResult.bpm).toBeLessThan(240);
   });
 
-  it('3. Executa autocorrelação de pitch (F0), detecta notas reais da guitarra e otimiza digitação (Dijkstra)', () => {
+  it('3. Executa autocorrelação de pitch (F0), detecta as notas do sinal sintetizado e otimiza digitação (Dijkstra)', () => {
     const { sampleRate, channelData } = parseWavFile(wavPath);
     const durationSeconds = Math.round(channelData.length / sampleRate);
     const detectedNotes: any[] = [];

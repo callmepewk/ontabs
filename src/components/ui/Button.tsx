@@ -34,7 +34,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     // Estilos visuais por variante (cores sólidas de estúdio, sem neon/cyberpunk)
     const variantStyles: Record<'primary' | 'secondary' | 'ghost' | 'danger', React.CSSProperties> = {
       primary: {
-        background: 'var(--accent-primary)',
+        background: 'var(--accent-strong)',
         color: '#ffffff',
         border: '1px solid transparent',
         boxShadow: 'var(--shadow-sm)',

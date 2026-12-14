@@ -1,0 +1,15 @@
+{
+  "mission_id": "ONTABS-ACOUSTIC-PRODUCT-ASSURANCE-2027",
+  "addendum_id": "ONTABS-TOTAL-MUSICAL-CAPABILITY-2027",
+  "authority": "Pedro Henrique Brezolin de Freitas (CTO / Principal Architect)",
+  "orchestrator": "Antigravity",
+  "independent_auditor": "Digital Twin",
+  "primary_workspace": "C:/Users/pedro/OneDrive/Desktop/ontabs-app",
+  "baseline_git": {
+    "branch": "recovery/core-remediation",
+    "head": "1350deb972b224f9d9cf6ed8b092f1c7e5e01ec2",
+    "pre_existing_dirty_entries": 46
+  },
+  "excluded_projects": ["HealthTechSystem/blackCulture", "Cultura Negra", "LEGAL-DSS"],
+  "status_vocabulary": ["DECLARED", "IMPLEMENTED", "VERIFIED", "HOMOLOGATED", "BLOCKED", "DEFERRED", "UNKNOWN"]
+}

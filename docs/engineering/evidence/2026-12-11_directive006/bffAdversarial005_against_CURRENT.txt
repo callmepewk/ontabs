@@ -1,0 +1,3 @@
+ ✓ src/server/__tests__/bffAdversarial005.test.ts (22 tests) 1173ms
+   ✓ login: força bruta na mesma conta é limitada (429) 388ms
+      Tests  22 passed (22)

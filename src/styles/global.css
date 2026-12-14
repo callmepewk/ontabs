@@ -18,18 +18,19 @@
   /* --- Tipografia e Contrastes --- */
   --text-primary: #f8fafc;
   --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --text-muted: #8b95a8;           /* WCAG AA: ≥ 4,6:1 em todas as superfícies (antes #64748b: 2,9–4,2) */
   --text-inverse: #090a0f;
 
   /* --- Acentos e Semântica Musical Refinada --- */
-  --accent-primary: #6366f1;        /* Identidade principal Studio Indigo */
-  --accent-primary-hover: #4f46e5;
+  --accent-primary: #818cf8;        /* Indigo como TEXTO/borda: ≥ 4,6:1 nas superfícies (antes #6366f1: 3,1–4,4) */
+  --accent-strong: #4f46e5;         /* Indigo como FUNDO de botão com texto branco: 6,3:1 */
+  --accent-primary-hover: #4338ca;
   --accent-neon: #10b981;           /* Sucesso, afinação precisa, nota correta */
-  --accent-electric: #6366f1;       /* Ações primárias, seleção ativa */
+  --accent-electric: #818cf8;       /* Ações primárias, seleção ativa (texto) */
   --accent-amber: #f59e0b;          /* Atenção, aviso de afinação, intermediário */
   --accent-coral: #ef4444;          /* Erro, desafinado, exclusão */
-  --accent-gradient: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
-  --accent-gradient-hover: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+  --accent-gradient: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+  --accent-gradient-hover: linear-gradient(135deg, #4338ca 0%, #3730a3 100%);
 
   /* --- Sombras de Estúdio (Sem Glows Neon Excessivos) --- */
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
@@ -259,7 +260,7 @@ a {
   font-weight: 600;
   font-size: 14px;
   cursor: pointer;
-  background: var(--accent-primary);
+  background: var(--accent-strong);
   color: #ffffff;
   transition: all var(--duration-fast) var(--ease-spring);
   box-shadow: var(--shadow-sm);
@@ -344,4 +345,18 @@ a {
   background-size: 200% 100%;
   animation: shimmerPulse 1.8s infinite ease-in-out;
   border-radius: var(--radius-sm);
+}
+
+/* Diretiva Mestre (camada 03): alvo de toque mínimo de 24 × 24 px no celular (WCAG 2.2, critério 2.5.8).
+   A auditoria encontrou links do cabeçalho, seletores e botões compactos com menos de 24 px de altura. */
+@media (max-width: 860px) {
+  button, select, [role='button'], input:not([type='hidden']):not([type='checkbox']):not([type='radio']) {
+    min-height: 24px;
+    min-width: 24px;
+  }
+  header a, nav a, a.btn, .page > a, a[href^='/'] {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+  }
 }

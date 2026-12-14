@@ -29,10 +29,26 @@ export interface ArrangementTrackConfig {
 }
 
 export interface RenderedArrangementBuffers {
+  /**
+   * Diretiva 007: de onde veio cada camada. O acompanhamento é SINTETIZADO pelo OnTabs — nunca é a
+   * gravação nem o arranjo da música. Sem acordes na tab, não há harmonia (antes: progressão por título).
+   */
+  provenance?: {
+    harmony: 'TAB_CHORDS' | 'NONE';
+    drums: 'GENERIC_PATTERN';
+    rhythmPattern: 'DERIVED_FROM_NOTES' | 'GENRE_PRESET' | 'NONE';
+    lead: 'TAB_NOTES' | 'NONE';
+  };
   full: AudioBuffer;
   minusGuitar: AudioBuffer;
   minusBass: AudioBuffer;
   backingOnly: AudioBuffer;
+  stems?: {
+    rhythm: AudioBuffer;
+    bass: AudioBuffer;
+    lead: AudioBuffer;
+    drums: AudioBuffer;
+  };
 }
 
 // Mapeamento canônico de acordes para frequências fundamentais (afinação padrão A4 = 440 Hz)
@@ -93,6 +109,10 @@ export class InstrumentArrangementEngine {
   /**
    * Identifica a progressão harmônica canônica para uma obra dada.
    * Mantém retrocompatibilidade de testes e suporta qualquer música da biblioteca.
+   */
+  /**
+   * @deprecated Diretiva 007: escolhe progressões pelo TÍTULO — proibido como fonte de harmonia.
+   * Não é mais chamado pelo render; mantido só para não quebrar consumidores externos até a remoção.
    */
   resolveHarmonicProgression(title: string, artist = ''): Array<{ chord: string; frequencies: number[] }> {
     const t = title.toLowerCase();
@@ -172,13 +192,14 @@ export class InstrumentArrangementEngine {
     chordsWithTime: Array<{ time?: number; chord: string; frequencies: number[] }>,
     fallbackProgression: Array<{ chord: string; frequencies: number[] }>,
     barIndex = 0
-  ): { chord: string; frequencies: number[] } {
+  ): { chord: string; frequencies: number[] } | null {
+    // Diretiva 007: sem acordes, NÃO inventa harmonia (antes: Lá maior "de reserva")
     if (!chordsWithTime || chordsWithTime.length === 0) {
-      return fallbackProgression[barIndex % (fallbackProgression.length || 1)] || { chord: 'A', frequencies: [220, 277.18, 329.63] };
+      return fallbackProgression.length ? fallbackProgression[barIndex % fallbackProgression.length] : null;
     }
     const withTimes = chordsWithTime.filter(c => c.time !== undefined && !isNaN(c.time));
     if (withTimes.length === 0) {
-      return fallbackProgression[barIndex % (fallbackProgression.length || 1)] || chordsWithTime[0];
+      return fallbackProgression.length ? fallbackProgression[barIndex % fallbackProgression.length] : chordsWithTime[0];
     }
     // Procura o último acorde cujo tempo de início é <= timeSeconds
     let active = withTimes[0];
@@ -229,9 +250,12 @@ export class InstrumentArrangementEngine {
         frequencies: c.frequencies,
       }));
     } else {
-      progression = this.resolveHarmonicProgression(config.strummingPatternId || 'default');
+      // Diretiva 007 §5: antes, sem acordes na tab, usava progressões fixas escolhidas pelo TÍTULO
+      // ("ipanema" → Fmaj7–G7…). Sem evidência, não há harmonia no acompanhamento.
+      progression = [];
     }
 
+    // Levada do acompanhamento: preset de gênero ROTULADO (só toca se houver acordes reais da tab)
     const pattern: StrummingPattern = getSongStrummingPattern(config.strummingPatternId || 'default');
     const sixteenthSec = secondsPerBeat / 4;
 
@@ -351,6 +375,7 @@ export class InstrumentArrangementEngine {
     for (let bar = 0; bar * secondsPerBar < durationSeconds; bar++) {
       const barStartTime = bar * secondsPerBar;
       const chordItem = this.resolveChordAtTime(barStartTime, config.chords || [], progression, bar);
+      if (!chordItem) continue; // sem acordes: sem linha de baixo inventada
       const rootHz = chordItem.frequencies[0] / 2;
       const rootMidi = Math.max(28, this.hzToMidi(rootHz));
       const fifthMidi = rootMidi + 7;
@@ -403,6 +428,7 @@ export class InstrumentArrangementEngine {
     for (let bar = 0; bar * secondsPerBar < durationSeconds; bar++) {
       const barStartTime = bar * secondsPerBar;
       const chordItem = this.resolveChordAtTime(barStartTime, config.chords || [], progression, bar);
+      if (!chordItem) continue; // sem acordes: sem harmonia inventada
 
       for (const stroke of pattern.strokes) {
         if (stroke.direction === 'rest') continue;
@@ -538,11 +564,24 @@ export class InstrumentArrangementEngine {
       }
     }
 
+    const hasHarmony = progression.length > 0;
     return {
+      provenance: {
+        harmony: hasHarmony ? 'TAB_CHORDS' : 'NONE',
+        drums: 'GENERIC_PATTERN',
+        rhythmPattern: hasHarmony ? (pattern.provenance === 'DERIVED_FROM_NOTES' ? 'DERIVED_FROM_NOTES' : 'GENRE_PRESET') : 'NONE',
+        lead: config.leadNotes && config.leadNotes.length > 0 ? 'TAB_NOTES' : 'NONE',
+      },
       full: fullBuffer,
       minusGuitar: minusGuitarBuffer,
       minusBass: minusBassBuffer,
       backingOnly: backingOnlyBuffer,
+      stems: {
+        rhythm: rhythmTrack,
+        bass: bassTrack,
+        lead: leadTrack,
+        drums: drumsTrack,
+      },
     };
   }
 

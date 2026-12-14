@@ -129,7 +129,7 @@ export const SynchronizedLyricsWidget: React.FC<SynchronizedLyricsWidgetProps> =
                   {lyrics[activeIndex].text}
                 </div>
                 {activeIndex + 1 < lyrics.length && (
-                  <div style={{ fontSize: 12, color: '#71717a', marginTop: 2 }}>
+                  <div style={{ fontSize: 12, color: '#a1a1aa', marginTop: 2 }}>
                     {lyrics[activeIndex + 1].text}
                   </div>
                 )}

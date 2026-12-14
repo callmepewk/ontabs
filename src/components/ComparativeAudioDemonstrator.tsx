@@ -21,8 +21,7 @@ interface ChannelState {
 export function ComparativeAudioDemonstrator() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
-  const [activeEngineMode, setActiveEngineMode] = useState<'stem_isolated' | 'soundfont_sample' | 'physical_dsp'>('stem_isolated');
-  const [soloChannel, setSoloChannel] = useState<string | null>(null);
+    const [soloChannel, setSoloChannel] = useState<string | null>(null);
 
   const audioRefs = useRef<{ [key: string]: HTMLAudioElement | null }>({});
 
@@ -147,54 +146,22 @@ export function ComparativeAudioDemonstrator() {
   }, [channels, soloChannel]);
 
   return (
-    <div className="bg-slate-900 border border-emerald-500/30 rounded-2xl p-6 text-white shadow-2xl space-y-6 my-6">
+    <div className="comparative-audio-demonstrator bg-slate-900 border border-emerald-500/30 rounded-2xl p-6 text-white shadow-2xl space-y-6 my-6">
       {/* Cabeçalho do Demonstrador */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-5">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 bg-emerald-500/10 border border-emerald-500/30 rounded-full text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-2">
-            <span>●</span> Gate 0 Homologado — Auditoria Auditiva Soberana
+            <span>●</span> Demonstração sintetizada
           </div>
           <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-            Demonstrador Comparativo Real de Fidelidade Sonora
+            Demonstrador de timbres (áudio sintetizado)
           </h2>
           <p className="text-sm text-slate-400 mt-1">
-            Mesma passagem de referência (8.0s), 4 faixas isoladas sincronizadas e comprovação acústica forense.
+            A mesma progressão (8 s) gerada por síntese em 4 faixas, para comparar timbres e ouvir cada parte isolada. Não é gravação de nenhuma obra ou artista.
           </p>
         </div>
 
-        {/* Seletor de Tecnologia / Motor */}
-        <div className="flex items-center bg-slate-950 p-1.5 rounded-xl border border-slate-800 text-xs">
-          <button
-            onClick={() => setActiveEngineMode('stem_isolated')}
-            className={`px-3 py-1.5 rounded-lg font-medium transition ${
-              activeEngineMode === 'stem_isolated'
-                ? 'bg-emerald-600 text-white shadow'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            🎧 Stem Isolado Real
-          </button>
-          <button
-            onClick={() => setActiveEngineMode('soundfont_sample')}
-            className={`px-3 py-1.5 rounded-lg font-medium transition ${
-              activeEngineMode === 'soundfont_sample'
-                ? 'bg-emerald-600 text-white shadow'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            🎻 Studio SoundFont Sample
-          </button>
-          <button
-            onClick={() => setActiveEngineMode('physical_dsp')}
-            className={`px-3 py-1.5 rounded-lg font-medium transition ${
-              activeEngineMode === 'physical_dsp'
-                ? 'bg-emerald-600 text-white shadow'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            ⚡ Síntese Física / DSP
-          </button>
-        </div>
+        {/* Diretiva Mestre: o seletor "Stem Isolado Real / SoundFont / DSP" só mudava a cor dos botões; o áudio era sempre o mesmo. Removido. */}
       </div>
 
       {/* Barra de Transporte Principal */}
@@ -210,7 +177,7 @@ export function ComparativeAudioDemonstrator() {
 
         <div className="flex-1">
           <div className="flex justify-between text-xs text-slate-400 mb-1 font-mono">
-            <span>Passagem: Garota de Ipanema (Bar 1–4)</span>
+            <span>Progressão Fmaj7 – G7 – Gm7 – G♭7 (estilo bossa nova)</span>
             <span>{currentTime.toFixed(2)}s / 8.00s</span>
           </div>
           <div className="w-full bg-slate-800 rounded-full h-2 relative overflow-hidden">
@@ -310,38 +277,11 @@ export function ComparativeAudioDemonstrator() {
         })}
       </div>
 
-      {/* Painel de Metadados Fonográficos & Evidências Forenses */}
-      <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-xs space-y-2">
-        <div className="flex items-center justify-between text-slate-400 font-semibold border-b border-slate-800 pb-2">
-          <span className="flex items-center gap-1.5 text-slate-300">
-            🏛️ Ficha Técnica Forense do Áudio
-          </span>
-          <span className="text-emerald-400 font-mono">STATUS: VERIFIED</span>
-        </div>
-
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-slate-300 pt-1">
-          <div>
-            <span className="text-slate-500 block text-[10px]">OBRA CANÔNICA</span>
-            Garota de Ipanema
-          </div>
-          <div>
-            <span className="text-slate-500 block text-[10px]">VERSÃO DE GRAVAÇÃO</span>
-            Getz/Gilberto (Verve 1964)
-          </div>
-          <div>
-            <span className="text-slate-500 block text-[10px]">CÓDIGO ISRC OFICIAL</span>
-            <code className="text-emerald-400">USPR36400010</code>
-          </div>
-          <div>
-            <span className="text-slate-500 block text-[10px]">TAXA DE AMOSTRAGEM</span>
-            44.1 kHz / 16-Bit Estéreo
-          </div>
-        </div>
-
-        <p className="text-[11px] text-slate-400 pt-2 border-t border-slate-800/80 leading-relaxed">
-          <strong>Diretriz de Fidelidade Auditiva:</strong> A guitarra elétrica possui transientes de palheta e brilho estalado de bobina simples (single-coil); o violão de nylon apresenta decaimento quente de caixa acústica com ataque de polpa de dedo; o baixo reproduz fundamentais profundas entre 41Hz e 98Hz. Nenhuma das faixas utiliza osciladores genéricos de teclado.
-        </p>
-      </div>
+      {/* Diretiva Mestre: antes, "Ficha Técnica Forense" com obra, fonograma (Verve 1964), ISRC e "STATUS: VERIFIED" para um áudio sintetizado. */}
+      <p className="text-[11px] text-slate-400 leading-relaxed">
+        <strong>Origem do áudio:</strong> as quatro faixas foram geradas por síntese no próprio OnTabs (scripts/generateComparativeAudio.ts),
+        44,1 kHz / 16 bits. Servem para comparar timbres e treinar o ouvido; não representam a qualidade de separação de uma gravação real.
+      </p>
     </div>
   );
 }

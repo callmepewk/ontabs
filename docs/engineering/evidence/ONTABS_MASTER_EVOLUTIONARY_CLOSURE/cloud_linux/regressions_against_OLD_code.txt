@@ -1,0 +1,12 @@
+   × Diretiva Mestre — regressões da validação nativa > M-01 · corpo grande demais (Content-Length declarado): o cliente termina de enviar sem erro e recebe 413 22ms
+     → expected 'EPIPE' to be null
+   × Diretiva Mestre — regressões da validação nativa > M-02 · a conversão aceita corpo acima de 10 MB (áudio de até 30 MB em base64), as demais rotas não 1ms
+     → expected 10485760 to be greater than or equal to 42991616
+   × Diretiva Mestre — regressões da validação nativa > M-03 · caractere UTF-8 partido entre dois pedaços do corpo chega íntegro 3ms
+     → expected 'Can\ufffd\ufffdão do Avião' to be 'Canção do Avião' // Object.is equality
+   × Diretiva Mestre — regressões da validação nativa > M-04 · CSP sem 'unsafe-inline' em script-src, com frame-ancestors, object-src e base-uri 14ms
+     → expected ' \'self\' \'unsafe-inline\' blob:' not to contain '\'unsafe-inline\''
+   × Diretiva Mestre — regressões da validação nativa > M-05 · mapas de código-fonte nunca são servidos, e o build não os referencia 5ms
+     → expected 200 to be 404 // Object.is equality
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  5 failed | 1 passed (6)

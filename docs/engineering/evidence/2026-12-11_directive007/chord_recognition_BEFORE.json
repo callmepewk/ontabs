@@ -1,0 +1,54 @@
+{
+  "metodologia": "AJUSTE=Karplus-Strong (pode orientar projeto); VALIDAÇÃO=aditivo inarmônico (não usado para ajuste). 12 fundamentais × 5 qualidades × 2 voicings = 120 acordes. Sintético.",
+  "AJUSTE_karplus_strong": {
+    "janela_2048": {
+      "acertoAcordeCompleto": "28/120 (23.3%)",
+      "acertoFundamental": "117/120 (97.5%)",
+      "exemplosDeConfusao": [
+        "C7→Cmaj7",
+        "C7→C9",
+        "C→Cmaj7",
+        "C→Cmaj9",
+        "Cm→Cm7",
+        "Cm→Cm9",
+        "Cm7→Cm9",
+        "C#7→C#"
+      ]
+    },
+    "janela_8192": {
+      "acertoAcordeCompleto": "57/120 (47.5%)",
+      "acertoFundamental": "119/120 (99.2%)",
+      "exemplosDeConfusao": [
+        "C→C5",
+        "Cm7→Cm9",
+        "C#7→C#",
+        "C#7→C#7sus4",
+        "C#→C#5",
+        "C#m→C#5",
+        "C#m7→C#m9",
+        "D7→D"
+      ]
+    }
+  },
+  "VALIDACAO_aditivo": {
+    "janela_2048": {
+      "acertoAcordeCompleto": "31/120 (25.8%)",
+      "acertoFundamental": "117/120 (97.5%)",
+      "exemplosDeConfusao": [
+        "C→Cmaj7",
+        "Cm→Cm7",
+        "Cm→G#maj9",
+        "Cm7→Cm9",
+        "C#7→C#9",
+        "C#→C#maj7",
+        "C#m→C#m7",
+        "C#m→C#m9"
+      ]
+    },
+    "janela_8192": {
+      "acertoAcordeCompleto": "120/120 (100.0%)",
+      "acertoFundamental": "120/120 (100.0%)",
+      "exemplosDeConfusao": []
+    }
+  }
+}

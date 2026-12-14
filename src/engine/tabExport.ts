@@ -3,9 +3,10 @@
 // Suporte soberano para exportação de Tablatura em ASCII Text, MusicXML 3.1 e Standard MIDI File (SMF Type 0).
 // Pure TypeScript - Zero dependências externas de terceiros.
 
-import { Tab, TabNoteEvent } from '@/types/domain';
-import { INSTRUMENT_CONFIGS } from './tunings';
-import { getSongStrummingPattern, formatStrummingAscii } from './strummingPattern';
+import { Tab } from '@/types/domain';
+import { INSTRUMENT_CONFIGS, parseTuningToMidi } from './tunings';
+import { resolveStrummingPattern, formatStrummingAscii } from './strummingPattern';
+import { exportTabToMusicXml } from './musicXmlCodec';
 
 // -----------------------------------------------------------------------------
 // 1. EXPORTADOR ASCII TABLATURE (Com Seção de Levada / Strumming e Acordes)
@@ -17,12 +18,47 @@ export interface TabExportOptions {
   includeRhythm?: boolean;
 }
 
+
+/**
+ * Simplificação rítmica para estudo (Diretiva 006). Agrupa ataques simultâneos (±20 ms) em eventos;
+ * mantém todo evento que cai num tempo (semínima, tolerância de 12% do tempo) e, em cada tempo sem
+ * ataque exatamente no tempo, o primeiro ataque daquele tempo — assim nenhum tempo com música fica
+ * vazio. Acordes nunca são desmontados (o evento inteiro é mantido ou descartado).
+ */
+export function simplifyNotesForStudy<T extends { timestamp: number }>(notes: T[], bpm: number): T[] {
+  const sorted = [...notes].sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+  const beat = 60 / (bpm > 0 ? bpm : 120);
+  const tol = beat * 0.12;
+  const events: T[][] = [];
+  for (const n of sorted) {
+    const last = events[events.length - 1];
+    if (last && Math.abs(n.timestamp - last[0].timestamp) <= 0.02) last.push(n);
+    else events.push([n]);
+  }
+  const keep = new Set<T[]>();
+  const byBeat = new Map<number, T[][]>();
+  for (const ev of events) {
+    const t = ev[0].timestamp;
+    const nearest = Math.round(t / beat);
+    if (Math.abs(t - nearest * beat) <= tol) keep.add(ev);
+    const idx = Math.floor((t + tol) / beat);
+    if (!byBeat.has(idx)) byBeat.set(idx, []);
+    byBeat.get(idx)!.push(ev);
+  }
+  for (const evs of byBeat.values()) {
+    if (!evs.some((e) => keep.has(e))) keep.add(evs[0]);
+  }
+  return events.filter((e) => keep.has(e)).flat();
+}
+
 export function exportToAsciiTab(tab: Tab, options?: TabExportOptions): string {
   const isSimplified = options?.simplified ?? false;
   const instrument = tab.instrument || 'guitar';
   const config = INSTRUMENT_CONFIGS[instrument] || INSTRUMENT_CONFIGS['guitar']!;
   const stringCount = config.stringsCount;
-  const tuningNotes = [...config.defaultTuningNotes].reverse(); // Do mais agudo (1) ao mais grave
+  // Afinação da própria tab (antes: sempre a padrão — Drop D/Eb exportavam rótulos errados)
+  const effectiveTuning = resolveTabTuningNotes(tab, config.defaultTuningNotes);
+  const tuningNotes = [...effectiveTuning].reverse(); // Do mais agudo (1) ao mais grave
 
   const lines: string[] = [];
   lines.push(`=============================================================================`);
@@ -33,13 +69,14 @@ export function exportToAsciiTab(tab: Tab, options?: TabExportOptions): string {
     lines.push(` Nota: Versão simplificada para estudo e prática`);
   }
   lines.push(` Instrumento: ${config.name} (${stringCount} cordas)`);
-  lines.push(` Afinação: ${config.defaultTuningNotes.join(' ')}`);
+  lines.push(` Afinação: ${effectiveTuning.join(' ')}`);
   lines.push(` Andamento: ${tab.bpm || 120} BPM | Duração: ${tab.durationSeconds || 60}s`);
   lines.push(` Gerado por: OnTabs 2.0 (Inteligência Musical & Tablaturas)`);
   lines.push(`=============================================================================\n`);
 
   // Seção Rítmica Dedicada de Levada (Ultimate Guitar Style)
-  const strumming = getSongStrummingPattern(tab.songId || tab.id, tab.title);
+  // Só entra no arquivo a levada MEDIDA nas notas; sem evidência, nada é inventado (Diretiva 007)
+  const strumming = resolveStrummingPattern(tab.songId || tab.id, tab.title, tab.notes, tab.bpm || 120);
   if (strumming) {
     lines.push(formatStrummingAscii(strumming));
     lines.push('');
@@ -55,8 +92,12 @@ export function exportToAsciiTab(tab: Tab, options?: TabExportOptions): string {
   let notes = [...(tab.notes || [])].sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
 
   if (isSimplified) {
-    // Versão simplificada: mantém notas principais nos tempos fortes
-    notes = notes.filter((_, idx) => idx % 2 === 0);
+    // Diretiva 006: antes descartava uma nota sim, outra não (idx % 2), sem relação com o ritmo —
+    // podia remover a nota do tempo 1 e manter uma semicolcheia. Agora a regra é rítmica e determinística.
+    const total = notes.length;
+    notes = simplifyNotesForStudy(notes, tab.bpm || 120);
+    lines.push(`Simplificação: ${notes.length} de ${total} notas mantidas (regra: ataques nos tempos + 1º ataque de cada tempo; acordes inteiros).`);
+    lines.push('');
   }
 
   if (notes.length === 0) {
@@ -69,6 +110,7 @@ export function exportToAsciiTab(tab: Tab, options?: TabExportOptions): string {
   const blockDuration = 8.0; // 8 segundos por bloco visual
   const numBlocks = Math.ceil(duration / blockDuration);
 
+  let collisions = 0;
   for (let b = 0; b < numBlocks; b++) {
     const blockStart = b * blockDuration;
     const blockEnd = blockStart + blockDuration;
@@ -88,6 +130,7 @@ export function exportToAsciiTab(tab: Tab, options?: TabExportOptions): string {
         const relTime = (n.timestamp - blockStart) / blockDuration;
         const col = Math.min(columns - 2, Math.max(0, Math.floor(relTime * columns)));
         const fretStr = String(n.fret !== undefined ? n.fret : 0);
+        if (grid[stringIdx][col] !== '-') collisions++;
 
         for (let charIdx = 0; charIdx < fretStr.length; charIdx++) {
           if (col + charIdx < columns) {
@@ -104,6 +147,11 @@ export function exportToAsciiTab(tab: Tab, options?: TabExportOptions): string {
     lines.push('');
   }
 
+  if (collisions > 0) {
+    // Resolução da grade: 8 s / 64 colunas = 125 ms. Notas mais próximas que isso na mesma corda se sobrepõem.
+    lines.push(`AVISO: ${collisions} nota(s) sobrepostas na grade ASCII (resolução de 125 ms). Use MIDI ou MusicXML para fidelidade rítmica completa.`);
+  }
+
   return lines.join('\n');
 }
 
@@ -117,125 +165,15 @@ function formatTime(seconds: number): string {
 // 2. EXPORTADOR MUSICXML 3.1
 // -----------------------------------------------------------------------------
 
+/**
+ * Diretiva 006: o exportador anterior gravava TODA nota como semínima, ignorava o momento do ataque,
+ * não marcava acordes e descartava técnicas — a partitura não tinha o ritmo da tab. A implementação
+ * agora vive em musicXmlCodec.ts, com importador e teste de ida e volta.
+ */
 export function exportToMusicXml(tab: Tab): string {
-  const title = escapeXml(tab.title || 'OnTabs Score');
-  const artist = escapeXml(tab.artist || 'OnTabs Artist');
-  const bpm = tab.bpm || 120;
-  const instrument = tab.instrument || 'guitar';
-  const config = INSTRUMENT_CONFIGS[instrument] || INSTRUMENT_CONFIGS['guitar']!;
-  const stringCount = config.stringsCount;
-
-  const notes = [...(tab.notes || [])].sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
-
-  let measuresXml = '';
-  const secondsPerBeat = 60 / bpm;
-  const beatsPerMeasure = 4;
-  const measureDuration = secondsPerBeat * beatsPerMeasure;
-  const totalMeasures = Math.max(1, Math.ceil((tab.durationSeconds || 60) / measureDuration));
-
-  let noteCursor = 0;
-
-  for (let m = 1; m <= totalMeasures; m++) {
-    const measureEnd = m * measureDuration;
-
-    measuresXml += `    <measure number="${m}">\n`;
-    if (m === 1) {
-      measuresXml += `      <attributes>\n`;
-      measuresXml += `        <divisions>4</divisions>\n`;
-      measuresXml += `        <key><fifths>0</fifths></key>\n`;
-      measuresXml += `        <time><beats>4</beats><beat-type>4</beat-type></time>\n`;
-      measuresXml += `        <clef><sign>TAB</sign><line>5</line></clef>\n`;
-      measuresXml += `        <staff-details>\n`;
-      measuresXml += `          <staff-lines>${stringCount}</staff-lines>\n`;
-      for (let s = 1; s <= stringCount; s++) {
-        const midi = config.defaultTuningMidi[stringCount - s] || 40;
-        const step = ['C', 'C', 'D', 'D', 'E', 'F', 'F', 'G', 'G', 'A', 'A', 'B'][midi % 12];
-        const oct = Math.floor(midi / 12) - 1;
-        measuresXml += `          <staff-tuning line="${s}"><tuning-step>${step}</tuning-step><tuning-octave>${oct}</tuning-octave></staff-tuning>\n`;
-      }
-      measuresXml += `        </staff-details>\n`;
-      measuresXml += `      </attributes>\n`;
-      measuresXml += `      <direction placement="above">\n`;
-      measuresXml += `        <sound tempo="${bpm}"/>\n`;
-      measuresXml += `      </direction>\n`;
-    }
-
-    const currentNotes: TabNoteEvent[] = [];
-    while (noteCursor < notes.length && notes[noteCursor].timestamp < measureEnd) {
-      currentNotes.push(notes[noteCursor]);
-      noteCursor++;
-    }
-
-    if (currentNotes.length === 0) {
-      // Compasso vazio (Pausa de semibreve)
-      measuresXml += `      <note>\n`;
-      measuresXml += `        <rest/>\n`;
-      measuresXml += `        <duration>16</duration>\n`;
-      measuresXml += `        <voice>1</voice>\n`;
-      measuresXml += `        <type>whole</type>\n`;
-      measuresXml += `      </note>\n`;
-    } else {
-      for (const n of currentNotes) {
-        const strNum = n.stringNumber !== undefined ? n.stringNumber : (n.strings ? n.strings[0] : 1);
-        const fret = n.fret !== undefined ? n.fret : 0;
-        const midi = (config.defaultTuningMidi[stringCount - strNum] || 40) + fret;
-        const step = ['C', 'C', 'D', 'D', 'E', 'F', 'F', 'G', 'G', 'A', 'A', 'B'][midi % 12];
-        const alter = [0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0][midi % 12];
-        const oct = Math.floor(midi / 12) - 1;
-
-        measuresXml += `      <note>\n`;
-        measuresXml += `        <pitch>\n`;
-        measuresXml += `          <step>${step}</step>\n`;
-        if (alter !== 0) measuresXml += `          <alter>${alter}</alter>\n`;
-        measuresXml += `          <octave>${oct}</octave>\n`;
-        measuresXml += `        </pitch>\n`;
-        measuresXml += `        <duration>4</duration>\n`;
-        measuresXml += `        <voice>1</voice>\n`;
-        measuresXml += `        <type>quarter</type>\n`;
-        measuresXml += `        <notations>\n`;
-        measuresXml += `          <technical>\n`;
-        measuresXml += `            <string>${strNum}</string>\n`;
-        measuresXml += `            <fret>${fret}</fret>\n`;
-        measuresXml += `          </technical>\n`;
-        measuresXml += `        </notations>\n`;
-        measuresXml += `      </note>\n`;
-      }
-    }
-
-    measuresXml += `    </measure>\n`;
-  }
-
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 3.1 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
-<score-partwise version="3.1">
-  <work>
-    <work-title>${title}</work-title>
-  </work>
-  <identification>
-    <creator type="composer">${artist}</creator>
-    <encoding>
-      <software>OnTabs Music Intelligence Engine</software>
-      <encoding-date>${new Date().toISOString().slice(0, 10)}</encoding-date>
-    </encoding>
-  </identification>
-  <part-list>
-    <score-part id="P1">
-      <part-name>${config.name}</part-name>
-    </score-part>
-  </part-list>
-  <part id="P1">
-${measuresXml}  </part>
-</score-partwise>`;
+  return exportTabToMusicXml(tab);
 }
 
-function escapeXml(str: string): string {
-  return str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-}
 
 // -----------------------------------------------------------------------------
 // 3. EXPORTADOR STANDARD MIDI FILE (TYPE 0)
@@ -247,7 +185,12 @@ export function exportToMidi(tab: Tab): Uint8Array {
   const config = INSTRUMENT_CONFIGS[instrument] || INSTRUMENT_CONFIGS['guitar']!;
   const stringCount = config.stringsCount;
 
-  const notes = [...(tab.notes || [])].sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+  // Afinação da própria tab (antes: sempre a padrão — Drop D/Eb exportavam alturas erradas)
+  const tuningMidi = resolveTabTuningMidi(tab, config.defaultTuningMidi);
+
+  const notes = [...(tab.notes || [])]
+    .filter((n) => !n.isRest)
+    .sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
 
   // Ticks per quarter note (PPQ)
   const ppq = 480;
@@ -281,7 +224,7 @@ export function exportToMidi(tab: Tab): Uint8Array {
   for (const n of notes) {
     const strNum = n.stringNumber !== undefined ? n.stringNumber : (n.strings ? n.strings[0] : 1);
     const fret = n.fret !== undefined ? n.fret : 0;
-    const midiPitch = (config.defaultTuningMidi[stringCount - strNum] || 40) + fret;
+    const midiPitch = (tuningMidi[stringCount - strNum] ?? 40) + fret;
     const clampedPitch = Math.max(0, Math.min(127, midiPitch));
 
     const secondsPerTick = 60 / (bpm * ppq);
@@ -302,8 +245,11 @@ export function exportToMidi(tab: Tab): Uint8Array {
     });
   }
 
-  // Ordena eventos por tick
-  rawEvents.sort((a, b) => a.tick - b.tick);
+  // Ordena eventos por tick; no MESMO tick: meta/programa, depois Note-Off, depois Note-On.
+  // Antes a ordem no empate era arbitrária: uma nota repetida podia ter o Note-Off da anterior
+  // depois do Note-On da nova, cortando-a imediatamente.
+  const rank = (b: number[]) => (b[0] === 0xff || (b[0] & 0xf0) === 0xc0 ? 0 : (b[0] & 0xf0) === 0x80 ? 1 : 2);
+  rawEvents.sort((a, b) => a.tick - b.tick || rank(a.bytes) - rank(b.bytes));
 
   // End of Track
   const lastTick = rawEvents.length > 0 ? rawEvents[rawEvents.length - 1].tick + ppq : ppq;
@@ -346,6 +292,29 @@ export function exportToMidi(tab: Tab): Uint8Array {
   ];
 
   return new Uint8Array([...header, ...trackHeader, ...trackBytes]);
+}
+
+/** Afinação (nomes) efetiva da tab: tab.tuning quando válida em notação científica; senão a padrão. */
+export function resolveTabTuningNotes(tab: Tab, fallback: string[]): string[] {
+  const t = tab.tuning;
+  if (!Array.isArray(t) || t.length !== fallback.length) return fallback;
+  try {
+    parseTuningToMidi(t);
+    return t;
+  } catch {
+    return fallback;
+  }
+}
+
+/** Afinação MIDI efetiva da tab: usa tab.tuning (notação científica) quando válida; senão a padrão. */
+export function resolveTabTuningMidi(tab: Tab, fallback: number[]): number[] {
+  const t = tab.tuning;
+  if (!Array.isArray(t) || t.length !== fallback.length) return fallback;
+  try {
+    return parseTuningToMidi(t);
+  } catch {
+    return fallback;
+  }
 }
 
 function toVlq(value: number): number[] {
@@ -608,4 +577,30 @@ export function downloadFile(content: string | Uint8Array, filename: string, mim
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+}
+
+/**
+ * Exporta a tablatura/cifra para o formato padrão ChordPro (.cho / .chopro).
+ */
+export function exportToChordPro(tab: Tab): string {
+  const lines: string[] = [
+    `{title: ${tab.title || 'Sem Título'}}`,
+    `{artist: ${tab.artist || 'Artista Desconhecido'}}`,
+    `{tempo: ${tab.bpm || 120}}`,
+  ];
+  if (tab.key) lines.push(`{key: ${tab.key}}`);
+  const capoVal = (tab as { capo?: number }).capo;
+  if (capoVal && capoVal > 0) lines.push(`{capo: ${capoVal}}`);
+  lines.push('');
+
+  const chords = tab.chords || [];
+  if (chords.length > 0) {
+    const chordLine = chords.map((c) => `[${c.name}]`).join(' ');
+    lines.push('{start_of_verse: Acordes Detectados}');
+    lines.push(chordLine);
+    lines.push('{end_of_verse}');
+  } else {
+    lines.push('{comment: Nenhum evento de acorde registrado}');
+  }
+  return lines.join('\n');
 }

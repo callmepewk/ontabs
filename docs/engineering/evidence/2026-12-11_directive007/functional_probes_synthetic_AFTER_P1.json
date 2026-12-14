@@ -1,0 +1,795 @@
+{
+  "kind": "SYNTHETIC_PROBES (Karplus-Strong / ruído com semente) — não é validação física",
+  "generatedAt": "2026-12-12T00:37:31.846Z",
+  "tuner": [
+    {
+      "alvo": "Baixo 5 cordas B0",
+      "desafinacaoCents": 0,
+      "widget2048": {
+        "nota": "B0",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": 0.1
+      },
+      "desambiguado4096": {
+        "nota": "A#4",
+        "midiCorreto": false,
+        "erroCents": 4745.2
+      }
+    },
+    {
+      "alvo": "Baixo 5 cordas B0",
+      "desafinacaoCents": -20,
+      "widget2048": {
+        "nota": "B0",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": -0.2
+      },
+      "desambiguado4096": {
+        "nota": "C#4",
+        "midiCorreto": false,
+        "erroCents": 3803.4
+      }
+    },
+    {
+      "alvo": "Baixo 5 cordas B0",
+      "desafinacaoCents": 15,
+      "widget2048": {
+        "nota": "B0",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": 0.2
+      },
+      "desambiguado4096": {
+        "nota": "G5",
+        "midiCorreto": false,
+        "erroCents": 5618.5
+      }
+    },
+    {
+      "alvo": "Baixo E1",
+      "desafinacaoCents": 0,
+      "widget2048": {
+        "nota": "E1",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": -0.1
+      },
+      "desambiguado4096": {
+        "nota": "E1",
+        "midiCorreto": true,
+        "erroCents": -0.1
+      }
+    },
+    {
+      "alvo": "Baixo E1",
+      "desafinacaoCents": -20,
+      "widget2048": {
+        "nota": "E1",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": 0
+      },
+      "desambiguado4096": {
+        "nota": "E1",
+        "midiCorreto": true,
+        "erroCents": 0
+      }
+    },
+    {
+      "alvo": "Baixo E1",
+      "desafinacaoCents": 15,
+      "widget2048": {
+        "nota": "E1",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": -0.1
+      },
+      "desambiguado4096": {
+        "nota": "E1",
+        "midiCorreto": true,
+        "erroCents": -0.1
+      }
+    },
+    {
+      "alvo": "Baixo A1",
+      "desafinacaoCents": 0,
+      "widget2048": {
+        "nota": "A1",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": 0
+      },
+      "desambiguado4096": {
+        "nota": "A1",
+        "midiCorreto": true,
+        "erroCents": 0
+      }
+    },
+    {
+      "alvo": "Baixo A1",
+      "desafinacaoCents": -20,
+      "widget2048": {
+        "nota": "A1",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": 0.1
+      },
+      "desambiguado4096": {
+        "nota": "A1",
+        "midiCorreto": true,
+        "erroCents": 0.1
+      }
+    },
+    {
+      "alvo": "Baixo A1",
+      "desafinacaoCents": 15,
+      "widget2048": {
+        "nota": "A1",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": 0
+      },
+      "desambiguado4096": {
+        "nota": "A1",
+        "midiCorreto": true,
+        "erroCents": 0
+      }
+    },
+    {
+      "alvo": "Drop D D2",
+      "desafinacaoCents": 0,
+      "widget2048": {
+        "nota": "D2",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": -0.1
+      },
+      "desambiguado4096": {
+        "nota": "D2",
+        "midiCorreto": true,
+        "erroCents": -0.1
+      }
+    },
+    {
+      "alvo": "Drop D D2",
+      "desafinacaoCents": -20,
+      "widget2048": {
+        "nota": "D2",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": -0.1
+      },
+      "desambiguado4096": {
+        "nota": "D2",
+        "midiCorreto": true,
+        "erroCents": -0.1
+      }
+    },
+    {
+      "alvo": "Drop D D2",
+      "desafinacaoCents": 15,
+      "widget2048": {
+        "nota": "D2",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": 0.1
+      },
+      "desambiguado4096": {
+        "nota": "D2",
+        "midiCorreto": true,
+        "erroCents": 0.1
+      }
+    },
+    {
+      "alvo": "Guitarra E2",
+      "desafinacaoCents": 0,
+      "widget2048": {
+        "nota": "E2",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": 0.1
+      },
+      "desambiguado4096": {
+        "nota": "E2",
+        "midiCorreto": true,
+        "erroCents": 0.1
+      }
+    },
+    {
+      "alvo": "Guitarra E2",
+      "desafinacaoCents": -20,
+      "widget2048": {
+        "nota": "E2",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": 0
+      },
+      "desambiguado4096": {
+        "nota": "E2",
+        "midiCorreto": true,
+        "erroCents": 0
+      }
+    },
+    {
+      "alvo": "Guitarra E2",
+      "desafinacaoCents": 15,
+      "widget2048": {
+        "nota": "E2",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": -0.1
+      },
+      "desambiguado4096": {
+        "nota": "E2",
+        "midiCorreto": true,
+        "erroCents": -0.1
+      }
+    },
+    {
+      "alvo": "A2",
+      "desafinacaoCents": 0,
+      "widget2048": {
+        "nota": "A2",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": 0
+      },
+      "desambiguado4096": {
+        "nota": "A2",
+        "midiCorreto": true,
+        "erroCents": 0
+      }
+    },
+    {
+      "alvo": "A2",
+      "desafinacaoCents": -20,
+      "widget2048": {
+        "nota": "A2",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": -0.1
+      },
+      "desambiguado4096": {
+        "nota": "A2",
+        "midiCorreto": true,
+        "erroCents": -0.1
+      }
+    },
+    {
+      "alvo": "A2",
+      "desafinacaoCents": 15,
+      "widget2048": {
+        "nota": "A2",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": 0
+      },
+      "desambiguado4096": {
+        "nota": "A2",
+        "midiCorreto": true,
+        "erroCents": 0
+      }
+    },
+    {
+      "alvo": "D3",
+      "desafinacaoCents": 0,
+      "widget2048": {
+        "nota": "D3",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": 0
+      },
+      "desambiguado4096": {
+        "nota": "D3",
+        "midiCorreto": true,
+        "erroCents": 0
+      }
+    },
+    {
+      "alvo": "D3",
+      "desafinacaoCents": -20,
+      "widget2048": {
+        "nota": "D3",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": -0.1
+      },
+      "desambiguado4096": {
+        "nota": "D3",
+        "midiCorreto": true,
+        "erroCents": -0.1
+      }
+    },
+    {
+      "alvo": "D3",
+      "desafinacaoCents": 15,
+      "widget2048": {
+        "nota": "D3",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": 0
+      },
+      "desambiguado4096": {
+        "nota": "D3",
+        "midiCorreto": true,
+        "erroCents": 0
+      }
+    },
+    {
+      "alvo": "G3",
+      "desafinacaoCents": 0,
+      "widget2048": {
+        "nota": "G3",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": -0.1
+      },
+      "desambiguado4096": {
+        "nota": "G3",
+        "midiCorreto": true,
+        "erroCents": -0.1
+      }
+    },
+    {
+      "alvo": "G3",
+      "desafinacaoCents": -20,
+      "widget2048": {
+        "nota": "G3",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": -0.1
+      },
+      "desambiguado4096": {
+        "nota": "G3",
+        "midiCorreto": true,
+        "erroCents": -0.1
+      }
+    },
+    {
+      "alvo": "G3",
+      "desafinacaoCents": 15,
+      "widget2048": {
+        "nota": "G3",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": 0
+      },
+      "desambiguado4096": {
+        "nota": "G3",
+        "midiCorreto": true,
+        "erroCents": 0
+      }
+    },
+    {
+      "alvo": "B3",
+      "desafinacaoCents": 0,
+      "widget2048": {
+        "nota": "B3",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": 0
+      },
+      "desambiguado4096": {
+        "nota": "B3",
+        "midiCorreto": true,
+        "erroCents": 0
+      }
+    },
+    {
+      "alvo": "B3",
+      "desafinacaoCents": -20,
+      "widget2048": {
+        "nota": "B3",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": 0
+      },
+      "desambiguado4096": {
+        "nota": "B3",
+        "midiCorreto": true,
+        "erroCents": 0
+      }
+    },
+    {
+      "alvo": "B3",
+      "desafinacaoCents": 15,
+      "widget2048": {
+        "nota": "B3",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": -0.1
+      },
+      "desambiguado4096": {
+        "nota": "B3",
+        "midiCorreto": true,
+        "erroCents": -0.1
+      }
+    },
+    {
+      "alvo": "E4",
+      "desafinacaoCents": 0,
+      "widget2048": {
+        "nota": "E4",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": -0.1
+      },
+      "desambiguado4096": {
+        "nota": "E4",
+        "midiCorreto": true,
+        "erroCents": 0
+      }
+    },
+    {
+      "alvo": "E4",
+      "desafinacaoCents": -20,
+      "widget2048": {
+        "nota": "E4",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": 0
+      },
+      "desambiguado4096": {
+        "nota": "E4",
+        "midiCorreto": true,
+        "erroCents": 0
+      }
+    },
+    {
+      "alvo": "E4",
+      "desafinacaoCents": 15,
+      "widget2048": {
+        "nota": "E4",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": 0
+      },
+      "desambiguado4096": {
+        "nota": "E4",
+        "midiCorreto": true,
+        "erroCents": 0
+      }
+    },
+    {
+      "alvo": "Ukulele A4",
+      "desafinacaoCents": 0,
+      "widget2048": {
+        "nota": "A4",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": 0
+      },
+      "desambiguado4096": {
+        "nota": "A4",
+        "midiCorreto": true,
+        "erroCents": 0
+      }
+    },
+    {
+      "alvo": "Ukulele A4",
+      "desafinacaoCents": -20,
+      "widget2048": {
+        "nota": "A4",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": 0
+      },
+      "desambiguado4096": {
+        "nota": "A4",
+        "midiCorreto": true,
+        "erroCents": 0
+      }
+    },
+    {
+      "alvo": "Ukulele A4",
+      "desafinacaoCents": 15,
+      "widget2048": {
+        "nota": "A4",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": 0
+      },
+      "desambiguado4096": {
+        "nota": "A4",
+        "midiCorreto": true,
+        "erroCents": 0
+      }
+    },
+    {
+      "alvo": "E5 (casa 12 da 1ª)",
+      "desafinacaoCents": 0,
+      "widget2048": {
+        "nota": "E5",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": 0
+      },
+      "desambiguado4096": {
+        "nota": "E5",
+        "midiCorreto": true,
+        "erroCents": 0
+      }
+    },
+    {
+      "alvo": "E5 (casa 12 da 1ª)",
+      "desafinacaoCents": -20,
+      "widget2048": {
+        "nota": "E5",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": -0.1
+      },
+      "desambiguado4096": {
+        "nota": "E5",
+        "midiCorreto": true,
+        "erroCents": -0.1
+      }
+    },
+    {
+      "alvo": "E5 (casa 12 da 1ª)",
+      "desafinacaoCents": 15,
+      "widget2048": {
+        "nota": "E5",
+        "midiCorreto": true,
+        "oitavaErrada": false,
+        "erroCents": 0
+      },
+      "desambiguado4096": {
+        "nota": "E5",
+        "midiCorreto": true,
+        "erroCents": 0
+      }
+    }
+  ],
+  "noise": {
+    "ruidoBranco": [
+      {
+        "rmsAprox": 0.01,
+        "quadros": 50,
+        "quadrosComNotaFalsa": 0
+      },
+      {
+        "rmsAprox": 0.03,
+        "quadros": 50,
+        "quadrosComNotaFalsa": 0
+      },
+      {
+        "rmsAprox": 0.1,
+        "quadros": 50,
+        "quadrosComNotaFalsa": 0
+      }
+    ],
+    "zumbido60Hz": "detectado como B1 (nota falsa)"
+  },
+  "chordEvaluation": [
+    {
+      "esperado": "C",
+      "tocado": [
+        "C3",
+        "E3",
+        "G3"
+      ],
+      "correto": true,
+      "status": "MATCH",
+      "compativel": true,
+      "veredito": "OK"
+    },
+    {
+      "esperado": "C",
+      "tocado": [
+        "C3",
+        "F#3"
+      ],
+      "correto": false,
+      "nota": "C + F# não é dó maior",
+      "status": "CREATIVE_VARIATION",
+      "compativel": false,
+      "veredito": "OK"
+    },
+    {
+      "esperado": "Cm",
+      "tocado": [
+        "C3",
+        "E3",
+        "G3"
+      ],
+      "correto": false,
+      "nota": "tocou maior, esperado menor",
+      "status": "CREATIVE_VARIATION",
+      "compativel": false,
+      "veredito": "OK"
+    },
+    {
+      "esperado": "C#m",
+      "tocado": [
+        "C#3",
+        "E3",
+        "G#3"
+      ],
+      "correto": true,
+      "nota": "acidente na fundamental",
+      "status": "MATCH",
+      "compativel": true,
+      "veredito": "OK"
+    },
+    {
+      "esperado": "C#m",
+      "tocado": [
+        "C3",
+        "E3",
+        "G3"
+      ],
+      "correto": false,
+      "nota": "tocou C maior, esperado C# menor",
+      "status": "CREATIVE_VARIATION",
+      "compativel": false,
+      "veredito": "OK"
+    },
+    {
+      "esperado": "Bdim",
+      "tocado": [
+        "B2",
+        "D3",
+        "F3"
+      ],
+      "correto": true,
+      "status": "MATCH",
+      "compativel": true,
+      "veredito": "OK"
+    },
+    {
+      "esperado": "Bdim",
+      "tocado": [
+        "B2",
+        "D#3",
+        "F#3"
+      ],
+      "correto": false,
+      "nota": "B maior ≠ B diminuto",
+      "status": "CREATIVE_VARIATION",
+      "compativel": false,
+      "veredito": "OK"
+    },
+    {
+      "esperado": "G7",
+      "tocado": [
+        "G2",
+        "B2",
+        "D3",
+        "F3"
+      ],
+      "correto": true,
+      "status": "MATCH",
+      "compativel": true,
+      "veredito": "OK"
+    }
+  ],
+  "chordRecognition": {
+    "acertos2048": 1,
+    "acertos8192": 6,
+    "total": 12,
+    "linhas": [
+      {
+        "acorde": "C",
+        "janela2048": "Cmaj7 (0.90)",
+        "acerto2048": false,
+        "janela8192": "Cmaj7 (0.97)",
+        "acerto8192": false
+      },
+      {
+        "acorde": "G",
+        "janela2048": "Gmaj9 (0.89)",
+        "acerto2048": false,
+        "janela8192": "Gmaj7 (0.90)",
+        "acerto8192": false
+      },
+      {
+        "acorde": "Am",
+        "janela2048": "Am9 (0.83)",
+        "acerto2048": false,
+        "janela8192": "Am (0.93)",
+        "acerto8192": true
+      },
+      {
+        "acorde": "F",
+        "janela2048": "Fmaj9 (0.92)",
+        "acerto2048": false,
+        "janela8192": "Fadd9 (0.94)",
+        "acerto8192": false
+      },
+      {
+        "acorde": "D",
+        "janela2048": "Dadd9 (0.88)",
+        "acerto2048": false,
+        "janela8192": "Dadd9 (0.92)",
+        "acerto8192": false
+      },
+      {
+        "acorde": "Em",
+        "janela2048": "Em (0.80)",
+        "acerto2048": true,
+        "janela8192": "Em (0.94)",
+        "acerto8192": true
+      },
+      {
+        "acorde": "E7",
+        "janela2048": "C#m9 (0.77)",
+        "acerto2048": false,
+        "janela8192": "E9 (0.92)",
+        "acerto8192": false
+      },
+      {
+        "acorde": "Bm",
+        "janela2048": "Bm7 (0.81)",
+        "acerto2048": false,
+        "janela8192": "Bm (0.93)",
+        "acerto8192": true
+      },
+      {
+        "acorde": "Cmaj7",
+        "janela2048": "Cmaj9 (0.88)",
+        "acerto2048": false,
+        "janela8192": "Cmaj7 (0.96)",
+        "acerto8192": true
+      },
+      {
+        "acorde": "Dm7",
+        "janela2048": "A#maj9 (0.85)",
+        "acerto2048": false,
+        "janela8192": "Dm7 (0.92)",
+        "acerto8192": true
+      },
+      {
+        "acorde": "A7",
+        "janela2048": "A9 (0.85)",
+        "acerto2048": false,
+        "janela8192": "A9 (0.94)",
+        "acerto8192": false
+      },
+      {
+        "acorde": "F#m",
+        "janela2048": "F#m9 (0.84)",
+        "acerto2048": false,
+        "janela8192": "F#m (0.92)",
+        "acerto8192": true
+      }
+    ]
+  },
+  "techniques": {
+    "bend_meio_tom": [
+      "bend"
+    ],
+    "slide_3_casas": [
+      "bend",
+      "slide_up"
+    ],
+    "vibrato_6Hz_30c": [
+      "vibrato"
+    ],
+    "nota_estavel": []
+  },
+  "fingering": {
+    "acordeEMaior": [
+      "6/0",
+      "5/2",
+      "4/2",
+      "3/1",
+      "2/0",
+      "1/0"
+    ],
+    "duasNotasNaMesmaCorda": false,
+    "aberturaCasas": 1
+  },
+  "strumming": {
+    "semNotas_titulo_Ipanema": "DESCONHECIDA (null)",
+    "semNotas_titulo_qualquer": "DESCONHECIDA (null)",
+    "dedilhado_titulo_Angie": null
+  },
+  "guidedPitch": {
+    "oitavaAcima": "WRONG_OCTAVE",
+    "mesmaNota": "MATCH",
+    "semitom": "WRONG_NOTE"
+  }
+}

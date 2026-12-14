@@ -21,9 +21,9 @@ export interface AlphaTabViewerProps {
 export const AlphaTabViewer: React.FC<AlphaTabViewerProps> = ({
   tab,
   currentTime = 0,
-  isPlaying: _isPlaying = false,
-  onSeek: _onSeek,
-  onNoteSelect: _onNoteSelect,
+  isPlaying = false,
+  onSeek,
+  onNoteSelect,
   initialLayout = 'page',
   initialStaveProfile = 'score-tab',
   className = '',
@@ -68,6 +68,9 @@ export const AlphaTabViewer: React.FC<AlphaTabViewerProps> = ({
       const settings: alphaTab.Settings = new alphaTab.Settings();
       settings.core.engine = 'svg';
       settings.core.useWorkers = false; // Compatibilidade em todos os navegadores
+      // Diretiva 007: sem isto o alphaTab procurava a fonte Bravura em /assets/font/ (inexistente no build)
+      // e a partitura nunca era desenhada. A fonte (SIL OFL) é servida de public/font/.
+      settings.core.fontDirectory = '/font/';
       settings.display.layoutMode = getAlphaTabLayoutMode(layoutMode);
       settings.display.staveProfile = getAlphaTabStaveProfile(staveProfile);
       settings.display.scale = zoom;
@@ -84,6 +87,29 @@ export const AlphaTabViewer: React.FC<AlphaTabViewerProps> = ({
         console.error('[AlphaTabViewer] Erro no AlphaTab:', err);
         setErrorMessage(err.message || 'Erro ao renderizar partitura');
       });
+
+      const beatMouseDownEvent = (api as any).beatMouseDown;
+      if (beatMouseDownEvent && typeof beatMouseDownEvent.on === 'function') {
+        beatMouseDownEvent.on((beat: any) => {
+          const playbackStartMs = Number(beat?.playbackStart ?? 0);
+          const timeSec = playbackStartMs / 1000;
+          if (onSeek && Number.isFinite(timeSec)) {
+            onSeek(timeSec);
+          }
+          if (onNoteSelect && Array.isArray(tab.notes) && tab.notes.length > 0) {
+            let bestIdx = 0;
+            let bestDist = Infinity;
+            for (let i = 0; i < tab.notes.length; i++) {
+              const d = Math.abs(tab.notes[i].timestamp - timeSec);
+              if (d < bestDist) {
+                bestDist = d;
+                bestIdx = i;
+              }
+            }
+            onNoteSelect(tab.notes[bestIdx], bestIdx);
+          }
+        });
+      }
 
       // Renderizar a partitura via AlphaTex
       const tex = tabToAlphaTex(tab);
@@ -133,7 +159,7 @@ export const AlphaTabViewer: React.FC<AlphaTabViewerProps> = ({
       <div className="flex flex-wrap items-center justify-between px-4 py-2 bg-zinc-900 border-b border-zinc-800 text-xs text-zinc-300 gap-2">
         <div className="flex items-center space-x-2">
           <span className="font-semibold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span className={`w-2 h-2 rounded-full bg-emerald-500 ${isPlaying ? 'animate-pulse' : 'opacity-70'}`}></span>
             Notação & Tablatura Oficial
           </span>
           <span className="text-zinc-600">|</span>
@@ -142,14 +168,14 @@ export const AlphaTabViewer: React.FC<AlphaTabViewerProps> = ({
           </span>
         </div>
 
-        <div className="flex items-center space-x-3">
+        <div className="flex flex-wrap items-center gap-3">
           {/* Modo de Clave/Pautas */}
           <div className="flex rounded-lg bg-zinc-800 p-0.5 border border-zinc-700">
             <button
               type="button"
               onClick={() => setStaveProfile('score-tab')}
               className={`px-2.5 py-1 rounded-md transition-colors ${
-                staveProfile === 'score-tab' ? 'bg-emerald-600 text-white font-medium' : 'hover:text-white'
+                staveProfile === 'score-tab' ? 'bg-emerald-700 text-white font-medium' : 'hover:text-white'
               }`}
             >
               Partitura + Tab
@@ -158,7 +184,7 @@ export const AlphaTabViewer: React.FC<AlphaTabViewerProps> = ({
               type="button"
               onClick={() => setStaveProfile('tab')}
               className={`px-2.5 py-1 rounded-md transition-colors ${
-                staveProfile === 'tab' ? 'bg-emerald-600 text-white font-medium' : 'hover:text-white'
+                staveProfile === 'tab' ? 'bg-emerald-700 text-white font-medium' : 'hover:text-white'
               }`}
             >
               Apenas Tab
@@ -167,7 +193,7 @@ export const AlphaTabViewer: React.FC<AlphaTabViewerProps> = ({
               type="button"
               onClick={() => setStaveProfile('score')}
               className={`px-2.5 py-1 rounded-md transition-colors ${
-                staveProfile === 'score' ? 'bg-emerald-600 text-white font-medium' : 'hover:text-white'
+                staveProfile === 'score' ? 'bg-emerald-700 text-white font-medium' : 'hover:text-white'
               }`}
             >
               Apenas Partitura
@@ -246,7 +272,8 @@ export const AlphaTabViewer: React.FC<AlphaTabViewerProps> = ({
         <div
           ref={containerRef}
           className="alpha-tab-surface w-full max-w-5xl"
-          style={{ minHeight: 320 }}
+          // Diretiva 007: o alphaTab desenha em preto; sobre o fundo escuro do app a partitura ficava ilegível
+          style={{ minHeight: 320, background: '#fafaf7', color: '#111', borderRadius: 8, padding: 12 }}
         />
       </div>
     </div>

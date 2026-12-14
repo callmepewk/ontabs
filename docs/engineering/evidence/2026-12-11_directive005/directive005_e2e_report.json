@@ -1,0 +1,33 @@
+{
+  "anonymousSongsApi": 0,
+  "anonymousCatalogApi": [
+    "Symphony No. 5 in C minor, Op. 67 - I. Allegro con brio [PUBLIC]",
+    "Odeon (Tango Brasileiro) [PUBLIC]",
+    "Atraente (Polca-Choro) [PUBLIC]",
+    "His Name Was Bad [PUBLIC_WITH_ATTRIBUTION]",
+    "Hachiko (The Faithful Dog) [PUBLIC_WITH_ATTRIBUTION]"
+  ],
+  "quarantinedSongStatus": 451,
+  "quarantinedSongReason": "Declarado domínio público, mas pela regra do art. 41 da Lei 9.610 a composição só entra em domínio público em 2077.",
+  "quarantinedTabPageText": "Declarado domínio público, mas pela regra do art. 41 da Lei 9.610 a composição só entra em domínio público em 2077.",
+  "register": 201,
+  "registeredRole": "user",
+  "asciiTabUrl": "/tab/tab_ascii_1797025803726",
+  "asciiTuning": [
+    "D2",
+    "A2",
+    "D3",
+    "G3",
+    "B3",
+    "E4"
+  ],
+  "asciiNotes": 8,
+  "asciiProvenance": {
+    "kind": "USER_EDITED",
+    "verification": "UNVERIFIED",
+    "recordedBy": "usr_1797025802850_5d2ee162dcebf995",
+    "recordedAt": "2026-12-11T21:50:03.734Z"
+  },
+  "midiTabUrl": "/tab/tab_midi_1797025806171",
+  "pageErrors": []
+}

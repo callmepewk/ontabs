@@ -199,7 +199,8 @@ describe('Gate J.4 — Integração Controlada do Pipeline de Áudio (AudioAnaly
       if (res.chordEvaluation) {
         expect(res.chordEvaluation.isCompatible).toBe(true);
         expect(res.chordEvaluation.status).toBe('MATCH');
-        expect(res.chordEvaluation.confidence).toBeGreaterThanOrEqual(0.8);
+        // Diretiva 007: a avaliação é por regra; o número fixo de 0,9 era inventado — agora null
+        expect(res.chordEvaluation.confidence).toBeNull();
       }
     });
 

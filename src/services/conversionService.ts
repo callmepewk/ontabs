@@ -226,15 +226,14 @@ class SovereignConversionService implements ConversionService {
     update('generating_tab', 85);
 
     // Comunica com endpoint soberano no servidor
-    const token = authService.getToken();
     const visitorId = authService.getVisitorId();
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       'X-Visitor-Id': visitorId,
     };
-    if (token) headers['Authorization'] = `Bearer ${token}`;
+    // RT-06: a sessão vai no cookie HttpOnly; o anti-CSRF é anexado por installCsrfFetch
 
-    const res = await fetch('/api/music/convert', {
+    const res = await fetchConvert('/api/music/convert', {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -251,7 +250,8 @@ class SovereignConversionService implements ConversionService {
     });
 
     if (!res.ok) {
-      const errData = await res.json();
+      // Resposta pode não ser JSON (ex.: página 502 da Cloudflare quando o túnel cai)
+      const errData = await res.json().catch(() => ({ error: describeHttpFailure(res.status) }));
       const job: ConversionJob = {
         id: jobId,
         songId: '',
@@ -294,3 +294,19 @@ export const CONVERSION_PIPELINE_STEPS: { stage: ConversionStage; label: string 
   { stage: 'detecting_notes', label: 'Detecção de notas' },
   { stage: 'generating_tab', label: 'Geração da tablatura' },
 ];
+
+/** Diretiva Mestre: falhas de rede e respostas não-JSON viram mensagens em português, não "Failed to fetch". */
+export function describeHttpFailure(status: number): string {
+  if (status === 413) return 'O arquivo é grande demais para envio (limite: 30 MB).';
+  if (status === 503) return 'Servidor ocupado processando outros envios. Tente de novo em alguns segundos.';
+  if (status === 502 || status === 504 || status === 530) return 'O servidor do OnTabs não respondeu (o acesso remoto pode ter sido encerrado).';
+  return `Erro ao realizar conversão (HTTP ${status}).`;
+}
+
+async function fetchConvert(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch {
+    throw new Error('Não foi possível enviar o arquivo: a conexão com o servidor foi interrompida.');
+  }
+}

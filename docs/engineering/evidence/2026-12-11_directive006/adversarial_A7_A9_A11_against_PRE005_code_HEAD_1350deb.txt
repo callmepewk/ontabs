@@ -1,0 +1,8 @@
+   × Diretiva 006 — P0 residual e LGPD > A7 · atacante (outro IP, via proxy confiável) esgota suas tentativas e a vítima ainda entra 501ms
+   × Diretiva 006 — P0 residual e LGPD > A9 · /api/media/validate anônimo é limitado por IP (30/h) 33ms
+   × Diretiva 006 — P0 residual e LGPD > A11 · login de conta inexistente custa o mesmo que senha errada (sem oráculo de tempo grosseiro) 219ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected [ 401, 401 ] to deeply equal [ 429, 429 ]
+AssertionError: expected [ 200, 200 ] to deeply equal [ 429, 429 ]
+AssertionError: expected 0.0272080556987887 to be greater than 0.5
+      Tests  3 failed | 15 skipped (18)

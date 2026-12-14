@@ -1,0 +1,376 @@
+[
+  {
+    "requirement_id": "VE-MUS-01",
+    "parent_requirement_id": null,
+    "category_macro": "Music Theory",
+    "category": "Scales, Harmonic Field & Chord Construction",
+    "feature_name": "MusicTheoryEngine & Frequency Analysis",
+    "functional_description": "Generates 12 scale/mode pitch sets, 7-degree diatonic harmonic fields with functions/tensions/cadences, and interval/inversion chord voicings with configurable A4 frequency and harmonics.",
+    "user_need": "Understand harmony, scales, voicings, and acoustic frequencies accurately.",
+    "market_problem": "Most tab apps show static chord boxes without harmonic field or acoustic frequency context.",
+    "market_segment": "Guitarists, Students, Songwriters",
+    "implementation_status": "IMPLEMENTED",
+    "verification_status": "VERIFIED",
+    "homologation_status": "CONDITIONALLY_APPROVED",
+    "reproducibility_status": "REPRODUCIBLE_LOCAL",
+    "scalability_status": "SCALABLE_VERIFIED",
+    "owner": "Music-Theory-Agent",
+    "source_files": [
+      "src/engine/musicTheoryEngine.ts",
+      "src/engine/notes.ts",
+      "src/engine/chords.ts"
+    ],
+    "dependencies": [],
+    "test_ids": [
+      "src/engine/__tests__/musicTheoryEngine.test.ts"
+    ],
+    "execution_ids": [
+      "exec_1796411976439_5c24b8",
+      "exec_1796412068449_dcb3ec",
+      "exec_1796412151356_1a592f",
+      "exec_1796412264061_9ec0d0"
+    ],
+    "evidence_ids": [],
+    "reproduction_procedure": "npx vitest run src/engine/__tests__/musicTheoryEngine.test.ts",
+    "scalability_assessment": "Pure deterministic O(1) CPU math; scales trivially in browser, Node, and serverless.",
+    "architecture_asset_ids": [
+      "AST-MUS-001"
+    ],
+    "known_limitations": [
+      "UI explorer page for interactive harmonic field exploration is minimal compared to engine API."
+    ],
+    "security_implications": "Pure in-memory math; no external I/O.",
+    "performance_constraints": "< 1 ms per harmonic field calculation.",
+    "cost_estimate": "$0 (100% local)",
+    "last_verified_at": "2026-12-04T19:25:23.226Z",
+    "next_verification_due": "2027-01-04T00:00:00Z",
+    "source_hashes": {
+      "src/engine/musicTheoryEngine.ts": "a685189175c59ee03bf4dfb69fef4fabb25e3573800ef244c804c077cc50d33a",
+      "src/engine/notes.ts": "8d7c3a4812671401fd44afdcb45f5efb2972518da3dd48b22ee5eb81870a2e69",
+      "src/engine/chords.ts": "e0e025dd52937e70029cc52d8d4ab9eeba42ed5ae1aea1aefa193f6eba8942c4"
+    },
+    "history": [
+      {
+        "timestamp": "2026-12-04T19:18:46.982Z",
+        "event": "SEEDED_CANONICAL_REQUIREMENT"
+      },
+      {
+        "timestamp": "2026-12-04T19:19:47.163Z",
+        "event": "VERIFIED_VIA_FAST",
+        "execution_id": "exec_1796411976439_5c24b8"
+      },
+      {
+        "timestamp": "2026-12-04T19:22:08.914Z",
+        "event": "VERIFIED_VIA_FULL",
+        "execution_id": "exec_1796412068449_dcb3ec"
+      },
+      {
+        "timestamp": "2026-12-04T19:22:42.923Z",
+        "event": "VERIFIED_VIA_FAST",
+        "execution_id": "exec_1796412151356_1a592f"
+      },
+      {
+        "timestamp": "2026-12-04T19:25:23.226Z",
+        "event": "VERIFIED_VIA_FULL",
+        "execution_id": "exec_1796412264061_9ec0d0"
+      }
+    ]
+  },
+  {
+    "requirement_id": "VE-AUD-01",
+    "parent_requirement_id": null,
+    "category_macro": "Audio Processing",
+    "category": "Neural Source Separation (Node/Python)",
+    "feature_name": "LocalNeuralStemSeparationProvider (HDEMUCS_HIGH_MUSDB_PLUS)",
+    "functional_description": "Separates stereo audio into drums, bass, vocals, and other via chunked overlap-add HDemucs on local CPU with size/rate/channel/duration safety bounds.",
+    "user_need": "Isolate instruments in real recordings for study and practice.",
+    "market_problem": "Cloud stem splitters (Moises) require paid subscriptions and upload private audio.",
+    "market_segment": "Practicing Musicians, Producers",
+    "implementation_status": "IMPLEMENTED",
+    "verification_status": "VERIFIED",
+    "homologation_status": "CONDITIONALLY_APPROVED",
+    "reproducibility_status": "REPRODUCIBLE_LOCAL",
+    "scalability_status": "LOCAL_ONLY",
+    "owner": "Acoustic-Scientific-Agent",
+    "source_files": [
+      "src/engine/stemSeparation.ts",
+      "scripts/neuralStemWorker.py"
+    ],
+    "dependencies": [
+      "torch",
+      "torchaudio",
+      "soundfile"
+    ],
+    "test_ids": [
+      "src/engine/__tests__/instrumentPipelines.test.ts"
+    ],
+    "execution_ids": [
+      "exec_1796412068449_dcb3ec",
+      "exec_1796412264061_9ec0d0"
+    ],
+    "evidence_ids": [
+      "mission-assurance-2027/ONTABS_2027_SOURCE_SEPARATION_BENCHMARKS.json"
+    ],
+    "reproduction_procedure": "python scripts/evaluatePerStemQuality.py && npx vitest run src/engine/__tests__/instrumentPipelines.test.ts",
+    "scalability_assessment": "CPU-bound (~0.21-0.29x RTF on Ryzen 5 5500); NOT suitable for Vercel serverless free tier.",
+    "architecture_asset_ids": [
+      "AST-AUD-001"
+    ],
+    "known_limitations": [
+      "Node-only worker; weights trained on MUSDB18-HQ (CC BY-NC-SA 4.0) non-commercial license; drums SI-SDR -4.768 dB on low-RMS controlled window."
+    ],
+    "security_implications": "Enforces 100 MB, 600s, 8k-192kHz, 1-8ch, realpath, and execFile without shell.",
+    "performance_constraints": "~1.1 GB peak RSS for HDemucs inference.",
+    "cost_estimate": "$0 local CPU; GPU worker required for multi-tenant cloud.",
+    "last_verified_at": "2026-12-04T19:25:23.226Z",
+    "next_verification_due": "2027-01-04T00:00:00Z",
+    "source_hashes": {
+      "src/engine/stemSeparation.ts": "396204bef87c4d32fe89e91d47a9fa5e47016e320d7ee9d1f8dc572a5712668f",
+      "scripts/neuralStemWorker.py": "c71229daaa2cb3a5b6609d24252749d1aa898bdbb3c06449addde0ee0f839b79"
+    },
+    "history": [
+      {
+        "timestamp": "2026-12-04T19:18:46.982Z",
+        "event": "SEEDED_CANONICAL_REQUIREMENT"
+      },
+      {
+        "timestamp": "2026-12-04T19:22:08.914Z",
+        "event": "VERIFIED_VIA_FULL",
+        "execution_id": "exec_1796412068449_dcb3ec"
+      },
+      {
+        "timestamp": "2026-12-04T19:25:23.226Z",
+        "event": "VERIFIED_VIA_FULL",
+        "execution_id": "exec_1796412264061_9ec0d0"
+      }
+    ]
+  },
+  {
+    "requirement_id": "VE-MIX-01",
+    "parent_requirement_id": null,
+    "category_macro": "Audio Processing",
+    "category": "Selective Listening & Independent Stem Mixing",
+    "feature_name": "AudioEngine Per-Stem Gains & StemsMixerWidget",
+    "functional_description": "Exposes individual rhythm/bass/lead/drums AudioBuffers from InstrumentArrangementEngine and wires StemsMixerWidget faders, mute, solo, and SelectiveListeningMode presets into AudioEngine.setStemGains.",
+    "user_need": "Adjust individual instrument volumes or isolate rhythm/harmony/melody while practicing.",
+    "market_problem": "Practice players often lock users to a single mix or fake stem sliders.",
+    "market_segment": "Guitarists, Bassists, Students",
+    "implementation_status": "IMPLEMENTED",
+    "verification_status": "VERIFIED",
+    "homologation_status": "NOT_HOMOLOGATED",
+    "reproducibility_status": "REPRODUCIBLE_LOCAL",
+    "scalability_status": "SCALABLE_VERIFIED",
+    "owner": "Audio-Tools-Agent",
+    "source_files": [
+      "src/engine/stemsMixer.ts",
+      "src/features/play/audioEngine.ts",
+      "src/components/StemsMixerWidget.tsx",
+      "src/features/play/PlayScreen.tsx"
+    ],
+    "dependencies": [],
+    "test_ids": [
+      "src/features/play/__tests__/playEngine.test.ts"
+    ],
+    "execution_ids": [
+      "exec_1796412068449_dcb3ec",
+      "exec_1796412264061_9ec0d0"
+    ],
+    "evidence_ids": [],
+    "reproduction_procedure": "npx vitest run src/features/play/__tests__/playEngine.test.ts",
+    "scalability_assessment": "Runs client-side in Web Audio API.",
+    "architecture_asset_ids": [
+      "AST-FE-001"
+    ],
+    "known_limitations": [
+      "Selective modes over 4 stems are approximations (other contains guitars+keys)."
+    ],
+    "security_implications": "Client-side WebAudio only.",
+    "performance_constraints": "Real-time audio thread.",
+    "cost_estimate": "$0",
+    "last_verified_at": "2026-12-04T19:25:23.226Z",
+    "next_verification_due": "2027-01-04T00:00:00Z",
+    "source_hashes": {
+      "src/engine/stemsMixer.ts": "b5c4bf3250e42305f36a2713b7a7919f3d680c527bf56bb9532584677ce8ca07",
+      "src/features/play/audioEngine.ts": "cd61e3665e4949b265fc1f87fc73e49e5049261a3e949a76dce539c2800b4ce3",
+      "src/components/StemsMixerWidget.tsx": "e7635f74bfe1567a2ed0312235b0a9537a3997d53cb4186737ca70b35385018a",
+      "src/features/play/PlayScreen.tsx": "31f9b5ff4ad00a575197996a7e5fbe5057ca34782c609890fc3f5de3438b0d70"
+    },
+    "history": [
+      {
+        "timestamp": "2026-12-04T19:18:46.982Z",
+        "event": "SEEDED_CANONICAL_REQUIREMENT"
+      },
+      {
+        "timestamp": "2026-12-04T19:22:08.914Z",
+        "event": "VERIFIED_VIA_FULL",
+        "execution_id": "exec_1796412068449_dcb3ec"
+      },
+      {
+        "timestamp": "2026-12-04T19:24:24.059Z",
+        "event": "AUTO_INVALIDATED_ON_FILE_CHANGE:src/features/play/audioEngine.ts"
+      },
+      {
+        "timestamp": "2026-12-04T19:25:23.226Z",
+        "event": "VERIFIED_VIA_FULL",
+        "execution_id": "exec_1796412264061_9ec0d0"
+      }
+    ]
+  },
+  {
+    "requirement_id": "VE-SEC-01",
+    "parent_requirement_id": null,
+    "category_macro": "Security Engineering",
+    "category": "API Auth, IDOR, Headers & Worker Isolation",
+    "feature_name": "Hardened HTTP Server & Input Boundaries",
+    "functional_description": "Enforces timingSafeSecretEqual, removes @ontabs.com auto-owner escalation, enforces per-visitor/user IDOR checks on setlists and practice, adds CSP/nosniff/DENY headers, Range 416 checks, and DB .corrupt backups.",
+    "user_need": "Protect user recordings, setlists, and accounts from unauthorized access or DoS.",
+    "market_problem": "Local-first apps often expose unauthenticated local APIs or path-traversal flaws.",
+    "market_segment": "All Users",
+    "implementation_status": "IMPLEMENTED",
+    "verification_status": "VERIFIED",
+    "homologation_status": "CONDITIONALLY_APPROVED",
+    "reproducibility_status": "REPRODUCIBLE_CI",
+    "scalability_status": "SCALABLE_WITH_CHANGES",
+    "owner": "Security-Agent",
+    "source_files": [
+      "src/server/routes.ts",
+      "src/server/db.ts",
+      "src/server/mediaValidator.ts"
+    ],
+    "dependencies": [],
+    "test_ids": [
+      "src/server/__tests__/securityHardening.test.ts",
+      "src/server/__tests__/adminAuthorization.test.ts"
+    ],
+    "execution_ids": [
+      "exec_1796411933247_dc6f16",
+      "exec_1796411976439_5c24b8",
+      "exec_1796412068449_dcb3ec",
+      "exec_1796412151356_1a592f",
+      "exec_1796412180025_f1c011",
+      "exec_1796412264061_9ec0d0"
+    ],
+    "evidence_ids": [
+      "mission-assurance-2027/ONTABS_2027_SECURITY_AUDIT.md"
+    ],
+    "reproduction_procedure": "npm run verify:security",
+    "scalability_assessment": "In-memory rate limiter and flat JSON DB are single-node; multi-instance requires SQLite/Redis.",
+    "architecture_asset_ids": [
+      "AST-API-001",
+      "AST-IDN-001"
+    ],
+    "known_limitations": [
+      "Anonymous X-Visitor-Id is client-provided for free-trial convenience."
+    ],
+    "security_implications": "Zero open critical/high findings in local audit.",
+    "performance_constraints": "JSON DB save blocks briefly (~1.8MB file).",
+    "cost_estimate": "$0",
+    "last_verified_at": "2026-12-04T19:25:23.226Z",
+    "next_verification_due": "2027-01-04T00:00:00Z",
+    "source_hashes": {
+      "src/server/routes.ts": "d29b27d5bf335600d2119c573e48e88c0dc802debeef1ca812698ac7556d9184",
+      "src/server/db.ts": "228b7f79b8cd7b3a02aeb91e17216e3ce25f23a8b00ed94564b5f8f87c9e2c5f",
+      "src/server/mediaValidator.ts": "410083d1bef0d6080a0082b49954341febd767dee5e1e0823d0d338c0dc36580"
+    },
+    "history": [
+      {
+        "timestamp": "2026-12-04T19:18:46.982Z",
+        "event": "SEEDED_CANONICAL_REQUIREMENT"
+      },
+      {
+        "timestamp": "2026-12-04T19:18:58.434Z",
+        "event": "VERIFIED_VIA_SECURITY",
+        "execution_id": "exec_1796411933247_dc6f16"
+      },
+      {
+        "timestamp": "2026-12-04T19:19:47.163Z",
+        "event": "VERIFIED_VIA_FAST",
+        "execution_id": "exec_1796411976439_5c24b8"
+      },
+      {
+        "timestamp": "2026-12-04T19:22:08.914Z",
+        "event": "VERIFIED_VIA_FULL",
+        "execution_id": "exec_1796412068449_dcb3ec"
+      },
+      {
+        "timestamp": "2026-12-04T19:22:42.923Z",
+        "event": "VERIFIED_VIA_FAST",
+        "execution_id": "exec_1796412151356_1a592f"
+      },
+      {
+        "timestamp": "2026-12-04T19:23:04.824Z",
+        "event": "VERIFIED_VIA_SECURITY",
+        "execution_id": "exec_1796412180025_f1c011"
+      },
+      {
+        "timestamp": "2026-12-04T19:25:23.226Z",
+        "event": "VERIFIED_VIA_FULL",
+        "execution_id": "exec_1796412264061_9ec0d0"
+      }
+    ]
+  },
+  {
+    "requirement_id": "VE-MIC-01",
+    "parent_requirement_id": null,
+    "category_macro": "Audio Processing",
+    "category": "Physical Microphone Tuner & ActiveListener",
+    "functional_description": "Captures physical microphone input via WebAudio getUserMedia with harmonic-disambiguated F0 detection and cents deviation.",
+    "user_need": "Tune guitar/bass accurately using a physical microphone.",
+    "market_problem": "Cheap tuners lock onto 2nd/3rd harmonics on low bass/guitar strings.",
+    "market_segment": "Guitarists, Bassists",
+    "implementation_status": "IMPLEMENTED",
+    "verification_status": "VERIFIED",
+    "homologation_status": "NOT_HOMOLOGATED",
+    "reproducibility_status": "NOT_REPRODUCIBLE",
+    "scalability_status": "LOCAL_ONLY",
+    "owner": "Audio-Tools-Agent",
+    "source_files": [
+      "src/engine/activeListener.ts",
+      "src/components/ActiveListenerWidget.tsx"
+    ],
+    "dependencies": [
+      "Browser MediaDevices API + physical mic"
+    ],
+    "test_ids": [
+      "src/engine/__tests__/activeListenerEvolution.test.ts"
+    ],
+    "execution_ids": [
+      "exec_1796412068449_dcb3ec",
+      "exec_1796412264061_9ec0d0"
+    ],
+    "evidence_ids": [],
+    "reproduction_procedure": "Interactive physical mic test required on Windows browser.",
+    "scalability_assessment": "Client-side browser audio.",
+    "architecture_asset_ids": [
+      "AST-DSP-001"
+    ],
+    "known_limitations": [
+      "Headless CI cannot test real physical USB microphone hardware."
+    ],
+    "security_implications": "Browser permission prompt; audio stays local.",
+    "performance_constraints": "< 20ms frame analysis.",
+    "cost_estimate": "$0",
+    "last_verified_at": "2026-12-04T19:25:23.226Z",
+    "next_verification_due": "2027-01-04T00:00:00Z",
+    "source_hashes": {
+      "src/engine/activeListener.ts": "59efbe94cc13a614c51b4099ea26dea1e1a8e1d6e7fb8813ace2807d6b49799b",
+      "src/components/ActiveListenerWidget.tsx": "48b9f9080a39d6f002859c11391f07080ce32962506ae98575efce1440ad1be3"
+    },
+    "history": [
+      {
+        "timestamp": "2026-12-04T19:18:46.982Z",
+        "event": "SEEDED_CANONICAL_REQUIREMENT"
+      },
+      {
+        "timestamp": "2026-12-04T19:22:08.914Z",
+        "event": "VERIFIED_VIA_FULL",
+        "execution_id": "exec_1796412068449_dcb3ec"
+      },
+      {
+        "timestamp": "2026-12-04T19:25:23.226Z",
+        "event": "VERIFIED_VIA_FULL",
+        "execution_id": "exec_1796412264061_9ec0d0"
+      }
+    ]
+  }
+]

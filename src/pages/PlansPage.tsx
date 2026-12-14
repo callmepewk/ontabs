@@ -41,8 +41,7 @@ export function PlansPage() {
 
   const handleSelectPlan = async (planCode: string) => {
     setSelectedMsg(null);
-    const token = authService.getToken();
-    if (!token) {
+    if (!authService.hasSession()) {
       window.location.href = '/login?redirect=/planos';
       return;
     }
@@ -52,7 +51,6 @@ export function PlansPage() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ planCode }),
       });

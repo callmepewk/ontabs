@@ -1,0 +1,27 @@
+=============================================================================
+ ON TABS — TABLATURA MUSICAL PROFISSIONAL (VERSÃO COMPLETA)
+ Título: Riff Drop D
+ Artista: OnTabs
+ Instrumento: Guitarra Elétrica (6 cordas)
+ Afinação: D2 A2 D3 G3 B3 E4
+ Andamento: 100 BPM | Duração: 6s
+ Gerado por: OnTabs 2.0 (Inteligência Musical & Tablaturas)
+=============================================================================
+
+=== PADRÃO DE LEVADA / STRUMMING PATTERN: Balada Acústica Folk (D . D U . U D U) ===
+Compasso: 4/4 | Andamento: 70 BPM | Subdivisão: 16th
+Origem: sugestão por gênero — NÃO medida nesta música
+Instrução: A levada mais popular do violão mundial: batida de bordão no tempo 1, seguida de varreduras ascendentes e descendentes.
+Tempos:    1   e   &   a   2   e   &   a   3   e   &   a   4   e   &   a  
+Palhetada: ↓   —   —   —   ↓   —   ↑   —   —   ↑   ↓   —   ↑   —   ↓   ↑  
+Acentuação:>               >                   >                          
+Legenda: ↓ = Batida para Baixo | ↑ = Batida para Cima | x = Nota Abafada (Mute) | > = Ataque Acentuado
+========================================================================
+
+[0:00 - 0:08]
+E4 |----------------------------------------------------------------|
+B3 |----------------------------------------------------------------|
+G3 |----------------------------------------------------------------|
+D3 |----------------------------------------------------------------|
+A2 |0---3---0---3---------------------------------------------------|
+D2 |0---3---0---3---------------------------------------------------|

@@ -1,0 +1,16 @@
+{
+  "id": "WF-08",
+  "workflow": "build",
+  "status": "PASS",
+  "startedAt": "2026-12-14T22:11:39.987Z",
+  "seconds": 17.1,
+  "details": {
+    "seconds": 17.1,
+    "tail": [
+      "- Using dynamic import() to code-split the application",
+      "- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks",
+      "- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit."
+    ]
+  },
+  "evidenceDir": "artifacts/ops/2026-12-14T22-11-39-987Z_build"
+}

@@ -1,0 +1,17 @@
+{
+  "id": "WF-04",
+  "workflow": "a11y",
+  "status": "PASS",
+  "startedAt": "2026-12-14T22:12:23.829Z",
+  "seconds": 59.6,
+  "details": {
+    "at": "2026-12-14T22:13:23.354Z",
+    "base": "http://127.0.0.1:36561",
+    "pagesWithHorizontalScroll": [],
+    "pagesWithOffenders": [],
+    "axeSeriousOrCritical": [],
+    "clippedControls": [],
+    "pageErrors": []
+  },
+  "evidenceDir": "artifacts/ops/2026-12-14T22-12-23-829Z_a11y"
+}

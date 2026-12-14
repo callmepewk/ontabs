@@ -1,0 +1,21 @@
+{
+  "register": 201,
+  "invalidFileMessage": "Arquivo MIDI inválido: Arquivo MIDI truncado (cabeçalho incompleto).",
+  "navigatedTo": "/tab/tab_midi_1797017358404",
+  "scaleStrummingLabel": "sugestão por gênero — não medida nesta música",
+  "savedNotes": 8,
+  "savedPitches": [
+    43,
+    45,
+    47,
+    48,
+    50,
+    52,
+    54,
+    55
+  ],
+  "pitchesMatchFixture": true,
+  "chordStrummingLabel": "medida na tab · confiança 100%",
+  "chordStrummingName": "Padrão de Levada & Ritmo: Levada medida na tab (D . D U . U D U)medida na tab · confiança 100%",
+  "pageErrors": []
+}

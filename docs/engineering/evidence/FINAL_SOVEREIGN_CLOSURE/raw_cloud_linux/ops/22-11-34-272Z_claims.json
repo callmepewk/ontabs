@@ -1,0 +1,12 @@
+{
+  "id": "WF-03",
+  "workflow": "claims",
+  "status": "PASS",
+  "startedAt": "2026-12-14T22:11:34.272Z",
+  "seconds": 0.9,
+  "details": {
+    "summary": "15 passed (15)",
+    "seconds": 0.9
+  },
+  "evidenceDir": "artifacts/ops/2026-12-14T22-11-34-272Z_claims"
+}

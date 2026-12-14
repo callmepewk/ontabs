@@ -1,0 +1,14 @@
+{
+  "id": "WF-02",
+  "workflow": "test-affected",
+  "status": "PASS",
+  "startedAt": "2026-12-14T22:12:04.822Z",
+  "seconds": 9.4,
+  "details": {
+    "mode": "RELATED",
+    "files": 1,
+    "summary": "124 passed (124)",
+    "seconds": 9.4
+  },
+  "evidenceDir": "artifacts/ops/2026-12-14T22-12-04-822Z_test-affected"
+}

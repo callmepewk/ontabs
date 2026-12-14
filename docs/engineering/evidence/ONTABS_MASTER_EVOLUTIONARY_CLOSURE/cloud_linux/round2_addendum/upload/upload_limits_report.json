@@ -1,0 +1,28 @@
+{
+  "files": {
+    "accepted": 31247564,
+    "rejected": 31771852,
+    "limit": 31457280
+  },
+  "acceptedConvertStatus": 200,
+  "acceptedRequestBytes": 41746157,
+  "acceptedSeconds": 7.8,
+  "storedMedia": {
+    "status": 200,
+    "bytes": 31247564,
+    "type": "audio/wav"
+  },
+  "playSourcePill": "🎵 Gravação enviada (408 notas neste nível, de 962 na tab)",
+  "rejectedMessage": "O arquivo selecionado (30.3MB) excede o limite máximo permitido de 30MB.",
+  "rejectedConvertCalls": 0,
+  "directApiOversize": {
+    "status": 400,
+    "body": "{\"error\":\"Arquivo excede o limite máximo permitido de 30MB.\",\"reasonCode\":\"OVERSIZED_FILE\",\"detectedFormat\":\"unknown\"}"
+  },
+  "backendRssKb": {
+    "before": 84004,
+    "peak": 292820,
+    "deltaMb": 204
+  },
+  "pageErrors": []
+}

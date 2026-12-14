@@ -1,0 +1,19 @@
+{
+  "id": "WF-07",
+  "workflow": "restore-verify",
+  "status": "PASS",
+  "startedAt": "2026-12-14T22:12:04.029Z",
+  "seconds": 0.4,
+  "details": {
+    "from": "/home/claude/local/ontabs/backups/ontabs-backup-2026-12-14T22-11-57-974Z",
+    "files": 19,
+    "hashMismatches": [],
+    "restoredDatabase": {
+      "users": 57,
+      "songs": 56,
+      "tablatures": 87,
+      "setlists": 3
+    }
+  },
+  "evidenceDir": "artifacts/ops/2026-12-14T22-12-04-029Z_restore-verify"
+}

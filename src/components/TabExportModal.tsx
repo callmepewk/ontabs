@@ -161,7 +161,7 @@ export const TabExportModal: React.FC<TabExportModalProps> = ({ tab, isOpen, onC
           >
             <div>
               <div style={{ fontWeight: 600, color: '#f59e0b', fontSize: 13 }}>📄 Documento PDF Oficial (.pdf)</div>
-              <div style={{ color: '#71717a', fontSize: 11 }}>Arquivo binário PDF 1.4 vetorizado em A4 com partitura, levada e acordes</div>
+              <div style={{ color: '#a1a1aa', fontSize: 11 }}>Arquivo binário PDF 1.4 vetorizado em A4 com partitura, levada e acordes</div>
             </div>
             <div style={{ display: 'flex', gap: 6 }}>
               <Button variant="primary" onClick={handleDownloadPdf} style={{ padding: '6px 12px', fontSize: 12, background: '#f59e0b', color: '#000', fontWeight: 700 }}>
@@ -187,7 +187,7 @@ export const TabExportModal: React.FC<TabExportModalProps> = ({ tab, isOpen, onC
           >
             <div>
               <div style={{ fontWeight: 600, color: '#10b981', fontSize: 13 }}>📄 Tablatura de Texto (ASCII)</div>
-              <div style={{ color: '#71717a', fontSize: 11 }}>Inclui diagrama de levada, compassos e afinação</div>
+              <div style={{ color: '#a1a1aa', fontSize: 11 }}>Inclui diagrama de levada, compassos e afinação</div>
             </div>
             <div style={{ display: 'flex', gap: 6 }}>
               <Button variant="secondary" onClick={handleCopyAscii} style={{ padding: '6px 10px', fontSize: 11 }}>
@@ -213,7 +213,7 @@ export const TabExportModal: React.FC<TabExportModalProps> = ({ tab, isOpen, onC
           >
             <div>
               <div style={{ fontWeight: 600, color: '#38bdf8', fontSize: 13 }}>🎼 MusicXML 3.1</div>
-              <div style={{ color: '#71717a', fontSize: 11 }}>Para Guitar Pro, MuseScore, Sibelius e Finale</div>
+              <div style={{ color: '#a1a1aa', fontSize: 11 }}>Para Guitar Pro, MuseScore, Sibelius e Finale</div>
             </div>
             <Button variant="primary" onClick={handleDownloadMusicXml} style={{ padding: '6px 12px', fontSize: 11 }}>
               Baixar .musicxml
@@ -234,7 +234,7 @@ export const TabExportModal: React.FC<TabExportModalProps> = ({ tab, isOpen, onC
           >
             <div>
               <div style={{ fontWeight: 600, color: '#c084fc', fontSize: 13 }}>🎹 Arquivo MIDI Padrão</div>
-              <div style={{ color: '#71717a', fontSize: 11 }}>Trilhas com tempo e velocity para DAWs e sintetizadores</div>
+              <div style={{ color: '#a1a1aa', fontSize: 11 }}>Trilhas com tempo e velocity para DAWs e sintetizadores</div>
             </div>
             <Button variant="primary" onClick={handleDownloadMidi} style={{ padding: '6px 12px', fontSize: 11 }}>
               Baixar .mid
@@ -255,7 +255,7 @@ export const TabExportModal: React.FC<TabExportModalProps> = ({ tab, isOpen, onC
           >
             <div>
               <div style={{ fontWeight: 600, color: '#a855f7', fontSize: 13 }}>💾 Projeto OnTabs (JSON)</div>
-              <div style={{ color: '#71717a', fontSize: 11 }}>Backup completo da tablatura, afinação, BPM e seções</div>
+              <div style={{ color: '#a1a1aa', fontSize: 11 }}>Backup completo da tablatura, afinação, BPM e seções</div>
             </div>
             <Button variant="secondary" onClick={handleDownloadJson} style={{ padding: '6px 12px', fontSize: 11 }}>
               Baixar .json

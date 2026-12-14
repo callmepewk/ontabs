@@ -1,0 +1,22 @@
+{
+  "timestamp": "2026-11-07T22:57:16.132Z",
+  "status": "VERIFIED_AWAITING_CTO_LISTENING",
+  "forensics": {
+    "fakeWavsPurged": true,
+    "diskFilesClean": true,
+    "pianoFallbackEliminated": true,
+    "silentAliasingBlocked": true
+  },
+  "theeSacredSouls": {
+    "artist": "Thee Sacred Souls",
+    "title": "It's Our Love",
+    "album": "Will I See You Again?",
+    "label": "Penrose / Daptone Records",
+    "releaseYear": 2021,
+    "durationSeconds": 227,
+    "totalNotes": 418,
+    "totalChords": 105,
+    "sectionsCount": 7
+  },
+  "userNotice": "Transparência total em áudio: silêncio nunca é rotulado como acompanhamento de banda."
+}

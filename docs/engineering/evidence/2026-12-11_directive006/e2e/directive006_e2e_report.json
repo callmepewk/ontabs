@@ -1,0 +1,69 @@
+{
+  "register": 201,
+  "registeredRole": "user",
+  "emailVerificationDelivery": "NOT_CONFIGURED",
+  "musicXmlTabId": "tab_mxml_1797033590247",
+  "musicXmlTuning": [
+    "D2",
+    "A2",
+    "D3",
+    "G3",
+    "B3",
+    "E4"
+  ],
+  "musicXmlNotes": 8,
+  "musicXmlTechniques": [
+    "normal",
+    "hammer",
+    "normal",
+    "normal",
+    "slide",
+    "bend",
+    "normal",
+    "normal"
+  ],
+  "musicXmlBpm": 90,
+  "musicXmlSemanticMatch": true,
+  "polyglotUiError": "marcação de documento ativo (HTML/SVG/script) embutida. Arquivo poliglota rejeitado.",
+  "polyglotStayedOnConverter": true,
+  "realMp3Bytes": 1041377,
+  "realMp3ValidateStatuses": [
+    200
+  ],
+  "realMp3ReachedTab": true,
+  "realMp3StoredSong": "song_1797033596216_095f0a169cbc520e",
+  "realMp3AudioStatus": 200,
+  "uploadFilesBefore": [
+    "song_1797033596216_095f0a169cbc520e.mp3"
+  ],
+  "exportStatus": 200,
+  "exportCounts": {
+    "tablatures": 2,
+    "songs": 1
+  },
+  "deleteStatus": 200,
+  "deleteResult": {
+    "success": true,
+    "deleted": {
+      "users": 1,
+      "sessions": 1,
+      "songs": 1,
+      "tablatures": 2,
+      "setlists": 0,
+      "practiceSessions": 0,
+      "idempotencyRecords": 0,
+      "emailVerifications": 1,
+      "filesDeleted": 1,
+      "dirsDeleted": 0
+    },
+    "filesRemaining": []
+  },
+  "meAfterDelete": 401,
+  "tabAfterDelete": 404,
+  "audioAfterDelete": 404,
+  "uploadFilesAfter": [],
+  "userUploadDirExists": false,
+  "userIdInStoreOutsideAudit": false,
+  "emailInStore": false,
+  "pageErrors": []
+}

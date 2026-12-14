@@ -3,8 +3,8 @@
 // Comunicação soberana com backend local (/api/auth e /api/entitlement).
 
 import { User } from '@/types/domain';
+import { hasSessionHint } from './sessionClient';
 
-const TOKEN_KEY = 'ontabs_session_token';
 const VISITOR_KEY = 'ontabs_visitor_id';
 
 export interface EntitlementInfo {
@@ -23,11 +23,12 @@ export interface EntitlementInfo {
 }
 
 export interface AuthService {
-  getToken(): string | null;
+  /** RT-06: indício de sessão (cookie anti-CSRF presente). O segredo da sessão é HttpOnly e não é legível. */
+  hasSession(): boolean;
   getVisitorId(): string;
   getCurrentUser(): Promise<User | null>;
   login(email: string, password: string): Promise<User>;
-  register(email: string, password: string, name?: string): Promise<User>;
+  register(email: string, password: string, name?: string, inviteCode?: string): Promise<User>;
   logout(): Promise<void>;
   updateSettings(settings: Partial<User['settings']>): Promise<User>;
   getEntitlementStatus(): Promise<EntitlementInfo>;
@@ -36,28 +37,15 @@ export interface AuthService {
 class SovereignAuthService implements AuthService {
   private cachedUser: User | null = null;
 
-  getToken(): string | null {
-    try {
-      return localStorage.getItem(TOKEN_KEY);
-    } catch {
-      return null;
-    }
-  }
-
-  private setToken(token: string | null): void {
-    try {
-      if (token) localStorage.setItem(TOKEN_KEY, token);
-      else localStorage.removeItem(TOKEN_KEY);
-    } catch (err) {
-      void err;
-    }
+  hasSession(): boolean {
+    return hasSessionHint();
   }
 
   getVisitorId(): string {
     try {
       let id = localStorage.getItem(VISITOR_KEY);
       if (!id) {
-        id = `vis_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+        id = `vis_${crypto.randomUUID().replace(/-/g, '')}`; // antes: Math.random (6 caracteres) — é a fronteira de autorização do visitante
         localStorage.setItem(VISITOR_KEY, id);
       }
       return id;
@@ -67,15 +55,12 @@ class SovereignAuthService implements AuthService {
   }
 
   async getCurrentUser(): Promise<User | null> {
-    const token = this.getToken();
-    if (!token) return null;
+    if (!this.hasSession()) return null;
 
     try {
-      const res = await fetch('/api/auth/me', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch('/api/auth/me');
       if (!res.ok) {
-        this.setToken(null);
+        this.cachedUser = null;
         return null;
       }
       const data = await res.json();
@@ -99,7 +84,8 @@ class SovereignAuthService implements AuthService {
   async login(email: string, password: string): Promise<User> {
     const res = await fetch('/api/auth/login', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      // V-07: o servidor transfere para a conta o que foi convertido como visitante neste navegador
+      headers: { 'Content-Type': 'application/json', 'X-Visitor-Id': this.getVisitorId() },
       body: JSON.stringify({ email, password }),
     });
 
@@ -109,7 +95,7 @@ class SovereignAuthService implements AuthService {
     }
 
     const data = await res.json();
-    this.setToken(data.token);
+    // RT-06: a sessão chega como cookie HttpOnly (Set-Cookie); nada é guardado pelo JavaScript
     const user: User = {
       id: data.user.id,
       name: data.user.name,
@@ -124,11 +110,11 @@ class SovereignAuthService implements AuthService {
     return user;
   }
 
-  async register(email: string, password: string, name?: string): Promise<User> {
+  async register(email: string, password: string, name?: string, inviteCode?: string): Promise<User> {
     const res = await fetch('/api/auth/register', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password, name }),
+      headers: { 'Content-Type': 'application/json', 'X-Visitor-Id': this.getVisitorId() },
+      body: JSON.stringify({ email, password, name, ...(inviteCode ? { inviteCode } : {}) }),
     });
 
     if (!res.ok) {
@@ -137,7 +123,7 @@ class SovereignAuthService implements AuthService {
     }
 
     const data = await res.json();
-    this.setToken(data.token);
+    // RT-06: a sessão chega como cookie HttpOnly (Set-Cookie); nada é guardado pelo JavaScript
     const user: User = {
       id: data.user.id,
       name: data.user.name,
@@ -153,18 +139,12 @@ class SovereignAuthService implements AuthService {
   }
 
   async logout(): Promise<void> {
-    const token = this.getToken();
-    if (token) {
-      try {
-        await fetch('/api/auth/logout', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-        });
-      } catch (err) {
-        void err;
-      }
+    try {
+      // o servidor encerra a sessão e apaga os cookies; o anti-CSRF é anexado por installCsrfFetch
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } catch (err) {
+      void err;
     }
-    this.setToken(null);
     this.cachedUser = null;
   }
 
@@ -185,10 +165,8 @@ class SovereignAuthService implements AuthService {
   }
 
   async getEntitlementStatus(): Promise<EntitlementInfo> {
-    const token = this.getToken();
     const visitorId = this.getVisitorId();
     const headers: Record<string, string> = { 'X-Visitor-Id': visitorId };
-    if (token) headers['Authorization'] = `Bearer ${token}`;
 
     const res = await fetch('/api/entitlement/status', { headers });
     if (!res.ok) {

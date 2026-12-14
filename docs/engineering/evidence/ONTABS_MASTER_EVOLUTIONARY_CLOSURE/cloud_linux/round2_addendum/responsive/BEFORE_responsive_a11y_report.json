@@ -1,0 +1,713 @@
+{
+  "summary": {
+    "at": "2026-12-14T15:02:07.075Z",
+    "base": "http://127.0.0.1:3001",
+    "pagesWithHorizontalScroll": [],
+    "pagesWithOffenders": [
+      "mobile /: 1",
+      "mobile /login: 1",
+      "mobile /register: 1",
+      "mobile /planos: 1",
+      "mobile /converter: 1",
+      "mobile /library: 1",
+      "mobile /setlists: 1",
+      "mobile /settings: 1",
+      "mobile /tab/:id: 1",
+      "mobile /play/:id: 1"
+    ],
+    "axeSeriousOrCritical": [
+      "mobile /: color-contrast (18)",
+      "mobile /login: color-contrast (2)",
+      "mobile /register: color-contrast (2)",
+      "mobile /planos: color-contrast (5)",
+      "mobile /converter: color-contrast (2)",
+      "mobile /library: color-contrast (7)",
+      "mobile /setlists: color-contrast (2)",
+      "mobile /settings: color-contrast (15)",
+      "mobile /settings: label-content-name-mismatch (2)",
+      "mobile /tab/:id: color-contrast (11)",
+      "mobile /tab/:id: label (1)",
+      "mobile /tab/:id: scrollable-region-focusable (1)",
+      "tablet /: color-contrast (19)",
+      "tablet /login: color-contrast (2)",
+      "tablet /register: color-contrast (2)",
+      "tablet /planos: color-contrast (5)",
+      "tablet /converter: color-contrast (2)",
+      "tablet /library: color-contrast (7)",
+      "tablet /setlists: color-contrast (2)",
+      "tablet /settings: color-contrast (15)",
+      "tablet /settings: label-content-name-mismatch (2)",
+      "tablet /tab/:id: color-contrast (11)",
+      "tablet /tab/:id: label (1)",
+      "tablet /tab/:id: scrollable-region-focusable (1)",
+      "tablet /play/:id: color-contrast (5)",
+      "desktop /: color-contrast (20)",
+      "desktop /login: color-contrast (3)",
+      "desktop /register: color-contrast (3)",
+      "desktop /planos: color-contrast (6)",
+      "desktop /converter: color-contrast (4)",
+      "desktop /library: color-contrast (9)",
+      "desktop /setlists: color-contrast (4)",
+      "desktop /settings: color-contrast (17)",
+      "desktop /settings: label-content-name-mismatch (2)",
+      "desktop /tab/:id: color-contrast (13)",
+      "desktop /tab/:id: label (1)",
+      "desktop /play/:id: color-contrast (7)"
+    ],
+    "pageErrors": []
+  },
+  "results": [
+    {
+      "viewport": "mobile",
+      "route": "/",
+      "vw": 360,
+      "pageOverflowX": 0,
+      "offenders": [
+        "span \"Configurações\" right=363"
+      ],
+      "offenderCount": 1,
+      "smallTargets": 12,
+      "smallSamples": [
+        "a \"Recursos\"",
+        "a \"Instrumentos\"",
+        "a \"Como Funciona\"",
+        "a \"Planos\"",
+        "a \"FAQ\""
+      ],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 18,
+          "sample": "nav > a[href$=\"register\"][data-discover=\"true\"] > .btn-primary > span"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "viewport": "mobile",
+      "route": "/login",
+      "vw": 360,
+      "pageOverflowX": 0,
+      "offenders": [
+        "span \"Configurações\" right=363"
+      ],
+      "offenderCount": 1,
+      "smallTargets": 0,
+      "smallSamples": [],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 2,
+          "sample": "button > span"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "viewport": "mobile",
+      "route": "/register",
+      "vw": 360,
+      "pageOverflowX": 0,
+      "offenders": [
+        "span \"Configurações\" right=363"
+      ],
+      "offenderCount": 1,
+      "smallTargets": 1,
+      "smallSamples": [
+        "a \"Fazer login\""
+      ],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 2,
+          "sample": "button > span"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "viewport": "mobile",
+      "route": "/planos",
+      "vw": 360,
+      "pageOverflowX": 0,
+      "offenders": [
+        "span \"Configurações\" right=363"
+      ],
+      "offenderCount": 1,
+      "smallTargets": 1,
+      "smallSamples": [
+        "a \"← Voltar para o início\""
+      ],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 5,
+          "sample": "div:nth-child(1) > span"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "viewport": "mobile",
+      "route": "/converter",
+      "vw": 360,
+      "pageOverflowX": 0,
+      "offenders": [
+        "span \"Configurações\" right=363"
+      ],
+      "offenderCount": 1,
+      "smallTargets": 0,
+      "smallSamples": [],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 2,
+          "sample": ".btn-primary > span > span:nth-child(2)"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "viewport": "mobile",
+      "route": "/library",
+      "vw": 360,
+      "pageOverflowX": 0,
+      "offenders": [
+        "span \"Configurações\" right=363"
+      ],
+      "offenderCount": 1,
+      "smallTargets": 2,
+      "smallSamples": [
+        "a \"+ Nova Análise Musical\"",
+        "button \"Ouvir faixas isoladas (Gate 0)\""
+      ],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 7,
+          "sample": "a[href$=\"converter\"] > .btn-primary.btn > span"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "viewport": "mobile",
+      "route": "/setlists",
+      "vw": 360,
+      "pageOverflowX": 0,
+      "offenders": [
+        "span \"Configurações\" right=363"
+      ],
+      "offenderCount": 1,
+      "smallTargets": 0,
+      "smallSamples": [],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 2,
+          "sample": "div:nth-child(2) > button > span"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "viewport": "mobile",
+      "route": "/settings",
+      "vw": 360,
+      "pageOverflowX": 0,
+      "offenders": [
+        "span \"Configurações\" right=363"
+      ],
+      "offenderCount": 1,
+      "smallTargets": 1,
+      "smallSamples": [
+        "input#audio-volume-slider \"\""
+      ],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 15,
+          "sample": ".card:nth-child(1) > div:nth-child(1) > span"
+        },
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 2,
+          "sample": ".page > div:nth-child(1) > button"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "viewport": "mobile",
+      "route": "/tab/:id",
+      "vw": 360,
+      "pageOverflowX": 0,
+      "offenders": [
+        "span \"Configurações\" right=363"
+      ],
+      "offenderCount": 1,
+      "smallTargets": 13,
+      "smallSamples": [
+        "a \"← Voltar à Biblioteca\"",
+        "input \"\"",
+        "select \"4/43/42/46/8\"",
+        "button \"👆 Tap Tempo\"",
+        "button \"Partitura + Tab\""
+      ],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 11,
+          "sample": "strong:nth-child(2)"
+        },
+        {
+          "id": "label",
+          "impact": "critical",
+          "nodes": 1,
+          "sample": "input[max=\"8\"]"
+        },
+        {
+          "id": "scrollable-region-focusable",
+          "impact": "serious",
+          "nodes": 1,
+          "sample": "div[data-testid=\"synchronized-tab-player\"] > div:nth-child(6)"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "viewport": "mobile",
+      "route": "/play/:id",
+      "vw": 360,
+      "pageOverflowX": 0,
+      "offenders": [
+        "span \"Configurações\" right=363"
+      ],
+      "offenderCount": 1,
+      "smallTargets": 0,
+      "smallSamples": [],
+      "axe": [],
+      "errors": []
+    },
+    {
+      "viewport": "tablet",
+      "route": "/",
+      "vw": 768,
+      "pageOverflowX": 0,
+      "offenders": [],
+      "offenderCount": 0,
+      "smallTargets": 0,
+      "smallSamples": [],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 19,
+          "sample": "nav > a[href$=\"register\"][data-discover=\"true\"] > .btn-primary > span"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "viewport": "tablet",
+      "route": "/login",
+      "vw": 768,
+      "pageOverflowX": 0,
+      "offenders": [],
+      "offenderCount": 0,
+      "smallTargets": 0,
+      "smallSamples": [],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 2,
+          "sample": "button > span"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "viewport": "tablet",
+      "route": "/register",
+      "vw": 768,
+      "pageOverflowX": 0,
+      "offenders": [],
+      "offenderCount": 0,
+      "smallTargets": 0,
+      "smallSamples": [],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 2,
+          "sample": "button > span"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "viewport": "tablet",
+      "route": "/planos",
+      "vw": 768,
+      "pageOverflowX": 0,
+      "offenders": [],
+      "offenderCount": 0,
+      "smallTargets": 0,
+      "smallSamples": [],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 5,
+          "sample": "div:nth-child(1) > span"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "viewport": "tablet",
+      "route": "/converter",
+      "vw": 768,
+      "pageOverflowX": 0,
+      "offenders": [],
+      "offenderCount": 0,
+      "smallTargets": 0,
+      "smallSamples": [],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 2,
+          "sample": ".btn-primary > span > span:nth-child(2)"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "viewport": "tablet",
+      "route": "/library",
+      "vw": 768,
+      "pageOverflowX": 0,
+      "offenders": [],
+      "offenderCount": 0,
+      "smallTargets": 0,
+      "smallSamples": [],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 7,
+          "sample": "a[href$=\"converter\"] > .btn-primary.btn > span"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "viewport": "tablet",
+      "route": "/setlists",
+      "vw": 768,
+      "pageOverflowX": 0,
+      "offenders": [],
+      "offenderCount": 0,
+      "smallTargets": 0,
+      "smallSamples": [],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 2,
+          "sample": "div:nth-child(2) > button > span"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "viewport": "tablet",
+      "route": "/settings",
+      "vw": 768,
+      "pageOverflowX": 0,
+      "offenders": [],
+      "offenderCount": 0,
+      "smallTargets": 0,
+      "smallSamples": [],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 15,
+          "sample": ".card:nth-child(1) > div:nth-child(1) > span"
+        },
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 2,
+          "sample": ".page > div:nth-child(1) > button"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "viewport": "tablet",
+      "route": "/tab/:id",
+      "vw": 768,
+      "pageOverflowX": 0,
+      "offenders": [],
+      "offenderCount": 0,
+      "smallTargets": 0,
+      "smallSamples": [],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 11,
+          "sample": "strong:nth-child(2)"
+        },
+        {
+          "id": "label",
+          "impact": "critical",
+          "nodes": 1,
+          "sample": "input[max=\"8\"]"
+        },
+        {
+          "id": "scrollable-region-focusable",
+          "impact": "serious",
+          "nodes": 1,
+          "sample": "div[data-testid=\"synchronized-tab-player\"] > div:nth-child(6)"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "viewport": "tablet",
+      "route": "/play/:id",
+      "vw": 768,
+      "pageOverflowX": 0,
+      "offenders": [],
+      "offenderCount": 0,
+      "smallTargets": 0,
+      "smallSamples": [],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 5,
+          "sample": ".otp-difficulty-card:nth-child(1) > span"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "viewport": "desktop",
+      "route": "/",
+      "vw": 1280,
+      "pageOverflowX": 0,
+      "offenders": [],
+      "offenderCount": 0,
+      "smallTargets": 0,
+      "smallSamples": [],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 20,
+          "sample": ".btn[href$=\"register\"][data-discover=\"true\"]"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "viewport": "desktop",
+      "route": "/login",
+      "vw": 1280,
+      "pageOverflowX": 0,
+      "offenders": [],
+      "offenderCount": 0,
+      "smallTargets": 0,
+      "smallSamples": [],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 3,
+          "sample": ".btn[href$=\"register\"]"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "viewport": "desktop",
+      "route": "/register",
+      "vw": 1280,
+      "pageOverflowX": 0,
+      "offenders": [],
+      "offenderCount": 0,
+      "smallTargets": 0,
+      "smallSamples": [],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 3,
+          "sample": "a[href$=\"register\"]"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "viewport": "desktop",
+      "route": "/planos",
+      "vw": 1280,
+      "pageOverflowX": 0,
+      "offenders": [],
+      "offenderCount": 0,
+      "smallTargets": 0,
+      "smallSamples": [],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 6,
+          "sample": "a[href$=\"register\"]"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "viewport": "desktop",
+      "route": "/converter",
+      "vw": 1280,
+      "pageOverflowX": 0,
+      "offenders": [],
+      "offenderCount": 0,
+      "smallTargets": 0,
+      "smallSamples": [],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 4,
+          "sample": "div:nth-child(2) > div > div:nth-child(2)"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "viewport": "desktop",
+      "route": "/library",
+      "vw": 1280,
+      "pageOverflowX": 0,
+      "offenders": [],
+      "offenderCount": 0,
+      "smallTargets": 0,
+      "smallSamples": [],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 9,
+          "sample": "div:nth-child(2) > div > div:nth-child(2)"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "viewport": "desktop",
+      "route": "/setlists",
+      "vw": 1280,
+      "pageOverflowX": 0,
+      "offenders": [],
+      "offenderCount": 0,
+      "smallTargets": 0,
+      "smallSamples": [],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 4,
+          "sample": "div:nth-child(2) > div > div:nth-child(2)"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "viewport": "desktop",
+      "route": "/settings",
+      "vw": 1280,
+      "pageOverflowX": 0,
+      "offenders": [],
+      "offenderCount": 0,
+      "smallTargets": 0,
+      "smallSamples": [],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 17,
+          "sample": "aside > div:nth-child(2) > div > div:nth-child(2)"
+        },
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 2,
+          "sample": ".page > div:nth-child(1) > button"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "viewport": "desktop",
+      "route": "/tab/:id",
+      "vw": 1280,
+      "pageOverflowX": 0,
+      "offenders": [],
+      "offenderCount": 0,
+      "smallTargets": 0,
+      "smallSamples": [],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 13,
+          "sample": "aside > div:nth-child(2) > div > div:nth-child(2)"
+        },
+        {
+          "id": "label",
+          "impact": "critical",
+          "nodes": 1,
+          "sample": "input[max=\"8\"]"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "viewport": "desktop",
+      "route": "/play/:id",
+      "vw": 1280,
+      "pageOverflowX": 0,
+      "offenders": [],
+      "offenderCount": 0,
+      "smallTargets": 0,
+      "smallSamples": [],
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 7,
+          "sample": "div:nth-child(2) > div > div:nth-child(2)"
+        }
+      ],
+      "errors": []
+    }
+  ]
+}

@@ -5,11 +5,14 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Tab, Instrument, Song } from '@/types/domain';
-import { tabService } from '@/services/tabService';
+import { tabService, ContentUnavailableError } from '@/services/tabService';
 import { musicService } from '@/services/musicService';
 import { validateTabNotes, TabValidationResult } from '@/engine/tabValidation';
-import { ArrangementMapViewer } from '@/components/ArrangementMapViewer';
-import { MultiInstrumentAdapter } from '@/components/MultiInstrumentAdapter';
+// Diretiva 007: ArrangementMapViewer (seções e relações fixas, iguais para toda música) e
+// MultiInstrumentAdapter (trocar instrumento/dificuldade só mudava rótulos; prometia transposição de
+// baixo/sax e grade de bateria inexistentes) foram retirados da tela até existirem de verdade.
+import { parseTuningToMidi, INSTRUMENT_CONFIGS } from '@/engine/tunings';
+import { midiToScientific } from '@/engine/notes';
 import { EqualizerControl } from '@/components/EqualizerControl';
 import { ActiveListenerWidget } from '@/components/ActiveListenerWidget';
 import { SynchronizedTabPlayer } from '@/components/SynchronizedTabPlayer';
@@ -20,10 +23,11 @@ export function TabViewerPage() {
   const [tab, setTab] = useState<Tab | null>(null);
   const [song, setSong] = useState<Song | null>(null);
   const [loading, setLoading] = useState(true);
+  const [unavailableReason, setUnavailableReason] = useState<string | null>(null);
   const [validation, setValidation] = useState<TabValidationResult | null>(null);
   const [currentInstrument, setCurrentInstrument] = useState<Instrument>('guitar');
   const [currentDifficulty, setCurrentDifficulty] = useState<string>('intermediate');
-  const [activeTabTool, setActiveTabTool] = useState<'tab' | 'arrangement' | 'eq' | 'tuner'>('tab');
+  const [activeTabTool, setActiveTabTool] = useState<'tab' | 'eq' | 'tuner'>('tab');
 
   useEffect(() => {
     async function loadTab() {
@@ -52,7 +56,8 @@ export function TabViewerPage() {
           setValidation(val);
         }
       } catch (err) {
-        console.error('Erro ao carregar tablatura:', err);
+        if (err instanceof ContentUnavailableError) setUnavailableReason(err.message);
+        else console.error('Erro ao carregar tablatura:', err);
       } finally {
         setLoading(false);
       }
@@ -64,6 +69,23 @@ export function TabViewerPage() {
     return (
       <div className="page" style={{ maxWidth: 640, margin: '60px auto', textAlign: 'center', padding: '0 16px' }}>
         <p className="page-subtitle">Carregando tablatura...</p>
+      </div>
+    );
+  }
+
+  if (!tab && unavailableReason) {
+    return (
+      <div className="page" style={{ maxWidth: 640, margin: '60px auto', textAlign: 'center', padding: '0 16px' }}>
+        <Card elevation={1} style={{ padding: 36 }}>
+          <span style={{ fontSize: 40 }}>🔒</span>
+          <h2 style={{ fontSize: 20, margin: '16px 0 8px', color: 'var(--text-primary)' }}>Tablatura indisponível</h2>
+          <p data-testid="content-unavailable-reason" style={{ color: 'var(--text-secondary)', fontSize: 14, marginBottom: 24, lineHeight: 1.6 }}>
+            {unavailableReason}
+          </p>
+          <Link to="/library">
+            <Button variant="secondary">Voltar para a biblioteca</Button>
+          </Link>
+        </Card>
       </div>
     );
   }
@@ -85,11 +107,12 @@ export function TabViewerPage() {
     );
   }
 
-  const stringNames = currentInstrument === 'bass'
-    ? ['G', 'D', 'A', 'E']
-    : currentInstrument === 'ukulele'
-    ? ['A', 'E', 'C', 'G']
-    : ['e', 'B', 'G', 'D', 'A', 'E'];
+  // Diretiva 007: afinação REAL da tab (antes: sempre a padrão — uma tab em Drop D mostrava "e B G D A E")
+  const instrumentConfig = INSTRUMENT_CONFIGS[tab.instrument || 'guitar'] || INSTRUMENT_CONFIGS['guitar']!;
+  const tuningLabel = (() => {
+    const t = Array.isArray(tab.tuning) && tab.tuning.length === instrumentConfig.stringsCount ? tab.tuning : instrumentConfig.defaultTuningNotes;
+    try { return parseTuningToMidi(t).map((m) => midiToScientific(m)).join(' '); } catch { return instrumentConfig.defaultTuningNotes.join(' '); }
+  })();
 
   return (
     <div className="page" style={{ maxWidth: 1040, margin: '0 auto', paddingBottom: 60 }}>
@@ -114,17 +137,20 @@ export function TabViewerPage() {
       </div>
 
       {/* Seletor de Ferramenta / Aba */}
-      <div style={{ display: 'flex', gap: 8, marginBottom: 20, borderBottom: '1px solid var(--border)', paddingBottom: 12 }}>
+      <div role="tablist" aria-label="Ferramentas da tablatura" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 20, borderBottom: '1px solid var(--border)', paddingBottom: 12 }}>
         {[
-          { id: 'tab', label: '🎼 Tablatura & Arranjo', icon: '🎼' },
-          { id: 'arrangement', label: '🗺️ Mapa de Duas Guitarras & Banda', icon: '🗺️' },
+          { id: 'tab', label: '🎼 Tablatura', icon: '🎼' },
           { id: 'eq', label: '🎚️ Equalizador de Estudo (5 Faixas)', icon: '🎚️' },
           { id: 'tuner', label: '🎙️ Ouvinte Ativo & Afinador (Cents)', icon: '🎙️' },
         ].map((tool) => (
           <button
             key={tool.id}
+            role="tab"
+            aria-selected={activeTabTool === tool.id}
             onClick={() => setActiveTabTool(tool.id as any)}
             style={{
+              flex: '0 1 auto',
+              textAlign: 'left',
               padding: '8px 14px',
               borderRadius: 8,
               border: activeTabTool === tool.id ? '1px solid #10b981' : '1px solid var(--border)',
@@ -140,18 +166,7 @@ export function TabViewerPage() {
         ))}
       </div>
 
-      {/* Multi-Instrument Adaptation Panel ("Toque do Seu Jeito") */}
-      <MultiInstrumentAdapter
-        currentInstrument={currentInstrument}
-        currentDifficulty={currentDifficulty}
-        onInstrumentChange={(inst) => setCurrentInstrument(inst)}
-        onDifficultyChange={(diff) => setCurrentDifficulty(diff)}
-      />
-
       {/* Conteúdo Dinâmico por Ferramenta */}
-      {activeTabTool === 'arrangement' && (
-        <ArrangementMapViewer durationSeconds={tab.durationSeconds || 120} />
-      )}
 
       {activeTabTool === 'eq' && (
         <EqualizerControl />
@@ -171,11 +186,13 @@ export function TabViewerPage() {
           marginBottom: 20,
           fontSize: 13,
         }}>
-          <strong>Validação Física do Instrumento: </strong>
+          {/* Diretiva 007: antes dizia "Validação Física ✓ 100% válida e ergonomicamente compatível" — não houve
+              validação física (instrumento real). É uma verificação automática de regras da tablatura. */}
+          <strong>Verificação automática da tablatura: </strong>
           {validation.isValid ? (
-            <span style={{ color: '#10b981' }}>✓ Tablatura 100% válida e ergonomicamente compatível com {currentInstrument}.</span>
+            <span style={{ color: '#10b981' }}>nenhum problema encontrado nas regras verificadas (cordas e casas existentes, uma nota por corda por vez, técnicas conhecidas).</span>
           ) : (
-            <span style={{ color: '#ef4444' }}>Foram detectados {validation.errors.length} conflitos físicos na partitura.</span>
+            <span style={{ color: '#ef4444' }}>{validation.errors.length} problema(s) encontrado(s) nas regras verificadas.</span>
           )}
           {validation.errors.length > 0 && (
             <ul style={{ marginTop: 6, marginBottom: 0, paddingLeft: 18 }}>
@@ -200,8 +217,8 @@ export function TabViewerPage() {
 
       <div style={{ marginTop: 24, display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted)', fontSize: 13 }}>
         <div>Total de notas detectadas: {tab.notes?.length || 0}</div>
-        <div>Afinação: {stringNames.join(' ')}</div>
-        <div>Dificuldade: {currentDifficulty.toUpperCase()}</div>
+        <div>Afinação (grave → aguda): {tuningLabel}</div>
+        <div>Dificuldade: {currentDifficulty}</div>
       </div>
     </div>
   );

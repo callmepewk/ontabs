@@ -1,0 +1,38 @@
+[
+  {
+    "timestamp": "2026-11-07T22:23:27.585Z",
+    "songTested": "It's Our Love",
+    "artist": "Thee Sacred Souls",
+    "bpm": 120,
+    "isStudyModeBannerVisible": true,
+    "metronomeAvailable": true,
+    "metronomeActive": true,
+    "notesRendered": 48,
+    "highwayStarted": true,
+    "instrumentUsed": "electric_guitar_clean",
+    "audioAnalysis": {
+      "noProceduralKeyboards": true,
+      "backingGain": 0.65,
+      "userNoteGain": 1,
+      "foregroundPriorityRatio": 1.5384615384615383
+    }
+  },
+  {
+    "timestamp": "2026-11-07T22:23:30.151Z",
+    "songTested": "Wish You Were Here",
+    "artist": "Pink Floyd",
+    "bpm": 60,
+    "isStudyModeBannerVisible": true,
+    "metronomeAvailable": true,
+    "metronomeActive": true,
+    "notesRendered": 24,
+    "highwayStarted": true,
+    "instrumentUsed": "acoustic_guitar_steel",
+    "audioAnalysis": {
+      "noProceduralKeyboards": true,
+      "backingGain": 0.65,
+      "userNoteGain": 1,
+      "foregroundPriorityRatio": 1.54
+    }
+  }
+]

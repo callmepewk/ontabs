@@ -1,0 +1,27 @@
+{
+  "id": "WF-01",
+  "workflow": "doctor",
+  "status": "FAIL",
+  "startedAt": "2026-12-14T22:11:33.786Z",
+  "seconds": 0.1,
+  "details": {
+    "node": "22.23.5",
+    "depsInstalled": true,
+    "build": "DESATUALIZADO (src mais novo que dist)",
+    "port3001": "LIVRE_OU_SEM_HTTP",
+    "git": {
+      "branch": "recovery/core-remediation",
+      "head": "1350deb",
+      "statusEntries": 153
+    },
+    "registrationMode": "open (sem ontabs.config.local)",
+    "manifest": {
+      "entries": 311,
+      "missingUntracked": 39
+    },
+    "problems": [
+      "39 itens do manifesto ausentes e não rastreados"
+    ]
+  },
+  "evidenceDir": "artifacts/ops/2026-12-14T22-11-33-786Z_doctor"
+}

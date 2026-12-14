@@ -1,0 +1,26 @@
+{
+  "mission_id": "ONTABS-ACOUSTIC-PRODUCT-ASSURANCE-2027",
+  "providers": [
+    {
+      "id": "LocalNeuralHDemucsProvider",
+      "environment": "Node.js + Python 3.14 + torchaudio",
+      "execution_device": "CPU (AMD Ryzen 5 5500)",
+      "status": "VERIFIED",
+      "limitations": ["Node-only child_process worker", "Weights trained on CC BY-NC-SA 4.0 MUSDB18-HQ", "100MB / 600s safety cap"]
+    },
+    {
+      "id": "ONNXDirectMLBenchmarkProvider",
+      "environment": "Python 3.14 + onnxruntime-directml 1.24.4",
+      "execution_device": "AMD Radeon RX 6600M (DmlExecutionProvider)",
+      "status": "VERIFIED_BENCHMARK_ONLY",
+      "limitations": ["HDemucs graph uses complex STFT incompatible with legacy ONNX export; DirectML validated on Conv2d STFT masking graph (0.010s vs 0.061s CPU)"]
+    },
+    {
+      "id": "MathematicalHpssStemSeparation",
+      "environment": "Browser & Node.js (Isomorphic TypeScript DSP)",
+      "execution_device": "CPU",
+      "status": "VERIFIED",
+      "limitations": ["Deterministic IIR crossover + transient flux fallback; NOT equivalent to neural source separation"]
+    }
+  ]
+}

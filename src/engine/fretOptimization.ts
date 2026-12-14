@@ -2,7 +2,7 @@
 // Otimizador de digitação (Fret Assignment Optimizer)
 // Mapeia notas musicais em posições de braço minimizando custos ergonômicos e mecânicos.
 
-import { FretboardPosition, findPositionsForMidi, INSTRUMENT_CONFIGS, FrettedInstrument } from './tunings';
+import { FretboardPosition, findPositionsForMidi, INSTRUMENT_CONFIGS, FrettedInstrument, parseTuningToMidi } from './tunings';
 import { Instrument } from '@/types/domain';
 
 export interface NoteEventToMap {
@@ -40,6 +40,108 @@ export const DEFAULT_OPTIMIZATION_WEIGHTS: FretOptimizationWeights = {
 /**
  * Calcula o custo de escolher uma determinada posição candidata, dado o contexto da nota anterior.
  */
+/**
+ * Afinação efetiva. Antes o parâmetro de afinação era ignorado (`_tuningNotes`), então
+ * Drop D / Eb / afinações abertas geravam casas erradas.
+ */
+function resolveTuningMidi(defaultMidi: number[], tuningNotes?: string[]): number[] {
+  if (!tuningNotes || tuningNotes.length === 0) return defaultMidi;
+  return parseTuningToMidi(tuningNotes);
+}
+
+
+// ── Diretiva 007: notas simultâneas (acordes) ─────────────────────────────────────────────
+// Antes, um acorde era tratado como sequência de notas: o Mi maior aberto virava 6/0, 6/7, 5/7…
+// (duas notas na mesma corda ao mesmo tempo — impossível). Agora notas com ataque a até 20 ms umas
+// das outras formam um EVENTO, e cada evento recebe um "shape": uma corda distinta por nota, com
+// abertura de mão limitada. Para frases de uma nota por vez o custo é idêntico ao anterior.
+
+export const SIMULTANEITY_TOLERANCE_SEC = 0.02;
+
+interface ShapeCandidate {
+  positions: FretboardPosition[]; // alinhado às notas do evento (mesma ordem)
+  rep: FretboardPosition;         // posição da nota mais aguda (linha melódica) — usada na transição
+  intrinsic: number;              // custo interno do shape (abertura, casas altas das outras notas)
+}
+
+function groupSimultaneous(notes: NoteEventToMap[]): NoteEventToMap[][] {
+  const groups: NoteEventToMap[][] = [];
+  for (const n of notes) {
+    const g = groups[groups.length - 1];
+    if (g && Math.abs(n.timestamp - g[0].timestamp) <= SIMULTANEITY_TOLERANCE_SEC) g.push(n);
+    else groups.push([n]);
+  }
+  return groups;
+}
+
+/** Abertura (em casas) entre a menor e a maior casa pressionada; cordas soltas não contam. */
+export function shapeSpan(positions: { fret: number }[]): number {
+  const fretted = positions.map((p) => p.fret).filter((f) => f > 0);
+  return fretted.length ? Math.max(...fretted) - Math.min(...fretted) : 0;
+}
+
+function shapeCandidatesFor(
+  group: NoteEventToMap[],
+  tuningMidi: number[],
+  maxFret: number,
+  weights: FretOptimizationWeights,
+  limit = 32,
+): { shapes: ShapeCandidate[]; kept: NoteEventToMap[] } {
+  // Notas fora do alcance são descartadas (como antes); duplicatas de altura idêntica também
+  let kept = group.filter((n, i) => findPositionsForMidi(n.midi, tuningMidi, maxFret).length > 0
+    && group.findIndex((m) => m.midi === n.midi) === i);
+  const stringCount = tuningMidi.length;
+  // Mais notas do que cordas: mantém as mais graves e a mais aguda (baixo + melodia)
+  if (kept.length > stringCount) {
+    const sorted = [...kept].sort((a, b) => a.midi - b.midi);
+    const top = sorted[sorted.length - 1];
+    kept = [...sorted.slice(0, stringCount - 1), top];
+  }
+  for (;;) {
+    if (kept.length === 0) return { shapes: [], kept };
+    const cands = kept.map((n) => findPositionsForMidi(n.midi, tuningMidi, maxFret));
+    const shapes: ShapeCandidate[] = [];
+    const used = new Set<number>();
+    const cur: FretboardPosition[] = [];
+    const topIdx = kept.reduce((best, n, i) => (n.midi > kept[best].midi ? i : best), 0);
+    const dfs = (i: number) => {
+      if (shapes.length > 4000) return;
+      if (i === kept.length) {
+        const span = shapeSpan(cur);
+        if (kept.length > 1 && span > weights.handSpanLimit + 1) return; // inalcançável sem pestana extrema
+        let intrinsic = 0;
+        cur.forEach((p, k) => {
+          if (k === topIdx) return; // a nota representativa já é custeada na transição
+          if (p.fret > 15) intrinsic += weights.fretRangePenalty * 1.5; else if (p.fret > 12) intrinsic += weights.fretRangePenalty * 0.8;
+          if (p.fret === 0) intrinsic -= weights.openStringBonus;
+        });
+        if (span > weights.handSpanLimit) intrinsic += (span - weights.handSpanLimit) * 3;
+        shapes.push({ positions: [...cur], rep: cur[topIdx], intrinsic });
+        return;
+      }
+      for (const c of cands[i]) {
+        if (used.has(c.stringNumber)) continue;
+        used.add(c.stringNumber); cur.push(c);
+        dfs(i + 1);
+        cur.pop(); used.delete(c.stringNumber);
+      }
+    };
+    dfs(0);
+    if (shapes.length > 0 || kept.length <= 1) {
+      shapes.sort((a, b) => a.intrinsic - b.intrinsic);
+      return { shapes: shapes.slice(0, kept.length > 1 ? limit : shapes.length), kept };
+    }
+    // Nenhum shape tocável com todas as notas: remove a nota interna mais aguda abaixo da melodia e tenta de novo
+    const sorted = [...kept].sort((a, b) => a.midi - b.midi);
+    const drop = sorted.length >= 3 ? sorted[sorted.length - 2] : sorted[0];
+    kept = kept.filter((n) => n !== drop);
+  }
+}
+
+function fingerFor(fret: number): number {
+  return fret > 0 ? Math.min(4, Math.max(1, fret % 4 + 1)) : 0;
+}
+
 export function evaluatePositionCost(
   cand: FretboardPosition,
   previous: OptimizedFretNote | null,
@@ -90,55 +192,39 @@ export function evaluatePositionCost(
 export function optimizeFretSequence(
   notes: NoteEventToMap[],
   instrument: Instrument = 'guitar',
-  _tuningNotes?: string[],
+  tuningNotes?: string[],
   weights: FretOptimizationWeights = DEFAULT_OPTIMIZATION_WEIGHTS
 ): OptimizedFretNote[] {
   const config = INSTRUMENT_CONFIGS[instrument as FrettedInstrument] ?? INSTRUMENT_CONFIGS.guitar;
-  const tuningMidi = config.defaultTuningMidi;
+  const tuningMidi = resolveTuningMidi(config.defaultTuningMidi, tuningNotes);
   const maxFret = config.maxFret;
 
   const result: OptimizedFretNote[] = [];
   let prevNote: OptimizedFretNote | null = null;
   let runningAnchorFret = 5; // Posição neutra padrão no braço
 
-  for (const n of notes) {
-    const candidates = findPositionsForMidi(n.midi, tuningMidi, maxFret);
+  for (const group of groupSimultaneous(notes)) {
+    const { shapes, kept } = shapeCandidatesFor(group, tuningMidi, maxFret, weights);
+    if (shapes.length === 0) continue; // fora do alcance do instrumento
 
-    if (candidates.length === 0) {
-      // Nota fora do alcance do instrumento
-      continue;
-    }
-
-    let bestCand = candidates[0];
+    let best = shapes[0];
     let bestCost = Infinity;
+    for (const sh of shapes) {
+      const cost = evaluatePositionCost(sh.rep, prevNote, runningAnchorFret, weights) + sh.intrinsic;
+      if (cost < bestCost) { bestCost = cost; best = sh; }
+    }
 
-    for (const cand of candidates) {
-      const cost = evaluatePositionCost(cand, prevNote, runningAnchorFret, weights);
-      if (cost < bestCost) {
-        bestCost = cost;
-        bestCand = cand;
+    kept.forEach((n, k) => {
+      const pos = best.positions[k];
+      let finger = 0;
+      if (pos.fret > 0) {
+        const relativeOffset = pos.fret - Math.max(1, pos.fret - 3);
+        finger = Math.min(4, Math.max(1, relativeOffset));
       }
-    }
-
-    // Estima dedo de digitação
-    let finger = 0;
-    if (bestCand.fret > 0) {
-      const relativeOffset = bestCand.fret - Math.max(1, bestCand.fret - 3);
-      finger = Math.min(4, Math.max(1, relativeOffset));
-      runningAnchorFret = Math.round(runningAnchorFret * 0.8 + bestCand.fret * 0.2);
-    }
-
-    const mapped: OptimizedFretNote = {
-      timestamp: n.timestamp,
-      midi: n.midi,
-      stringNumber: bestCand.stringNumber,
-      fret: bestCand.fret,
-      finger,
-      duration: n.duration,
-    };
-
-    result.push(mapped);
-    prevNote = mapped;
+      result.push({ timestamp: n.timestamp, midi: n.midi, stringNumber: pos.stringNumber, fret: pos.fret, finger, duration: n.duration });
+    });
+    if (best.rep.fret > 0) runningAnchorFret = Math.round(runningAnchorFret * 0.8 + best.rep.fret * 0.2);
+    prevNote = { timestamp: group[0].timestamp, midi: 0, stringNumber: best.rep.stringNumber, fret: best.rep.fret, finger: 0 };
   }
 
   return result;
@@ -151,95 +237,60 @@ export function optimizeFretSequence(
 export function optimizeFretSequenceGlobal(
   notes: NoteEventToMap[],
   instrument: Instrument = 'guitar',
-  _tuningNotes?: string[],
+  tuningNotes?: string[],
   weights: FretOptimizationWeights = DEFAULT_OPTIMIZATION_WEIGHTS
 ): { path: OptimizedFretNote[]; totalCost: number } {
   if (notes.length === 0) return { path: [], totalCost: 0 };
 
   const config = INSTRUMENT_CONFIGS[instrument as FrettedInstrument] ?? INSTRUMENT_CONFIGS.guitar;
-  const tuningMidi = config.defaultTuningMidi;
+  const tuningMidi = resolveTuningMidi(config.defaultTuningMidi, tuningNotes);
   const maxFret = config.maxFret;
 
-  // 1. Gera candidatos por etapa temporal
-  const stages: { note: NoteEventToMap; candidates: FretboardPosition[] }[] = [];
-  for (const n of notes) {
-    const cands = findPositionsForMidi(n.midi, tuningMidi, maxFret);
-    if (cands.length > 0) {
-      stages.push({ note: n, candidates: cands });
-    }
+  // 1. Estágios = eventos (nota única ou acorde); candidatos = shapes tocáveis
+  const stages: { kept: NoteEventToMap[]; shapes: ShapeCandidate[] }[] = [];
+  for (const group of groupSimultaneous(notes)) {
+    const r = shapeCandidatesFor(group, tuningMidi, maxFret, weights);
+    if (r.shapes.length > 0) stages.push({ kept: r.kept, shapes: r.shapes });
   }
-
   if (stages.length === 0) return { path: [], totalCost: 0 };
 
-  // 2. Programação Dinâmica / Dijkstra sobre a Trellis
-  // dp[stageIndex][candIndex] = { minCost, prevCandIndex }
+  // 2. Programação dinâmica (Viterbi) sobre a treliça de shapes
   type DPNode = { cost: number; prevIdx: number };
   const dp: DPNode[][] = [];
+  dp[0] = stages[0].shapes.map((sh) => ({ cost: evaluatePositionCost(sh.rep, null, 5, weights) + sh.intrinsic, prevIdx: -1 }));
 
-  // Inicializa estágio 0
-  dp[0] = stages[0].candidates.map((cand) => {
-    const initialCost = evaluatePositionCost(cand, null, 5, weights);
-    return { cost: initialCost, prevIdx: -1 };
-  });
-
-  // Itera estágios subsequentes
   for (let s = 1; s < stages.length; s++) {
-    const prevCands = stages[s - 1].candidates;
-    const curCands = stages[s].candidates;
-    dp[s] = [];
-
-    for (let c = 0; c < curCands.length; c++) {
-      const curCand = curCands[c];
-      let minTransitionCost = Infinity;
-      let bestPrevIdx = -1;
-
-      for (let p = 0; p < prevCands.length; p++) {
-        const prevNodeObj: OptimizedFretNote = {
-          timestamp: stages[s - 1].note.timestamp,
-          midi: stages[s - 1].note.midi,
-          stringNumber: prevCands[p].stringNumber,
-          fret: prevCands[p].fret,
-          finger: 1,
-        };
-        const stepCost = evaluatePositionCost(curCand, prevNodeObj, 5, weights);
-        const totalSoFar = dp[s - 1][p].cost + stepCost;
-
-        if (totalSoFar < minTransitionCost) {
-          minTransitionCost = totalSoFar;
-          bestPrevIdx = p;
-        }
+    const prevShapes = stages[s - 1].shapes;
+    dp[s] = stages[s].shapes.map((sh) => {
+      let min = Infinity;
+      let bestPrev = -1;
+      for (let p = 0; p < prevShapes.length; p++) {
+        const prevRep: OptimizedFretNote = { timestamp: 0, midi: 0, stringNumber: prevShapes[p].rep.stringNumber, fret: prevShapes[p].rep.fret, finger: 1 };
+        const total = dp[s - 1][p].cost + evaluatePositionCost(sh.rep, prevRep, 5, weights) + sh.intrinsic;
+        if (total < min) { min = total; bestPrev = p; }
       }
-
-      dp[s][c] = { cost: minTransitionCost, prevIdx: bestPrevIdx };
-    }
+      return { cost: min, prevIdx: bestPrev };
+    });
   }
 
-  // 3. Identifica o nó terminal com menor custo
-  const lastStage = dp[stages.length - 1];
-  let minFinalCost = Infinity;
-  let bestFinalIdx = -1;
-  for (let c = 0; c < lastStage.length; c++) {
-    if (lastStage[c].cost < minFinalCost) {
-      minFinalCost = lastStage[c].cost;
-      bestFinalIdx = c;
-    }
-  }
+  // 3. Nó terminal de menor custo e reconstrução
+  const last = dp[stages.length - 1];
+  let bestIdx = 0;
+  for (let c = 1; c < last.length; c++) if (last[c].cost < last[bestIdx].cost) bestIdx = c;
+  const minFinalCost = last[bestIdx].cost;
 
-  // 4. Backtracking do caminho ótimo
-  const path: OptimizedFretNote[] = new Array(stages.length);
-  let curIdx = bestFinalIdx;
-  for (let s = stages.length - 1; s >= 0; s--) {
-    const cand = stages[s].candidates[curIdx];
-    path[s] = {
-      timestamp: stages[s].note.timestamp,
-      midi: stages[s].note.midi,
-      stringNumber: cand.stringNumber,
-      fret: cand.fret,
-      finger: cand.fret > 0 ? Math.min(4, Math.max(1, cand.fret % 4 + 1)) : 0,
-      duration: stages[s].note.duration,
-    };
-    curIdx = dp[s][curIdx].prevIdx;
-  }
+  const chosen: number[] = new Array(stages.length);
+  let cur = bestIdx;
+  for (let s = stages.length - 1; s >= 0; s--) { chosen[s] = cur; cur = dp[s][cur].prevIdx; }
+
+  const path: OptimizedFretNote[] = [];
+  stages.forEach((st, s) => {
+    const sh = st.shapes[chosen[s]];
+    st.kept.forEach((n, k) => {
+      const pos = sh.positions[k];
+      path.push({ timestamp: n.timestamp, midi: n.midi, stringNumber: pos.stringNumber, fret: pos.fret, finger: fingerFor(pos.fret), duration: n.duration });
+    });
+  });
 
   return { path, totalCost: Number(minFinalCost.toFixed(4)) };
 }

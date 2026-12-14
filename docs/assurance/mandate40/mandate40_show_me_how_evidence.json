@@ -1,0 +1,40 @@
+{
+  "gate": "G4",
+  "songId": "song_men_i_trust_show_me_how",
+  "title": "Show Me How",
+  "artist": "Men I Trust",
+  "album": "Oncle Jazz / Single",
+  "canonicalBpm": 82,
+  "canonicalKey": "A Major",
+  "chordsProgression": [
+    "Amaj7",
+    "C#m7",
+    "Bm7",
+    "E7"
+  ],
+  "rhythmStyle": "Dream Pop Lo-Fi 4/4",
+  "practiceModeSelected": "minus_instrument (Play-Along)",
+  "instrumentActive": "electric_guitar_clean",
+  "lyricsSynchronized": "",
+  "screenshotCaptured": true,
+  "residualMidiDetected": false,
+  "soundSourceProvenances": [
+    {
+      "source": "rhythm_lead",
+      "tier": "studio_pcm_sample",
+      "soundfont": "electric_guitar_clean.js"
+    },
+    {
+      "source": "bass",
+      "tier": "studio_pcm_sample",
+      "soundfont": "electric_bass_finger.js"
+    },
+    {
+      "source": "drums",
+      "tier": "2_pole_membrane_resonator",
+      "characteristics": "gentle_kick_rimshot_soft_hat"
+    }
+  ],
+  "timestamp": "2026-11-07T18:36:15.577Z",
+  "verdict": "APPROVED_FOR_G4"
+}

@@ -94,7 +94,8 @@ describe('SettingsPage Local Integration (Gate K.3.3.2)', () => {
     expect(html).toContain('aria-label="Volume de áudio principal"');
     expect(html).toContain('aria-label="Tecla da pista 1"');
     expect(html).toContain('aria-label="Tecla da pista 5"');
-    expect(html).toContain('aria-label="Restaurar configurações para padrões canônicos"');
+    // Diretiva Mestre (axe label-content-name-mismatch): o nome acessível precisa conter o texto visível "Restaurar Padrões"
+    expect(html).toContain('aria-label="Restaurar padrões de todas as configurações"');
   });
 
   // 6. Confirmação de que sincronização em nuvem não foi implementada

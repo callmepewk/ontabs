@@ -165,10 +165,20 @@ export function extractWindowChroma(
   const chroma = new Float32Array(12);
   if (length < 256) return chroma;
 
+  // Diretiva 007: janela de Hann antes do Goertzel (antes: retangular — vazamento espectral forte
+  // espalhava cada nota grave pelos semitons vizinhos).
+  // Avaliação (chordRecognitionEval): com janelas < 8192 amostras a identificação de acordes na região
+  // grave da guitarra é fisicamente pouco confiável (resolução de 21,5 Hz vs. semitons de ~5 Hz).
+  const useHann = true;
+  const windowed = new Float32Array(length);
+  for (let i = 0; i < length; i++) {
+    windowed[i] = samples[start + i] * (useHann ? 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (length - 1)) : 1);
+  }
   // Varre frequências fundamentais correspondentes a notas MIDI 40 (E2) até 84 (C7)
   for (let midi = 40; midi <= 84; midi++) {
     const freq = 440 * Math.pow(2, (midi - 69) / 12);
-    const energy = goertzelFrequencyEnergy(samples, start, length, freq, sampleRate);
+    const energy = goertzelFrequencyEnergy(windowed, 0, length, freq, sampleRate);
+    // energia linear: compressões log/raiz foram avaliadas e produziam erros grosseiros em janelas curtas
     chroma[midi % 12] += energy;
   }
 
@@ -224,31 +234,39 @@ export function estimatePitchAutocorrelation(
 
   if (maxLag >= actualLen) return null;
 
-  // R(0) - autocorrelação no lag zero
-  let r0 = 0;
-  for (let i = 0; i < actualLen - maxLag; i++) {
-    const v = samples[start + i];
-    r0 += v * v;
-  }
-  if (r0 <= 1e-9) return null;
-
-  let bestLag = -1;
-  let maxCorr = -Infinity;
-
-  // Busca o pico de autocorrelação no intervalo [minLag, maxLag]
-  for (let lag = minLag; lag <= maxLag; lag++) {
-    let corr = 0;
+  // Diretiva 007 — correlação NORMALIZADA (NCCF): corr(lag) / sqrt(E1·E2) sobre os mesmos trechos.
+  // Antes: a energia de referência era somada em (N − maxLag) amostras e a correlação em até N, o que
+  // inflava a "clareza" em até ~5× (ruído virava nota; o efeito piorava ao baixar a frequência mínima).
+  // Energias por somas acumuladas: E1(lag) = Σ x[0..N-lag), E2(lag) = Σ x[lag..N) — O(1) por atraso
+  const prefix = new Float64Array(actualLen + 1);
+  for (let i = 0; i < actualLen; i++) prefix[i + 1] = prefix[i] + samples[start + i] * samples[start + i];
+  const nccf = new Float64Array(maxLag + 2);
+  let globalMax = -Infinity;
+  for (let lag = minLag; lag <= maxLag + 1 && lag < actualLen; lag++) {
     const count = actualLen - lag;
-    for (let i = 0; i < count; i++) {
-      corr += samples[start + i] * samples[start + i + lag];
-    }
-    const normCorr = corr / r0;
+    let corr = 0;
+    for (let i = 0; i < count; i++) corr += samples[start + i] * samples[start + i + lag];
+    const e1 = prefix[count];
+    const e2 = prefix[actualLen] - prefix[lag];
+    const v = e1 > 1e-12 && e2 > 1e-12 ? corr / Math.sqrt(e1 * e2) : 0;
+    nccf[lag] = v;
+    if (lag <= maxLag && v > globalMax) globalMax = v;
+  }
+  if (!(globalMax > 0)) return null;
 
-    if (normCorr > maxCorr) {
-      maxCorr = normCorr;
+  // Um sinal periódico tem picos ~iguais no período e nos múltiplos; escolhe o PRIMEIRO pico local
+  // com pelo menos 93% do máximo (método MPM), para não cair uma oitava abaixo.
+  let bestLag = -1;
+  for (let lag = minLag + 1; lag < maxLag; lag++) {
+    if (nccf[lag] >= 0.93 * globalMax && nccf[lag] >= nccf[lag - 1] && nccf[lag] >= nccf[lag + 1]) {
       bestLag = lag;
+      break;
     }
   }
+  if (bestLag < 0) {
+    for (let lag = minLag; lag <= maxLag; lag++) if (nccf[lag] === globalMax) { bestLag = lag; break; }
+  }
+  const maxCorr = nccf[bestLag];
 
   if (bestLag <= 0 || maxCorr < clarityThreshold) {
     return null; // Sinal aperiódico ou ruído
@@ -257,15 +275,8 @@ export function estimatePitchAutocorrelation(
   // 3. Interpolação parabólica para refinar o lag fracionário
   let exactLag = bestLag;
   if (bestLag > minLag && bestLag < maxLag) {
-    let prev = 0;
-    let next = 0;
-    for (let i = 0; i < actualLen - (bestLag + 1); i++) {
-      prev += samples[start + i] * samples[start + i + bestLag - 1];
-      next += samples[start + i] * samples[start + i + bestLag + 1];
-    }
-    prev /= r0;
-    next /= r0;
-
+    const prev = nccf[bestLag - 1];
+    const next = nccf[bestLag + 1];
     const delta = (next - prev) / (2 * (2 * maxCorr - prev - next) + 1e-9);
     if (Math.abs(delta) < 1) {
       exactLag = bestLag + delta;
@@ -299,6 +310,10 @@ export interface FrameNotesExtractionOptions {
   inharmonicityBeta?: number; // Para Crivo Harmônico (padrão 8.0)
   minRms?: number; // Limiar de silêncio (padrão 0.003)
   minPeakToNoiseRatio?: number; // Para Crivo Harmônico (padrão 4.0)
+  /** Frequência mínima da busca monofônica (padrão 70 Hz). Baixo elétrico precisa de ~38 Hz (E1 = 41,2 Hz). */
+  minFrequency?: number;
+  /** Frequência máxima da busca monofônica (padrão 1000 Hz). */
+  maxFrequency?: number;
 }
 
 export interface ExtractedFrameNote {
@@ -329,6 +344,8 @@ export function extractFrameNotes(
   const strategy = options.strategy || 'monophonic';
   const minRms = options.minRms !== undefined ? options.minRms : 0.003;
   const clarityThreshold = options.clarityThreshold !== undefined ? options.clarityThreshold : 0.35;
+  const minFreq = options.minFrequency ?? 70;
+  const maxFreq = options.maxFrequency ?? 1000;
 
   // 1. Verificação de Silêncio e Energia RMS Mínima
   let sumSq = 0;
@@ -345,7 +362,7 @@ export function extractFrameNotes(
 
   // 2. Execução da Estratégia Monofônica Explícita
   if (strategy === 'monophonic') {
-    const mono = estimatePitchAutocorrelation(samples, sampleRate, 0, samples.length, 70, 1000, clarityThreshold);
+    const mono = estimatePitchAutocorrelation(samples, sampleRate, 0, samples.length, minFreq, maxFreq, clarityThreshold);
     if (!mono) {
       return {
         notes: [],
@@ -382,7 +399,7 @@ export function extractFrameNotes(
 
     if (sieveVoices.length === 0) {
       // Fallback de segurança: se o crivo polifônico não encontrou vozes, aciona o estimador monofônico
-      const monoFallback = estimatePitchAutocorrelation(samples, sampleRate, 0, samples.length, 70, 1000, clarityThreshold);
+      const monoFallback = estimatePitchAutocorrelation(samples, sampleRate, 0, samples.length, minFreq, maxFreq, clarityThreshold);
       if (monoFallback) {
         return {
           notes: [
@@ -447,7 +464,7 @@ export function extractFrameNotes(
   }
 
   // Se o crivo detectou 0 ou 1 voz, valida com autocorrelação monofônica (mais robusta para solos individuais)
-  const mono = estimatePitchAutocorrelation(samples, sampleRate, 0, samples.length, 70, 1000, clarityThreshold);
+  const mono = estimatePitchAutocorrelation(samples, sampleRate, 0, samples.length, minFreq, maxFreq, clarityThreshold);
   if (mono) {
     return {
       notes: [

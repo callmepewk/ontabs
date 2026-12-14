@@ -1,0 +1,135 @@
+[
+  {
+    "id": "song_men_i_trust_show_me_how",
+    "title": "Show Me How",
+    "genre": "Dream Pop Lo-Fi",
+    "instrument": "electric_guitar_clean",
+    "bpm": "⏱️ 82 BPM (Autocorrelação espectral OnTabs)",
+    "rhythm": "🥁 Bedroom Pop Lo-Fi 4/4",
+    "tuning": "🎸 E2 A2 D3 G3 B3 E4",
+    "duration": "⏳ Duração Oficial: 03:35",
+    "pills": [
+      "🎵 Arranjo Sem Voz (176 notas na tab)",
+      "⏱️ 82 BPM (Autocorrelação espectral OnTabs)",
+      "🥁 Bedroom Pop Lo-Fi 4/4",
+      "🎸 E2 A2 D3 G3 B3 E4",
+      "⏳ Duração Oficial: 03:35"
+    ],
+    "canvasRendered": true,
+    "screenshot": "mandate40_01_show_me_how_dreampop.png"
+  },
+  {
+    "id": "song_common_saints_summer_sun",
+    "title": "Summer Sun",
+    "genre": "Cozy Neo-Soul / Solo Guitar",
+    "instrument": "acoustic_guitar_steel",
+    "bpm": "⏱️ 84 BPM (Autocorrelação espectral OnTabs)",
+    "rhythm": "🥁 Neo-Soul Laid-back Pocket Groove 4/4",
+    "tuning": "🎸 E2 A2 D3 G3 B3 E4",
+    "duration": "⏳ Duração Oficial: 03:50",
+    "pills": [
+      "🎵 Arranjo Sem Voz (537 notas na tab)",
+      "⏱️ 84 BPM (Autocorrelação espectral OnTabs)",
+      "🥁 Neo-Soul Laid-back Pocket Groove 4/4",
+      "🎸 E2 A2 D3 G3 B3 E4",
+      "⏳ Duração Oficial: 03:50"
+    ],
+    "canvasRendered": true,
+    "screenshot": "mandate40_02_summer_sun_solo.png"
+  },
+  {
+    "id": "song_mpb_garota_de_ipanema",
+    "title": "Garota de Ipanema",
+    "genre": "Bossa Nova",
+    "instrument": "acoustic_guitar_nylon",
+    "bpm": "⏱️ 125 BPM (Autocorrelação espectral OnTabs)",
+    "rhythm": "🥁 Batida Bossa Nova Tradicional (João Gilberto)",
+    "tuning": "🎸 E2 A2 D3 G3 B3 E4",
+    "duration": "⏳ Duração Oficial: 03:00",
+    "pills": [
+      "🎵 Arranjo Sem Voz (220 notas na tab)",
+      "⏱️ 125 BPM (Autocorrelação espectral OnTabs)",
+      "🥁 Batida Bossa Nova Tradicional (João Gilberto)",
+      "🎸 E2 A2 D3 G3 B3 E4",
+      "⏳ Duração Oficial: 03:00"
+    ],
+    "canvasRendered": true,
+    "screenshot": "mandate40_03_garota_ipanema_bossa.png"
+  },
+  {
+    "id": "song_mpb_construcao",
+    "title": "Construção",
+    "genre": "MPB Polifonia 3/4",
+    "instrument": "acoustic_guitar_nylon",
+    "bpm": "⏱️ 116 BPM (Autocorrelação espectral OnTabs)",
+    "rhythm": "🥁 Marcha Dramática Rítmica 3/4",
+    "tuning": "🎸 E2 A2 D3 G3 B3 E4",
+    "duration": "⏳ Duração Oficial: 04:00",
+    "pills": [
+      "🎵 Arranjo Sem Voz (387 notas na tab)",
+      "⏱️ 116 BPM (Autocorrelação espectral OnTabs)",
+      "🥁 Marcha Dramática Rítmica 3/4",
+      "🎸 E2 A2 D3 G3 B3 E4",
+      "⏳ Duração Oficial: 04:00"
+    ],
+    "canvasRendered": true,
+    "screenshot": "mandate40_04_construcao_mpb.png"
+  },
+  {
+    "id": "song_stones_satisfaction",
+    "title": "(I Can't Get No) Satisfaction",
+    "genre": "Classic Rock Riff",
+    "instrument": "electric_guitar_clean",
+    "bpm": "⏱️ 136 BPM (Autocorrelação espectral OnTabs)",
+    "rhythm": "🥁 Riff Conduzido 4/4 com Driving Rock Beat",
+    "tuning": "🎸 E2 A2 D3 G3 B3 E4",
+    "duration": "⏳ Duração Oficial: 03:45",
+    "pills": [
+      "🎵 Arranjo Sem Voz (251 notas na tab)",
+      "⏱️ 136 BPM (Autocorrelação espectral OnTabs)",
+      "🥁 Riff Conduzido 4/4 com Driving Rock Beat",
+      "🎸 E2 A2 D3 G3 B3 E4",
+      "⏳ Duração Oficial: 03:45"
+    ],
+    "canvasRendered": true,
+    "screenshot": "mandate40_05_satisfaction_rock.png"
+  },
+  {
+    "id": "song_beatles_blackbird",
+    "title": "Blackbird",
+    "genre": "Acoustic Folk / Fingerpicking",
+    "instrument": "acoustic_guitar_steel",
+    "bpm": "⏱️ 94 BPM (Autocorrelação espectral OnTabs)",
+    "rhythm": "🥁 Fingerstyle Dedilhado em Décimas (Paul McCartney)",
+    "tuning": "🎸 E2 A2 D3 G3 B3 E4",
+    "duration": "⏳ Duração Oficial: 02:18",
+    "pills": [
+      "🎵 Arranjo Sem Voz (309 notas na tab)",
+      "⏱️ 94 BPM (Autocorrelação espectral OnTabs)",
+      "🥁 Fingerstyle Dedilhado em Décimas (Paul McCartney)",
+      "🎸 E2 A2 D3 G3 B3 E4",
+      "⏳ Duração Oficial: 02:18"
+    ],
+    "canvasRendered": true,
+    "screenshot": "mandate40_06_blackbird_folk.png"
+  },
+  {
+    "id": "song_pink_floyd_wish_you_were_here",
+    "title": "Wish You Were Here",
+    "genre": "Acoustic Rock 12-Cordas / Intro",
+    "instrument": "acoustic_guitar_steel",
+    "bpm": "⏱️ 60 BPM (Autocorrelação espectral OnTabs)",
+    "rhythm": "🥁 Riff Dedilhado com Preservação de Cordas Agudas 1 e 2",
+    "tuning": "🎸 E2 A2 D3 G3 B3 E4",
+    "duration": "⏳ Duração Oficial: 05:34",
+    "pills": [
+      "🎵 Arranjo Sem Voz (442 notas na tab)",
+      "⏱️ 60 BPM (Autocorrelação espectral OnTabs)",
+      "🥁 Riff Dedilhado com Preservação de Cordas Agudas 1 e 2",
+      "🎸 E2 A2 D3 G3 B3 E4",
+      "⏳ Duração Oficial: 05:34"
+    ],
+    "canvasRendered": true,
+    "screenshot": "mandate40_07_wish_you_were_here.png"
+  }
+]

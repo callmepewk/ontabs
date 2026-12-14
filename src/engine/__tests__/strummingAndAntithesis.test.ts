@@ -95,10 +95,10 @@ describe('Strumming Pattern & Fingerpicking Engine', () => {
     expect(soulDeduce.id).toBe('neo_soul_groove');
   });
 
-  it('identifica dedilhado específico quando aplicável', () => {
-    const carinhosoPick = getSongFingerpickingPattern('song-4', 'Carinhoso');
-    expect(carinhosoPick).not.toBeNull();
-    expect(carinhosoPick?.id).toBe('choro_arpeggio');
+  // Diretiva 007 §5: dedilhado nunca é escolhido pelo título (antes: "Carinhoso" → choro_arpeggio)
+  it('não atribui dedilhado pelo título da música', () => {
+    expect(getSongFingerpickingPattern('song-4', 'Carinhoso')).toBeNull();
+    expect(getSongFingerpickingPattern('s', 'Angie')).toBeNull();
   });
 });
 
@@ -128,12 +128,18 @@ describe('Tab Export Two Tiers & HTML/PDF', () => {
     source: 'manual',
   };
 
-  it('exporta versão completa contendo todas as notas e cabeçalho de levada', () => {
+  it('exporta versão completa; sem acordes suficientes NÃO grava levada inventada (Diretiva 007)', () => {
     const fullAscii = exportToAsciiTab(sampleTab, { includeStrumming: true, simplified: false });
     expect(fullAscii).toContain('ON TABS — TABLATURA MUSICAL PROFISSIONAL (VERSÃO COMPLETA)');
     expect(fullAscii).toContain('Garota de Ipanema');
     expect(fullAscii).toContain('Tom Jobim');
-    expect(fullAscii).toContain('PADRÃO DE LEVADA / STRUMMING PATTERN');
+    // antes: o título "Ipanema" colocava a "Bossa Nova João Gilberto" no arquivo, sem base nas notas
+    expect(fullAscii).not.toContain('PADRÃO DE LEVADA');
+    expect(fullAscii).not.toContain('Bossa Nova');
+    // com acordes repetidos em colcheias, a levada MEDIDA entra no arquivo
+    const strummed = { ...sampleTab, notes: Array.from({ length: 4 * 8 }, (_, k) => k).flatMap((k) =>
+      [6, 5, 4, 3, 2, 1].map((str) => ({ timestamp: k * (60 / 126) / 2, stringNumber: str, fret: 0 }))) };
+    expect(exportToAsciiTab(strummed, { includeStrumming: true })).toContain('PADRÃO DE LEVADA / STRUMMING PATTERN');
     expect(fullAscii).toContain('E4 |');
     expect(fullAscii).toContain('E2 |');
   });
@@ -150,7 +156,7 @@ describe('Tab Export Two Tiers & HTML/PDF', () => {
     expect(html).toContain('@media print');
     expect(html).toContain('Garota de Ipanema');
     expect(html).toContain('Tom Jobim');
-    expect(html).toContain('PADRÃO DE LEVADA');
+    expect(html).not.toContain('PADRÃO DE LEVADA'); // Diretiva 007: sem evidência, sem levada
     expect(html).toContain('window.print()');
   });
 });

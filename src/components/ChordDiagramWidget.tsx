@@ -3,6 +3,8 @@
 
 import React from 'react';
 import { TabChordEvent } from '@/types/domain';
+import { parseChordSymbol } from '@/engine/activeListener';
+import { CHROMATIC_SHARPS } from '@/engine/notes';
 
 interface ChordDiagramWidgetProps {
   chord: TabChordEvent;
@@ -15,7 +17,27 @@ export const ChordDiagramWidget: React.FC<ChordDiagramWidgetProps> = ({
   isActive = false,
   onPlay,
 }) => {
-  const frets = chord.frets || ['x', 0, 2, 2, 1, 0];
+  // Diretiva 007: antes, sem casas definidas, desenhava SEMPRE x02210 (Lá menor) para qualquer acorde.
+  // Agora mostra as notas do acorde e diz que o diagrama não está disponível — nunca um desenho errado.
+  if (!chord.frets || chord.frets.length !== 6) {
+    const parsed = parseChordSymbol(chord.name);
+    const tones = parsed ? parsed.intervals.map((i) => CHROMATIC_SHARPS[(parsed.rootPc + i) % 12]).join(' · ') : null;
+    return (
+      <div
+        data-testid="chord-diagram-unavailable"
+        onClick={() => onPlay?.(chord)}
+        title={`Tocar acorde ${chord.name}`}
+        style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center', padding: '8px 10px', minWidth: 90,
+          background: isActive ? 'rgba(16, 185, 129, 0.15)' : '#18181b', border: isActive ? '2px solid #10b981' : '1px solid #27272a',
+          borderRadius: 8, cursor: 'pointer', userSelect: 'none' }}
+      >
+        <div style={{ fontWeight: 800, fontSize: 13, color: isActive ? '#10b981' : '#f4f4f5', marginBottom: 4 }}>{chord.name}</div>
+        {tones && <div style={{ fontSize: 12, color: '#d4d4d8' }}>{tones}</div>}
+        <div style={{ fontSize: 10, color: '#a1a1aa', marginTop: 4 }}>diagrama indisponível</div>
+      </div>
+    );
+  }
+  const frets = chord.frets;
   const baseFret = chord.baseFret || 1;
 
   // Encontra o range de trastes a desenhar (geralmente 4 trastes a partir de baseFret)

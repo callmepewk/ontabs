@@ -13,13 +13,21 @@
     "lint": "eslint . --ext ts,tsx",
     "gap-check": "tsx scripts/gapFinder.ts",
     "reality-runner": "tsx scripts/audioRealityRunner.ts",
-    "reality-e2e": "tsx scripts/realityE2E.ts"
+    "reality-e2e": "tsx scripts/realityE2E.ts",
+    "verify": "tsx scripts/verifiabilityEngine.ts --mode fast",
+    "verify:fast": "tsx scripts/verifiabilityEngine.ts --mode fast",
+    "verify:full": "tsx scripts/verifiabilityEngine.ts --mode full",
+    "verify:security": "tsx scripts/verifiabilityEngine.ts --mode security",
+    "verify:acoustic": "tsx scripts/verifiabilityEngine.ts --mode acoustic",
+    "verify:e2e": "tsx scripts/verifiabilityEngine.ts --mode e2e",
+    "verify:reproducibility": "tsx scripts/verifiabilityEngine.ts --mode reproducibility",
+    "verify:report": "tsx scripts/verifiabilityEngine.ts --mode report"
   },
   "dependencies": {
     "@coderline/alphatab": "^1.9.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.26.0",
+    "react-router-dom": "^7.18.7",
     "tonal": "^6.5.1"
   },
   "devDependencies": {
@@ -29,6 +37,7 @@
     "@typescript-eslint/eslint-plugin": "^7.15.0",
     "@typescript-eslint/parser": "^7.15.0",
     "@vitejs/plugin-react": "^4.3.1",
+    "axe-core": "^4.14.1",
     "eslint": "^8.57.0",
     "eslint-plugin-react-hooks": "^4.6.2",
     "eslint-plugin-react-refresh": "^0.4.7",

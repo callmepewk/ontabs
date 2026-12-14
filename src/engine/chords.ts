@@ -194,8 +194,33 @@ export interface AdvancedChordAnalysis {
   slashChord?: string; // ex: 'D/F#', 'C/E'
 }
 
+// ── Diretiva 007: modelos harmônicos ─────────────────────────────────────────────────────────
+// Antes: modelos binários (1 nas notas do acorde). Uma corda real tem 3º e 5º harmônicos fortes,
+// que "acendem" a quinta e a terça e empurravam o resultado para acordes de 7ª/9ª (C → Cmaj7).
+// Agora cada nota do acorde contribui com a sua série harmônica (pesos decrescentes).
+const HARMONIC_WEIGHT = 0.6; // escolhido no conjunto de AJUSTE (0,4/0,6/0,8); ver chordRecognitionEval
+const HARMONIC_COUNT = 6; // fundamental + 5 parciais: 0, +12, +19, +24, +28, +31 semitons
+// Penalidade de simplicidade avaliada (0 / 0,012 / 0,03) e descartada: não melhorou o conjunto de ajuste
+const EXTRA_TONE_PENALTY = 0;
+const harmonicTemplateCache = new Map<string, number[]>();
+
+export function harmonicChordTemplate(intervals: number[]): number[] {
+  const key = intervals.join(',');
+  const cached = harmonicTemplateCache.get(key);
+  if (cached) return cached;
+  const vec = new Array(12).fill(0);
+  for (const iv of intervals) {
+    for (let h = 1; h <= HARMONIC_COUNT; h++) {
+      vec[(iv + Math.round(12 * Math.log2(h))) % 12] += Math.pow(HARMONIC_WEIGHT, h - 1);
+    }
+  }
+  harmonicTemplateCache.set(key, vec);
+  return vec;
+}
+
 /**
- * Roda template matching de cosseno entre um chroma vetor de 12 posições e todos os templates de acordes.
+ * Casamento de modelos (cosseno) entre um croma de 12 posições e os modelos harmônicos de acorde.
+ * `score` é a similaridade de cosseno (0..1) — NÃO é probabilidade de acerto.
  */
 export function identifyChordFromChroma(chroma: number[] | Float32Array, topK = 3): ChordCandidate[] {
   let normChroma = 0;
@@ -207,41 +232,41 @@ export function identifyChordFromChroma(chroma: number[] | Float32Array, topK = 
     return [];
   }
 
-  const candidates: ChordCandidate[] = [];
+  const candidates: (ChordCandidate & { rank: number })[] = [];
 
   for (let rootIndex = 0; rootIndex < 12; rootIndex++) {
     const rootName = CHROMATIC_SHARPS[rootIndex];
 
     for (const [qualityKey, formula] of Object.entries(CHORD_TEMPLATES) as [ChordQuality, ChordFormula][]) {
-      // Rotaciona o template para a tônica atual
+      const template = harmonicChordTemplate(formula.intervals);
       let dot = 0;
       let normTemplate = 0;
       for (let i = 0; i < 12; i++) {
-        const templateVal = formula.chromaTemplate[(i - rootIndex + 12) % 12];
+        const templateVal = template[(i - rootIndex + 12) % 12];
         dot += chroma[i] * templateVal;
         normTemplate += templateVal * templateVal;
       }
       normTemplate = Math.sqrt(normTemplate);
 
       const cosineSim = normTemplate > 0 ? dot / (normChroma * normTemplate) : 0;
-      const chordName = `${rootName}${formula.suffix}`;
-
+      const extraTones = Math.max(0, new Set(formula.intervals.map((x) => x % 12)).size - 3);
       candidates.push({
-        name: chordName,
+        name: `${rootName}${formula.suffix}`,
         root: rootName,
         quality: qualityKey,
         score: Math.max(0, Math.min(1, cosineSim)),
+        rank: cosineSim - EXTRA_TONE_PENALTY * extraTones,
       });
     }
   }
 
   candidates.sort((a, b) => {
-    const diff = b.score - a.score;
+    const diff = b.rank - a.rank;
     if (Math.abs(diff) > 1e-5) return diff;
     return (QUALITY_PRIORITY[b.quality] ?? 0) - (QUALITY_PRIORITY[a.quality] ?? 0);
   });
 
-  return candidates.slice(0, topK);
+  return candidates.slice(0, topK).map(({ rank: _r, ...c }) => c);
 }
 
 /**

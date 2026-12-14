@@ -1,7 +1,7 @@
 // src/pages/RegisterPage.tsx
 // Página de Cadastro do Ontabs com ativação de Trial de 7 Dias
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { authService } from '@/services/authService';
 import { Button, Card, Input } from '@/components/ui';
@@ -12,6 +12,11 @@ export function RegisterPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [inviteCode, setInviteCode] = useState('');
+  const [registrationMode, setRegistrationMode] = useState<'open' | 'invite' | 'closed'>('open');
+  useEffect(() => {
+    fetch('/api/auth/registration-mode').then((r) => r.json()).then((d) => setRegistrationMode(d.mode ?? 'open')).catch(() => undefined);
+  }, []);
   const navigate = useNavigate();
 
   const handleRegister = async (e: React.FormEvent) => {
@@ -20,7 +25,7 @@ export function RegisterPage() {
     setLoading(true);
 
     try {
-      await authService.register(email, password, name);
+      await authService.register(email, password, name, registrationMode === 'invite' ? inviteCode : undefined);
       navigate('/converter');
     } catch (err: any) {
       setError(err?.message || 'Falha ao registrar conta.');
@@ -95,19 +100,34 @@ export function RegisterPage() {
           />
 
           <Input
-            label="Senha (mínimo 6 dígitos)"
+            label="Senha (mínimo 8 caracteres)"
             type="password"
             required
-            minLength={6}
+            minLength={8}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Crie sua senha"
           />
 
+          {registrationMode === 'invite' && (
+            <Input
+              label="Código de convite"
+              required
+              value={inviteCode}
+              onChange={(e) => setInviteCode(e.target.value)}
+              placeholder="Peça o código a quem administra este OnTabs"
+            />
+          )}
+          {registrationMode === 'closed' && (
+            <p role="alert" style={{ fontSize: 13, color: 'var(--text-secondary)', margin: 0 }}>
+              O cadastro de novas contas está fechado nesta instalação.
+            </p>
+          )}
+
           <Button
             type="submit"
             variant="primary"
-            disabled={loading}
+            disabled={loading || registrationMode === 'closed'}
             isLoading={loading}
             style={{ marginTop: 8, width: '100%' }}
           >

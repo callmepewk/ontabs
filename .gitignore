@@ -23,3 +23,10 @@ data/*
 vite.config.js
 vite.config.d.ts
 *.zip
+
+# Conteúdo de usuários e artefatos locais: NUNCA versionar (privacidade / direitos)
+uploads/
+artifacts/claude_transfer/
+
+# Backups locais de data/ e uploads/ (workflow ontabs-ops backup): dados do usuário, nunca versionar
+backups/

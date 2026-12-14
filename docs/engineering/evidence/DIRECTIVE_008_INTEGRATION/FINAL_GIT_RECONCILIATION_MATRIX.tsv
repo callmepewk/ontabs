@@ -1,0 +1,546 @@
+ARQUIVO	ESTADO_NA_MAIN(1948239)	ESTADO_NA_BRANCH(1350deb → workspace)	DECISAO	EVIDENCIA
+.gitignore	f53d0eb160	f53d0eb160 → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=8b2d6176dc961445 = candidato=8b2d6176dc961445
+ENTREGAR_ONTABS_GIT.bat	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=e9fb11d3bf3ad38f = candidato=e9fb11d3bf3ad38f
+INICIAR_ONTABS.bat	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=adca80deea02b7d6 = candidato=adca80deea02b7d6
+INICIAR_ONTABS_PUBLICO.bat	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=97397a5da5a5e880 = candidato=97397a5da5a5e880
+VALIDAR_ONTABS_WINDOWS.bat	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=9731b6bf6f007f69 = candidato=9731b6bf6f007f69
+data/music-library/catalog.json	bc8a03374d	12057ec682 (M em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+data/music-library/rights-governance.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=0a9d2cda54ead8e1 = candidato=0a9d2cda54ead8e1
+docs/assurance/ONTABS_AUDIO_REALITY_REPORT.md	81831473f8	a5d8582e87 (M em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/acceptance_e2e/ONTABS_DEFINITIVE_ACCEPTANCE_REPORT.md	ausente	77032d1401 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/acceptance_e2e/screenshots/pdf_render_verification.png	ausente	c49584f47b (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/acceptance_e2e/screenshots/step01_landing_hero.png	ausente	1a3716354d (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/acceptance_e2e/screenshots/step02_auth_session.png	ausente	e0b3cd8fec (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/acceptance_e2e/screenshots/step03_library_navigation.png	ausente	e0b3cd8fec (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/acceptance_e2e/screenshots/step04_import_resolution.png	ausente	d2502b7d73 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/acceptance_e2e/screenshots/step05_audio_upload.png	ausente	0ecaf3a954 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/acceptance_e2e/screenshots/step06_processing_pipeline.png	ausente	0ecaf3a954 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/acceptance_e2e/screenshots/step07_conversion_confidence.png	ausente	0ecaf3a954 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/acceptance_e2e/screenshots/step08_alphatab_notation.png	ausente	0ecaf3a954 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/acceptance_e2e/screenshots/step09_musical_correspondence.png	ausente	0ecaf3a954 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/acceptance_e2e/screenshots/step10_synchronized_playback.png	ausente	3b712f8eb4 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/acceptance_e2e/screenshots/step11_stems_mixer.png	ausente	24452ae661 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/acceptance_e2e/screenshots/step12_highway_gameplay.png	ausente	529599d8e5 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/acceptance_e2e/screenshots/step13_settings_calibration.png	ausente	d3011dcf5d (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/acceptance_e2e/screenshots/step14_state_resumption.png	ausente	0cc82acad4 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/acceptance_e2e/screenshots/step15_flawless_completion.png	ausente	83984a5c41 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/mandate30_defect_reproduction_pack.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=680c0c7f522f4d67 = candidato=680c0c7f522f4d67
+docs/assurance/mandate31_evidence.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=da629d48874d6519 = candidato=da629d48874d6519
+docs/assurance/mandate40/ONTABS_MANDATE_40_EXECUTIVE_REPORT.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=9a39e9616cd4c928 = candidato=9a39e9616cd4c928
+docs/assurance/mandate40/ONTABS_MANDATE_40_GATE_MATRIX.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=81cc6a697e3cc0e9 = candidato=81cc6a697e3cc0e9
+docs/assurance/mandate40/ONTABS_MANDATE_40_REAL_STATE_AUDIT.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=e454105f6ebfdc55 = candidato=e454105f6ebfdc55
+docs/assurance/mandate40/ONTABS_MANDATE_40_REFERENCE_SONGS.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=75f8a8db0c391584 = candidato=75f8a8db0c391584
+docs/assurance/mandate40/mandate40_g4_show_me_how.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=a6946d07a7c0aa8b = candidato=a6946d07a7c0aa8b
+docs/assurance/mandate40/mandate40_multigenre_evidence.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=3f1ba9c90f77261a = candidato=3f1ba9c90f77261a
+docs/assurance/mandate40/mandate40_show_me_how_evidence.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=0cc87b5e96a0c579 = candidato=0cc87b5e96a0c579
+docs/assurance/mandate40/screenshots/mandate40_01_show_me_how_dreampop.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=25f2fa3db639eeed = candidato=25f2fa3db639eeed
+docs/assurance/mandate40/screenshots/mandate40_02_summer_sun_solo.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=685e69dcf2bd18fd = candidato=685e69dcf2bd18fd
+docs/assurance/mandate40/screenshots/mandate40_03_garota_ipanema_bossa.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=d82ae9f799759b6a = candidato=d82ae9f799759b6a
+docs/assurance/mandate40/screenshots/mandate40_04_construcao_mpb.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=872b0783cc7437e0 = candidato=872b0783cc7437e0
+docs/assurance/mandate40/screenshots/mandate40_05_satisfaction_rock.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=0d00c8240092acbb = candidato=0d00c8240092acbb
+docs/assurance/mandate40/screenshots/mandate40_06_blackbird_folk.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=e02db3ef22db0db8 = candidato=e02db3ef22db0db8
+docs/assurance/mandate40/screenshots/mandate40_07_wish_you_were_here.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=3efc1daeb01f01bb = candidato=3efc1daeb01f01bb
+docs/assurance/mandate41/BENCHMARK_PROTOCOL.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=7b8b3395edde51dc = candidato=7b8b3395edde51dc
+docs/assurance/mandate41/CANONICAL_MUSIC_GRAPH.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=36ea289f4a06deba = candidato=36ea289f4a06deba
+docs/assurance/mandate41/GATE_MATRIX.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=61348740773d656b = candidato=61348740773d656b
+docs/assurance/mandate41/MARKET_RESEARCH.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=b7a022c3b708295b = candidato=b7a022c3b708295b
+docs/assurance/mandate41/SECURITY_REMEDIATION.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=c2a17ebc7219c785 = candidato=c2a17ebc7219c785
+docs/assurance/mandate41/TECHNOLOGY_MATRIX.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=a0d1ea225defd155 = candidato=a0d1ea225defd155
+docs/assurance/mandate50/ONTABS_MANDATE_50_EXECUTIVE_DOSSIER.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=6e1884f1ea78a9f4 = candidato=6e1884f1ea78a9f4
+docs/assurance/mandate50/ONTABS_MANDATE_50_PHASE_A_FORENSICS.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=4df8e8750f66383b = candidato=4df8e8750f66383b
+docs/assurance/mandate50/ONTABS_MANDATE_50_RECONSTRUCTION_REPORT.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=f747e510387e3f7b = candidato=f747e510387e3f7b
+docs/assurance/mandate50/mandate50_real_audio_verification.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=62cc8ebd2adfaecb = candidato=62cc8ebd2adfaecb
+docs/assurance/mandate50/mandate50_show_me_how_real_audio.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=9eccba4a5de16086 = candidato=9eccba4a5de16086
+docs/assurance/mandate50/screenshots/mandate50_song_beatles_blackbird.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=d133b35c8a14f3c4 = candidato=d133b35c8a14f3c4
+docs/assurance/mandate50/screenshots/mandate50_song_common_saints_summer_sun.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=685e69dcf2bd18fd = candidato=685e69dcf2bd18fd
+docs/assurance/mandate50/screenshots/mandate50_song_men_i_trust_show_me_how.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=dfca3935a1eb531d = candidato=dfca3935a1eb531d
+docs/assurance/mandate50/screenshots/mandate50_song_mpb_construcao.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=09e7900e5a60b4d2 = candidato=09e7900e5a60b4d2
+docs/assurance/mandate50/screenshots/mandate50_song_mpb_garota_de_ipanema.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=2d2710eec54866c3 = candidato=2d2710eec54866c3
+docs/assurance/mandate50/screenshots/mandate50_song_pink_floyd_wish_you_were_here.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=63404483434862df = candidato=63404483434862df
+docs/assurance/mandate50/screenshots/mandate50_song_stones_satisfaction.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=aa1031d3c65dcd8a = candidato=aa1031d3c65dcd8a
+docs/assurance/mandate51/ONTABS_MANDATE_51_ACTIVE_LISTENING_REPORT.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=67080128a142eefc = candidato=67080128a142eefc
+docs/assurance/mandate51/ONTABS_MANDATE_51_AUDIT_REPORT.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=832c8be19762d381 = candidato=832c8be19762d381
+docs/assurance/mandate51/ONTABS_MANDATE_51_EXECUTIVE_DOSSIER.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=a61967d8a98e5e70 = candidato=a61967d8a98e5e70
+docs/assurance/mandate51/ONTABS_MANDATE_51_GAP_FINDER_REPORT.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=edda8e649f67cbea = candidato=edda8e649f67cbea
+docs/assurance/mandate51/ONTABS_MANDATE_51_GATE_MATRIX.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=5743a4ddb3c9f885 = candidato=5743a4ddb3c9f885
+docs/assurance/mandate51/ONTABS_MANDATE_51_TAB_EDITOR_REPORT.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=ae5e7a1bf2c7cac0 = candidato=ae5e7a1bf2c7cac0
+docs/assurance/mandate51/ONTABS_MANDATE_51_UX_RUNNERS_REPORT.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=de897d9cc30671bc = candidato=de897d9cc30671bc
+docs/assurance/mandate52/ONTABS_MANDATE_52_AUDIO_CHAIN_MAP.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=e3a35046a39d5ae1 = candidato=e3a35046a39d5ae1
+docs/assurance/mandate52/ONTABS_MANDATE_52_EVIDENCE_MATRIX.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=33ae480e778ad893 = candidato=33ae480e778ad893
+docs/assurance/mandate52/ONTABS_MANDATE_52_EXECUTIVE_DOSSIER.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=a5b31277d60ffef0 = candidato=a5b31277d60ffef0
+docs/assurance/mandate52/ONTABS_MANDATE_52_ITS_OUR_LOVE_VALIDATION.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=582f01d7d3a73c85 = candidato=582f01d7d3a73c85
+docs/assurance/mandate52/ONTABS_MANDATE_53_MASTER_ASSURANCE_DOSSIER.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=ef0c4c0572e34d49 = candidato=ef0c4c0572e34d49
+docs/assurance/mandate52/ONTABS_MANDATE_60_CANONICAL_TIMELINE_SPEC.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=9a3784a3cbcdd906 = candidato=9a3784a3cbcdd906
+docs/assurance/mandate52/ONTABS_MANDATE_60_COMPETITIVE_REVERSE_ENGINEERING.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=43c89cc8162c8340 = candidato=43c89cc8162c8340
+docs/assurance/mandate52/mandate52_evidence_report.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=1076d6866a09e5d3 = candidato=1076d6866a09e5d3
+docs/assurance/mandate52/mandate53_master_audit_report.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=e4b53d83465cc56e = candidato=e4b53d83465cc56e
+docs/assurance/mandate52/screenshots/mandate52_its_our_love_highway.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=248fb47f62860d2b = candidato=248fb47f62860d2b
+docs/assurance/mandate52/screenshots/mandate52_its_our_love_pregame.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=23a6f6159f9e2f67 = candidato=23a6f6159f9e2f67
+docs/assurance/mandate52/screenshots/mandate52_wish_you_were_here_highway.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=047576664a48c0c0 = candidato=047576664a48c0c0
+docs/assurance/mandate52/screenshots/mandate52_wish_you_were_here_pregame.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=805f85d37793cb02 = candidato=805f85d37793cb02
+docs/assurance/mandate52/screenshots/mandate53_its_our_love_highway_227s.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=1d87428e972ef913 = candidato=1d87428e972ef913
+docs/assurance/mandate52/screenshots/mandate53_its_our_love_pregame_227s.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=843bc0fe1bfe452b = candidato=843bc0fe1bfe452b
+docs/assurance/mandate52/screenshots/mandate53_wywh_highway_honest_status.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=73133c5d8d42df90 = candidato=73133c5d8d42df90
+docs/assurance/mandate60/ONTABS_MANDATE_60_EVIDENCE_MATRIX.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=ad30a0e1b54e1c8e = candidato=ad30a0e1b54e1c8e
+docs/assurance/mandate60/ONTABS_MANDATE_60_EXECUTIVE_DOSSIER.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=4a8ea9666ee72358 = candidato=4a8ea9666ee72358
+docs/assurance/mandate60/screenshots/mandate60_01_pregame_227s.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=82adb5dcc229f0c1 = candidato=82adb5dcc229f0c1
+docs/assurance/mandate60/screenshots/mandate60_02_highway_active.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=e9f546a5037e0a67 = candidato=e9f546a5037e0a67
+docs/assurance/mandate60/screenshots/mandate60_03_tab_interactive.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=085101ccafc6027f = candidato=085101ccafc6027f
+docs/assurance/mandate60/screenshots/mandate60_04_chords_real.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=69aba8bd8d5ce283 = candidato=69aba8bd8d5ce283
+docs/assurance/mandate60/screenshots/mandate60_05_rhythm_pattern.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=0f6e1b2434733e4d = candidato=0f6e1b2434733e4d
+docs/assurance/mandate60/screenshots/mandate60_06_stems_mixer.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=c834fb2508ffcc39 = candidato=c834fb2508ffcc39
+docs/assurance/mandate60/screenshots/mandate60_07_highway_seeked_solo.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=5d227ce20d532441 = candidato=5d227ce20d532441
+docs/assurance/reality_e2e_report.json	5001f2b5aa	1ea72c83e6 (M em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/reality_run_report.json	5c6a72b9a5	33ae32840e (M em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/screenshots/reality_desktop_active_listener_tuner.png	ausente	f713e611f0 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/screenshots/reality_desktop_band_arrangement.png	ausente	e732603c6d (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/screenshots/reality_desktop_equalizer.png	ausente	c8e52eb383 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/screenshots/reality_desktop_export_modal.png	ausente	5cf57465db (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/screenshots/reality_desktop_landing.png	85512019b4	9d35d4b8b7 (M em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/screenshots/reality_desktop_library.png	064e4d2420	2f12300813 (M em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/screenshots/reality_desktop_plans.png	9428c73e40	03650938a5 (M em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/screenshots/reality_desktop_play_selector.png	01a20d3158	223b2f3fb7 (M em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/screenshots/reality_desktop_spotify_resolution.png	45810b9a80	75cb5829ef (M em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/screenshots/reality_desktop_stems_mixer.png	ausente	c83d6200f9 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/screenshots/reality_desktop_synchronized_tab_player.png	ausente	3103a6e364 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/screenshots/reality_desktop_verified_catalog.png	c831073045	11b129ceb8 (M em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/screenshots/reality_mobile_converter.png	501b59e5c9	5a42a9fcfa (M em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/screenshots/reality_mobile_landing.png	a4a6e1ddc4	9258f1709f (M em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/assurance/test_fidelity.pdf	ausente	fa98bde816 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+docs/engineering/DATA_LIFECYCLE_AND_RETENTION.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=f2df022ab6d61f0e = candidato=f2df022ab6d61f0e
+docs/engineering/evidence/2026-12-11_231905_windows_native/00_environment.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=e659343f417e151b = candidato=e659343f417e151b
+docs/engineering/evidence/2026-12-11_231905_windows_native/01_npm_ci.log	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=f8301350f41abe76 = candidato=f8301350f41abe76
+docs/engineering/evidence/2026-12-11_231905_windows_native/02_tsc.log	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=e3b0c44298fc1c14 = candidato=e3b0c44298fc1c14
+docs/engineering/evidence/2026-12-11_231905_windows_native/03_vitest.log	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=529d837a6debe86b = candidato=529d837a6debe86b
+docs/engineering/evidence/2026-12-11_231905_windows_native/04_build.log	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=675872df01a96c84 = candidato=675872df01a96c84
+docs/engineering/evidence/2026-12-11_231905_windows_native/summary.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=845294dd6b8ced02 = candidato=845294dd6b8ced02
+docs/engineering/evidence/2026-12-11_directive004/midi_import/01_converter_midi_invalido.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=315dfebc972237aa = candidato=315dfebc972237aa
+docs/engineering/evidence/2026-12-11_directive004/midi_import/02_tab_importada_do_midi.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=28a01b8d81f8ad32 = candidato=28a01b8d81f8ad32
+docs/engineering/evidence/2026-12-11_directive004/midi_import/03_levada_medida_na_tab.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=702aad546d41b6f9 = candidato=702aad546d41b6f9
+docs/engineering/evidence/2026-12-11_directive004/midi_import/fixture_acordes_batidos.mid	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=8a578c1eaf72d6da = candidato=8a578c1eaf72d6da
+docs/engineering/evidence/2026-12-11_directive004/midi_import/fixture_corrompido.mid	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=d961123e74c1c6bd = candidato=d961123e74c1c6bd
+docs/engineering/evidence/2026-12-11_directive004/midi_import/fixture_escala_sol.mid	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=8d30f4c786a78602 = candidato=8d30f4c786a78602
+docs/engineering/evidence/2026-12-11_directive004/midi_import/midi_import_e2e_report.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=4692e96da07be23a = candidato=4692e96da07be23a
+docs/engineering/evidence/2026-12-11_directive005/01_biblioteca_anonima.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=7983cbe83d4dbdce = candidato=7983cbe83d4dbdce
+docs/engineering/evidence/2026-12-11_directive005/02_obra_em_quarentena.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=ea5a5766a1c63657 = candidato=ea5a5766a1c63657
+docs/engineering/evidence/2026-12-11_directive005/03_tab_importada_ascii.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=d57afdf1c0763c4e = candidato=d57afdf1c0763c4e
+docs/engineering/evidence/2026-12-11_directive005/directive005_e2e_report.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=c19b43ea42c6fa4b = candidato=c19b43ea42c6fa4b
+docs/engineering/evidence/2026-12-11_directive005/fixture_riff_dropd.mid	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=faa3817582bb4cf4 = candidato=faa3817582bb4cf4
+docs/engineering/evidence/2026-12-11_directive005/fixture_riff_dropd.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=d91efa9ea5f3c463 = candidato=d91efa9ea5f3c463
+docs/engineering/evidence/2026-12-11_directive005/independent_audit/audit-output.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=82afbab6a9b69cf1 = candidato=82afbab6a9b69cf1
+docs/engineering/evidence/2026-12-11_directive005/independent_audit/audit.mts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=01ee2ce90dd8b7d6 = candidato=01ee2ce90dd8b7d6
+docs/engineering/evidence/2026-12-11_directive005/independent_audit/followup-output.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=93f1cae4244ea118 = candidato=93f1cae4244ea118
+docs/engineering/evidence/2026-12-11_directive005/independent_audit/followup.mts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=81f543493b5b5a1e = candidato=81f543493b5b5a1e
+docs/engineering/evidence/2026-12-11_directive005/independent_audit/memdos-output.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=c1503a17ca58c5e0 = candidato=c1503a17ca58c5e0
+docs/engineering/evidence/2026-12-11_directive005/independent_audit/memdos.mts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=5f46e96c91ded516 = candidato=5f46e96c91ded516
+docs/engineering/evidence/2026-12-11_directive006/TRANSFER_NOTE.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=388f36b10452b191 = candidato=388f36b10452b191
+docs/engineering/evidence/2026-12-11_directive006/adversarial_A7_A9_A11_against_PRE005_code_HEAD_1350deb.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=80ae66f530cfc969 = candidato=80ae66f530cfc969
+docs/engineering/evidence/2026-12-11_directive006/adversarial_against_NEW_code.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=23dcdf765eff9d39 = candidato=23dcdf765eff9d39
+docs/engineering/evidence/2026-12-11_directive006/adversarial_against_OLD_code.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=0cbb2a3ea90c4e91 = candidato=0cbb2a3ea90c4e91
+docs/engineering/evidence/2026-12-11_directive006/baseline_sha256_before_006.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=c6f29f0b730057e7 = candidato=c6f29f0b730057e7
+docs/engineering/evidence/2026-12-11_directive006/bffAdversarial005_PRE005_failure_reasons.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=ad54b4ae0859a84c = candidato=ad54b4ae0859a84c
+docs/engineering/evidence/2026-12-11_directive006/bffAdversarial005_against_CURRENT.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=e958df665c54c99c = candidato=e958df665c54c99c
+docs/engineering/evidence/2026-12-11_directive006/bffAdversarial005_against_PRE005_HEAD_1350deb.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=cf5527e9fc04d638 = candidato=cf5527e9fc04d638
+docs/engineering/evidence/2026-12-11_directive006/e2e/01_tab_importada_musicxml.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=d42d5c9a56ed65aa = candidato=d42d5c9a56ed65aa
+docs/engineering/evidence/2026-12-11_directive006/e2e/02_poliglota_rejeitado.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=c4b6fc9e26bf1493 = candidato=c4b6fc9e26bf1493
+docs/engineering/evidence/2026-12-11_directive006/e2e/03_mp3_real_com_capa.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=612ba4970cc627a4 = candidato=612ba4970cc627a4
+docs/engineering/evidence/2026-12-11_directive006/e2e/directive006_e2e_report.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=3321515aa9358c1b = candidato=3321515aa9358c1b
+docs/engineering/evidence/2026-12-11_directive006/e2e/fixture_frase_dropd.musicxml	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=b3e104a594436e0c = candidato=b3e104a594436e0c
+docs/engineering/evidence/2026-12-11_directive006/e2e/fixture_poliglota.mp3	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=4ac758393219c184 = candidato=4ac758393219c184
+docs/engineering/evidence/2026-12-11_directive006/engine_runtime_benchmark.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=3014b2c27177a546 = candidato=3014b2c27177a546
+docs/engineering/evidence/2026-12-11_directive006/file_change_manifest.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=7057018baf8bcfa7 = candidato=7057018baf8bcfa7
+docs/engineering/evidence/2026-12-11_directive006/gp7_alphatab_spike.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=c88a211a14180043 = candidato=c88a211a14180043
+docs/engineering/evidence/2026-12-11_directive006/musicxml_export_fixture.musicxml	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=1b61ec829d74f177 = candidato=1b61ec829d74f177
+docs/engineering/evidence/2026-12-11_directive006/musicxml_w3c_examples_import.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=911907127dc89bc9 = candidato=911907127dc89bc9
+docs/engineering/evidence/2026-12-11_directive006/musicxml_xsd_validation.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=a3e5ec72210f79bf = candidato=a3e5ec72210f79bf
+docs/engineering/evidence/2026-12-11_directive006/vitest_full_suite_cloud_linux.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=eb11241433b0d432 = candidato=eb11241433b0d432
+docs/engineering/evidence/2026-12-11_directive007/baseline_sha256_before_007.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=fb8deeb02fe33f6a = candidato=fb8deeb02fe33f6a
+docs/engineering/evidence/2026-12-11_directive007/chord_recognition_AFTER.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=717ba77ca002122c = candidato=717ba77ca002122c
+docs/engineering/evidence/2026-12-11_directive007/chord_recognition_BEFORE.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=3c98457663134c58 = candidato=3c98457663134c58
+docs/engineering/evidence/2026-12-11_directive007/e2e/01_pratica_guiada_drop_d.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=31c7adc7c97df73d = candidato=31c7adc7c97df73d
+docs/engineering/evidence/2026-12-11_directive007/e2e/directive007_p1_e2e_report.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=abe857230adeec4f = candidato=abe857230adeec4f
+docs/engineering/evidence/2026-12-11_directive007/e2e_closure/01_tab_apos_fechamento.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=952833874502638d = candidato=952833874502638d
+docs/engineering/evidence/2026-12-11_directive007/e2e_closure/02_ouvinte_sem_microfone.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=6d77c51244890676 = candidato=6d77c51244890676
+docs/engineering/evidence/2026-12-11_directive007/e2e_closure/03_play_com_audio_enviado.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=75d8e4c6863a80ca = candidato=75d8e4c6863a80ca
+docs/engineering/evidence/2026-12-11_directive007/e2e_closure/04_partitura_alphatab_ANTES_tela_inteira.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=52988ed00039bfa9 = candidato=52988ed00039bfa9
+docs/engineering/evidence/2026-12-11_directive007/e2e_closure/04_partitura_alphatab_DEPOIS.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=55008dd367772788 = candidato=55008dd367772788
+docs/engineering/evidence/2026-12-11_directive007/e2e_closure/directive007_closure_e2e_report.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=754fef5ce8298ace = candidato=754fef5ce8298ace
+docs/engineering/evidence/2026-12-11_directive007/file_change_manifest.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=18c60ff8fa299860 = candidato=18c60ff8fa299860
+docs/engineering/evidence/2026-12-11_directive007/file_change_manifest_CLOSURE.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=253f7ca7f8da5152 = candidato=253f7ca7f8da5152
+docs/engineering/evidence/2026-12-11_directive007/functional_probes_synthetic.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=01f9c71d63235be4 = candidato=01f9c71d63235be4
+docs/engineering/evidence/2026-12-11_directive007/functional_probes_synthetic_AFTER_P1.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=c59a32a18894d69b = candidato=c59a32a18894d69b
+docs/engineering/evidence/2026-12-11_directive007/npm_audit_after.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=9fe47b2944fe9a9a = candidato=9fe47b2944fe9a9a
+docs/engineering/evidence/2026-12-11_directive007/npm_audit_before.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=bdaf426050236730 = candidato=bdaf426050236730
+docs/engineering/evidence/2026-12-11_directive007/p1_tests_against_NEW_code.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=c69e8b5897492959 = candidato=c69e8b5897492959
+docs/engineering/evidence/2026-12-11_directive007/p1_tests_against_OLD_code.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=44514607316648d4 = candidato=44514607316648d4
+docs/engineering/evidence/2026-12-11_directive007/redteam_tests_against_NEW_code.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=2a6f469aa8938249 = candidato=2a6f469aa8938249
+docs/engineering/evidence/2026-12-11_directive007/redteam_tests_against_OLD_code.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=7c503a5ef33c29ab = candidato=7c503a5ef33c29ab
+docs/engineering/evidence/2026-12-11_directive007/vitest_full_suite_cloud_linux.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=4fd3562417ee0dd9 = candidato=4fd3562417ee0dd9
+docs/engineering/evidence/2026-12-11_directive007/vitest_full_suite_cloud_linux_CLOSURE.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=24ea1580ea4ce201 = candidato=24ea1580ea4ce201
+docs/engineering/evidence/DIRECTIVE_008_INTEGRATION/FINAL_DECISIONS_REGISTER.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	alterado na D008 depois do pacote; gravado no PC e conferido por hash (1dc41543b8c304cd)
+docs/engineering/evidence/DIRECTIVE_008_INTEGRATION/FINAL_GIT_RECONCILIATION.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	alterado na D008 depois do pacote; gravado no PC e conferido por hash (9fcbb34383f53ffe)
+docs/engineering/evidence/DIRECTIVE_008_INTEGRATION/FINAL_GIT_RECONCILIATION_MATRIX.tsv	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	gerado nesta reconciliação; conferido no PC após a gravação (D008_DEVICE_VERIFY)
+docs/engineering/evidence/FINAL_SOVEREIGN_CLOSURE/ARCHITECTURE_TRACEABILITY.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=e49f546067813bac = candidato=e49f546067813bac
+docs/engineering/evidence/FINAL_SOVEREIGN_CLOSURE/AUTOMATION_CATALOG.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=918191b93ab4a613 = candidato=918191b93ab4a613
+docs/engineering/evidence/FINAL_SOVEREIGN_CLOSURE/COST_AND_EXECUTION_OPTIMIZATION.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=bdd86884887fdc02 = candidato=bdd86884887fdc02
+docs/engineering/evidence/FINAL_SOVEREIGN_CLOSURE/DELIVERY_MANIFEST.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=bf00383bb905cc77 = candidato=bf00383bb905cc77
+docs/engineering/evidence/FINAL_SOVEREIGN_CLOSURE/FINAL_CLOSURE_REPORT.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=290f3a2c4ec01320 = candidato=290f3a2c4ec01320
+docs/engineering/evidence/FINAL_SOVEREIGN_CLOSURE/FINAL_FINDINGS_REGISTER.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=f6a05d03ab7da7be = candidato=f6a05d03ab7da7be
+docs/engineering/evidence/FINAL_SOVEREIGN_CLOSURE/ORCHESTRATION_JIMI_STELLINE.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=21b06f46aa5ffbed = candidato=21b06f46aa5ffbed
+docs/engineering/evidence/FINAL_SOVEREIGN_CLOSURE/SECURITY_AND_DATA_RECOVERY_REPORT.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=4bb5075605d76db8 = candidato=4bb5075605d76db8
+docs/engineering/evidence/FINAL_SOVEREIGN_CLOSURE/SKILLS_CATALOG.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=97638f085efbbffc = candidato=97638f085efbbffc
+docs/engineering/evidence/FINAL_SOVEREIGN_CLOSURE/WINDOWS_E2E_HOMOLOGATION.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=25e6d8cb0c38be1b = candidato=25e6d8cb0c38be1b
+docs/engineering/evidence/FINAL_SOVEREIGN_CLOSURE/compute_closure_percentage.py	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=cd49b0d44c4867b5 = candidato=cd49b0d44c4867b5
+docs/engineering/evidence/FINAL_SOVEREIGN_CLOSURE/raw_cloud_linux/e2e_report.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=251af91990df47fe = candidato=251af91990df47fe
+docs/engineering/evidence/FINAL_SOVEREIGN_CLOSURE/raw_cloud_linux/eslint_full_repo.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=97346ef2c4507c4f = candidato=97346ef2c4507c4f
+docs/engineering/evidence/FINAL_SOVEREIGN_CLOSURE/raw_cloud_linux/ops/22-11-33-786Z_doctor.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=9ab693b4b443a31e = candidato=9ab693b4b443a31e
+docs/engineering/evidence/FINAL_SOVEREIGN_CLOSURE/raw_cloud_linux/ops/22-11-34-272Z_claims.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=57183c912c058101 = candidato=57183c912c058101
+docs/engineering/evidence/FINAL_SOVEREIGN_CLOSURE/raw_cloud_linux/ops/22-11-39-987Z_build.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=03c7ab89e0a4ab21 = candidato=03c7ab89e0a4ab21
+docs/engineering/evidence/FINAL_SOVEREIGN_CLOSURE/raw_cloud_linux/ops/22-11-57-972Z_backup.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=6284ca78cecf6df1 = candidato=6284ca78cecf6df1
+docs/engineering/evidence/FINAL_SOVEREIGN_CLOSURE/raw_cloud_linux/ops/22-12-04-029Z_restore-verify.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=03855ee64b02ac07 = candidato=03855ee64b02ac07
+docs/engineering/evidence/FINAL_SOVEREIGN_CLOSURE/raw_cloud_linux/ops/22-12-04-822Z_test-affected.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=0dbc8ed415c5a439 = candidato=0dbc8ed415c5a439
+docs/engineering/evidence/FINAL_SOVEREIGN_CLOSURE/raw_cloud_linux/ops/22-12-23-829Z_a11y.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=d0fb60ff578eacd6 = candidato=d0fb60ff578eacd6
+docs/engineering/evidence/FINAL_SOVEREIGN_CLOSURE/raw_cloud_linux/ops/22-13-32-624Z_security.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=fba2da3b1ff5479b = candidato=fba2da3b1ff5479b
+docs/engineering/evidence/FINAL_SOVEREIGN_CLOSURE/raw_cloud_linux/vitest_run1.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=d05ad51e35173897 = candidato=d05ad51e35173897
+docs/engineering/evidence/FINAL_SOVEREIGN_CLOSURE/raw_cloud_linux/vitest_run2.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=c18b44b4ac166f4e = candidato=c18b44b4ac166f4e
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/MISSION_LEDGER.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=4b18f8d2519e3533 = candidato=4b18f8d2519e3533
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/REQUIREMENTS_REGISTRY.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=ed74373b6525f6d5 = candidato=ed74373b6525f6d5
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/VERIFICATION_PASS.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=0bf6dfde79d7beb6 = candidato=0bf6dfde79d7beb6
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/adversarial_pass_local_backend.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=ce58577549161085 = candidato=ce58577549161085
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/e2e/01_tab_apos_fechamento.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=683546abc8dcfd48 = candidato=683546abc8dcfd48
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/e2e/02_ouvinte_sem_microfone.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=f5b47cdc82b82928 = candidato=f5b47cdc82b82928
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/e2e/03_play_com_audio_enviado.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=9caa89ea40fcc729 = candidato=9caa89ea40fcc729
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/e2e/directive007_closure_e2e_report.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=d1707652a95ede66 = candidato=d1707652a95ede66
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/eslint_full_repo.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=476c8d02f82e1db7 = candidato=476c8d02f82e1db7
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/node_version.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=17e666b140e321b5 = candidato=17e666b140e321b5
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/regressions_against_OLD_code.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=b9da41d7a5c0ffdd = candidato=b9da41d7a5c0ffdd
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/round2_addendum/adversarial_pass.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=bbce82e3161820b3 = candidato=bbce82e3161820b3
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/round2_addendum/e2e/01_tab_apos_fechamento.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=37d9c2c068624ae5 = candidato=37d9c2c068624ae5
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/round2_addendum/e2e/02_ouvinte_sem_microfone.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=e250d250c86d50af = candidato=e250d250c86d50af
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/round2_addendum/e2e/03_play_com_audio_enviado.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=31ee776a9be70fdd = candidato=31ee776a9be70fdd
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/round2_addendum/e2e/directive007_closure_e2e_report.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=92480d8444363e2c = candidato=92480d8444363e2c
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/round2_addendum/eslint_full_repo.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=8d939d56adb0036f = candidato=8d939d56adb0036f
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/round2_addendum/responsive/BEFORE_responsive_a11y_report.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=f99ac419741f7840 = candidato=f99ac419741f7840
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/round2_addendum/responsive/mobile_converter.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=5e1ad7dade4c459f = candidato=5e1ad7dade4c459f
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/round2_addendum/responsive/mobile_home.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=c81fa407cf56a585 = candidato=c81fa407cf56a585
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/round2_addendum/responsive/mobile_library.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=eeb47eec7ca603c4 = candidato=eeb47eec7ca603c4
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/round2_addendum/responsive/mobile_login.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=7141d55d5ff29bc9 = candidato=7141d55d5ff29bc9
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/round2_addendum/responsive/mobile_planos.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=1010c2516be0f651 = candidato=1010c2516be0f651
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/round2_addendum/responsive/mobile_play.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=256ca6c294c4a6f7 = candidato=256ca6c294c4a6f7
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/round2_addendum/responsive/mobile_register.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=e839823c489ab793 = candidato=e839823c489ab793
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/round2_addendum/responsive/mobile_setlists.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=a766766429ebd1e7 = candidato=a766766429ebd1e7
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/round2_addendum/responsive/mobile_settings.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=fe03250b14aa7892 = candidato=fe03250b14aa7892
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/round2_addendum/responsive/mobile_tab.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=24be3867efe477f1 = candidato=24be3867efe477f1
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/round2_addendum/responsive/responsive_a11y_report.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=a0460a578e7a8518 = candidato=a0460a578e7a8518
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/round2_addendum/upload/upload_30_3mb_recusado.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=32663ee951ea5cbf = candidato=32663ee951ea5cbf
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/round2_addendum/upload/upload_limits_report.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=bda18edc381c9ead = candidato=bda18edc381c9ead
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/round2_addendum/vitest_run1.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=b860b91ea9d9e06a = candidato=b860b91ea9d9e06a
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/round2_addendum/vitest_run2.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=ccb21db963531e79 = candidato=ccb21db963531e79
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/round3_verification_fixes/adversarial_pass.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=e068a4eb5270ea7d = candidato=e068a4eb5270ea7d
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/round3_verification_fixes/e2e/directive007_closure_e2e_report.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=2064f72822f81d6b = candidato=2064f72822f81d6b
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/round3_verification_fixes/eslint_full_repo.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=6262d85b3b440c14 = candidato=6262d85b3b440c14
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/round3_verification_fixes/responsive/responsive_a11y_report.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=1c62b9ad9e362f94 = candidato=1c62b9ad9e362f94
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/round3_verification_fixes/upload/upload_limits_report.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=42caac272b12df34 = candidato=42caac272b12df34
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/round3_verification_fixes/vitest_run1.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=b8e51c45e22e0144 = candidato=b8e51c45e22e0144
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/round3_verification_fixes/vitest_run2.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=26cfb0d312350e09 = candidato=26cfb0d312350e09
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/vitest_run1.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=d9dc5d493d1b98c3 = candidato=d9dc5d493d1b98c3
+docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/cloud_linux/vitest_run2.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=197ccde8475ef410 = candidato=197ccde8475ef410
+mission-assurance-2027/ADVERSARIAL_TEST_REPORT.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=74e7676a94168c62 = candidato=74e7676a94168c62
+mission-assurance-2027/ARCHITECTURE_REGISTRY.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=56b9e9f3bd44ddb8 = candidato=56b9e9f3bd44ddb8
+mission-assurance-2027/CATALOG_DECISION_REPORT_HD.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=ae7ec66771069f2d = candidato=ae7ec66771069f2d
+mission-assurance-2027/D007_AUTOMATION_AND_AGENT_INVENTORY.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=9b45f93ed898a667 = candidato=9b45f93ed898a667
+mission-assurance-2027/D007_CLOSURE_LEDGER.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=8111e5fdc50f8bc8 = candidato=8111e5fdc50f8bc8
+mission-assurance-2027/D007_FUNCTIONAL_INVENTORY.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=67721747bd68c3f1 = candidato=67721747bd68c3f1
+mission-assurance-2027/D007_GATES_AND_LEDGER.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=b0680b7527ac3e91 = candidato=b0680b7527ac3e91
+mission-assurance-2027/D007_MUSICAL_DOMAIN_MODEL_AND_INSTRUMENT_CONTRACTS.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=a4e8711d5c062d5e = candidato=a4e8711d5c062d5e
+mission-assurance-2027/DIRECTIVE_004_EXECUTION_LEDGER.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=85d13117037c9b59 = candidato=85d13117037c9b59
+mission-assurance-2027/DIRECTIVE_005_EXECUTION_LEDGER.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=ba3b50ab64c49274 = candidato=ba3b50ab64c49274
+mission-assurance-2027/DIRECTIVE_006_EXECUTION_LEDGER.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=a1ad9a4a72bbf764 = candidato=a1ad9a4a72bbf764
+mission-assurance-2027/EVIDENCE_LEDGER.jsonl	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=8392ff0e47a1a7f6 = candidato=8392ff0e47a1a7f6
+mission-assurance-2027/EVIDENCE_LEDGER.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=9b4ef87877ed73f6 = candidato=9b4ef87877ed73f6
+mission-assurance-2027/FINAL_HOMOLOGATION_REPORT.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=ed1f7abdb37af92a = candidato=ed1f7abdb37af92a
+mission-assurance-2027/FORMAT_LOSS_MATRIX.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=9151e0879d60f59d = candidato=9151e0879d60f59d
+mission-assurance-2027/INFRASTRUCTURE_AND_COST_REPORT.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=3dc1d586b5ec417a = candidato=3dc1d586b5ec417a
+mission-assurance-2027/LOCAL_FIRST_OPERATION_MAP.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=9c1a1d64235c210f = candidato=9c1a1d64235c210f
+mission-assurance-2027/MARKET_BENCHMARK_2026-12-11.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=e294478f69c6212b = candidato=e294478f69c6212b
+mission-assurance-2027/MARKET_INTELLIGENCE.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=bc15554d9c86b826 = candidato=bc15554d9c86b826
+mission-assurance-2027/ONTABS_2027_BASELINE_FORENSIC_REPORT.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=c2fd8d4922256f5d = candidato=c2fd8d4922256f5d
+mission-assurance-2027/ONTABS_2027_CONSOLIDATED_CLOSURE.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=1cebc71afbe55c10 = candidato=1cebc71afbe55c10
+mission-assurance-2027/ONTABS_2027_DEPENDENCY_AND_LICENSE_REGISTER.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=02249f4888f01605 = candidato=02249f4888f01605
+mission-assurance-2027/ONTABS_2027_DIGITAL_TWIN_ASSURANCE.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=a6b4fa373d8ff880 = candidato=a6b4fa373d8ff880
+mission-assurance-2027/ONTABS_2027_HUMAN_GATES.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=61981ca1615470c8 = candidato=61981ca1615470c8
+mission-assurance-2027/ONTABS_2027_MISSION_MANIFEST.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=e8fe8514bf208f8c = candidato=e8fe8514bf208f8c
+mission-assurance-2027/ONTABS_2027_PERSISTENCE_AND_RECOVERY_REPORT.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=8fd4e723ee62dd19 = candidato=8fd4e723ee62dd19
+mission-assurance-2027/ONTABS_2027_PROVIDER_CAPABILITY_MATRIX.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=ac30472b1fd9b6f4 = candidato=ac30472b1fd9b6f4
+mission-assurance-2027/ONTABS_2027_REQUIREMENT_TRACEABILITY.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=cf7bfaa80d34a512 = candidato=cf7bfaa80d34a512
+mission-assurance-2027/ONTABS_2027_SECURITY_AUDIT.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=def1df26419af3cc = candidato=def1df26419af3cc
+mission-assurance-2027/ONTABS_2027_SOURCE_SEPARATION_BENCHMARKS.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=55a451c7256c1baf = candidato=55a451c7256c1baf
+mission-assurance-2027/ONTABS_2027_UI_INTERACTION_COVERAGE.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=33bd92cc31a16c79 = candidato=33bd92cc31a16c79
+mission-assurance-2027/R005_PHYSICAL_VALIDATION_PROTOCOL.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=3a97818ad123dae6 = candidato=3a97818ad123dae6
+mission-assurance-2027/REPRODUCIBILITY_GUIDE.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=69e2da41fdfe86fe = candidato=69e2da41fdfe86fe
+mission-assurance-2027/VERIFIABILITY_REPORT.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=52328899fac2ec97 = candidato=52328899fac2ec97
+mission-assurance-2027/VERIFIABILITY_REQUIREMENTS.json	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=ae3a814c5f86fff1 = candidato=ae3a814c5f86fff1
+ontabs.config.local.example	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=ba539bf328b34465 = candidato=ba539bf328b34465
+package-lock.json	aed10b64a3	005ea068b6 → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=aa27e37f6a7145ab = candidato=aa27e37f6a7145ab
+package.json	2603ee7ca9	5b1f930bec → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=617a404f487fcd23 = candidato=617a404f487fcd23
+public/audio/comparative/bass_isolated.wav	ausente	781ca2f529 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/audio/comparative/electric_guitar_isolated.wav	ausente	e93a829162 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/audio/comparative/full_mix.wav	ausente	8f4b54b22f (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/audio/comparative/nylon_guitar_isolated.wav	ausente	fb2fe0f5f7 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/covers/song_1792464000925_u4ig.svg	ausente	c5009efc7a (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/covers/song_1792517449467_hjo3.svg	ausente	2cb3e5a8b5 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/covers/song_1794005132390_tufn.svg	ausente	406dc39457 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/covers/song_1794005138059_soep.svg	ausente	86a2add174 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/covers/song_1794019354044_q75o.svg	ausente	714031d7b5 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/covers/song_beatles_blackbird.svg	ausente	420bbbed2d (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/covers/song_common_saints_idris.svg	ausente	77330e1335 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/covers/song_common_saints_secret_song.svg	ausente	8b49b1bbdd (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/covers/song_common_saints_summer_sun.svg	ausente	634d5c0578 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/covers/song_demo_canon_rock.svg	ausente	8fb486b151 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/covers/song_khruangbin_texas_sun.svg	ausente	119dd66ba0 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/covers/song_men_i_trust_show_me_how.svg	ausente	a0d44042c5 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/covers/song_mpb_aguas_de_marco.svg	ausente	053eaae97c (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/covers/song_mpb_carinhoso.svg	ausente	001e5fb97e (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/covers/song_mpb_chega_de_saudade.svg	ausente	5e68423f6c (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/covers/song_mpb_como_nossos_pais.svg	ausente	1c5255adfc (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/covers/song_mpb_construcao.svg	ausente	dd3baaf61f (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/covers/song_mpb_garota_de_ipanema.svg	ausente	47c06031c3 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/covers/song_mpb_mas_que_nada.svg	ausente	acffbeb690 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/covers/song_mpb_sampa.svg	ausente	65c39b6d28 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/covers/song_pink_floyd_wish_you_were_here.svg	ausente	c7021d593b (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/covers/song_stones_angie.svg	ausente	2ccb062320 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/covers/song_stones_paint_it_black.svg	ausente	e6b35f8be5 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/covers/song_stones_satisfaction.svg	ausente	4bbb0c92fe (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/covers/song_stones_sympathy_for_the_devil.svg	ausente	73f0a2bd78 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/covers/song_stones_wild_horses.svg	ausente	3490ce85b7 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/covers/song_thee_sacred_souls_its_our_love.svg	ausente	68f32a4021 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/font/Bravura-OFL.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=c24929be7028026a = candidato=c24929be7028026a
+public/font/Bravura.otf	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=883a86a8cfe77db6 = candidato=883a86a8cfe77db6
+public/font/Bravura.woff	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=22a46a8480b8eeca = candidato=22a46a8480b8eeca
+public/font/Bravura.woff2	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=181e0e7c4889f9ad = candidato=181e0e7c4889f9ad
+public/soundfonts/acoustic_bass.js	ausente	1981e3c2cc (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/soundfonts/acoustic_guitar_nylon.js	ausente	c213c2d25e (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/soundfonts/acoustic_guitar_steel.js	ausente	1d7df14fd0 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/soundfonts/distortion_guitar.js	ausente	d60c1c5fc8 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/soundfonts/electric_bass_finger.js	ausente	7214a16486 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/soundfonts/electric_guitar_clean.js	ausente	d0ed01735a (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+public/soundfonts/overdriven_guitar.js	ausente	7e67435e91 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+screenshots/mandate21_01_library_official_metadata.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=26994843b7c3e52d = candidato=26994843b7c3e52d
+screenshots/mandate21_02_camada_a_official_recording_modal.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=f71b0e1a1c6e8b86 = candidato=f71b0e1a1c6e8b86
+screenshots/mandate21_03_pregame_instrument_and_minus_mode.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=4bec2b3478ea0ba2 = candidato=4bec2b3478ea0ba2
+screenshots/mandate21_04_highway_with_synchronized_lyrics.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=0316667ed75526df = candidato=0316667ed75526df
+screenshots/mandate21_05_equalizer_modal_in_game.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=ffa7150bacaf7550 = candidato=ffa7150bacaf7550
+screenshots/mandate21_debug_play_page.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=fb09a9c6f2248eef = candidato=fb09a9c6f2248eef
+screenshots/mandate22_01_play_construcao_mpb.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=8dff0683eb79a55e = candidato=8dff0683eb79a55e
+screenshots/mandate22_02_play_summer_sun_highway.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=8fdb0ed9f0d56adb = candidato=8fdb0ed9f0d56adb
+screenshots/mandate22_03_play_satisfaction_rock.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=4507966f99de6d12 = candidato=4507966f99de6d12
+screenshots/mandate22_04_tab_viewer_interactive.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=e0f1ee117a78c433 = candidato=e0f1ee117a78c433
+screenshots/mandate22_05_active_listener_tuner.png	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=e0cb5682ce5347de = candidato=e0cb5682ce5347de
+scripts/audit/gen_utility_subset.py	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=13e6df2c6ad1f21d = candidato=13e6df2c6ad1f21d
+scripts/audit/orphanAudioReport.mts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=62c00a3fe5d1640a = candidato=62c00a3fe5d1640a
+scripts/audit/responsiveA11yAudit.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=36a3b2c8498368ae = candidato=36a3b2c8498368ae
+scripts/audit/uploadLimitsE2E.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=b29e1514dba169c9 = candidato=b29e1514dba169c9
+scripts/benchmarks/engineRuntimeBenchmark.mts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=262df23b33483717 = candidato=262df23b33483717
+scripts/buildCompleteItsOurLove227s.ts	ausente	040946a1b8 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+scripts/defectReproductionPack.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=903ee714ff2fcb7c = candidato=903ee714ff2fcb7c
+scripts/definitiveAcceptanceE2E.ts	ausente	8a2f418a17 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+scripts/deliver_git.ps1	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=64fedd8c94ae0588 = candidato=64fedd8c94ae0588
+scripts/evaluatePerStemQuality.py	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=1b39de4910645115 = candidato=1b39de4910645115
+scripts/generateAuthenticSongAudio.ts	ausente	fc67a503e4 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+scripts/generateComparativeAudio.ts	ausente	28a1e1930c → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=347279440a9189ba = candidato=347279440a9189ba
+scripts/git_delivery_commit_message.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=37d44285a692d2c6 = candidato=37d44285a692d2c6
+scripts/git_delivery_manifest.txt	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	gerado nesta reconciliação; conferido no PC após a gravação (D008_DEVICE_VERIFY)
+scripts/inventory/chordRecognitionEval.mts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=54af7df7d3dab855 = candidato=54af7df7d3dab855
+scripts/inventory/probeFunctionalInventory.mts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=99684c1d0a1c1e1a = candidato=99684c1d0a1c1e1a
+scripts/manifest_hash.ps1	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=4782e5e393b4f3a3 = candidato=4782e5e393b4f3a3
+scripts/measureMetronomeStability.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=249eae79ecc374e6 = candidato=249eae79ecc374e6
+scripts/neuralStemWorker.py	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=c71229daaa2cb3a5 = candidato=c71229daaa2cb3a5
+scripts/ops/__tests__/ontabs-ops.test.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=84b1d72e4dae7351 = candidato=84b1d72e4dae7351
+scripts/ops/__tests__/skills.test.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=7a8b6e147d307601 = candidato=7a8b6e147d307601
+scripts/ops/ontabs-ops.mts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=bcad2e7b8ad8be6d = candidato=bcad2e7b8ad8be6d
+scripts/patchCatalogAndCovers.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=44f33050a756155c = candidato=44f33050a756155c
+scripts/patchLibraryMetadata.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=6b0b46abe8ea11ae = candidato=6b0b46abe8ea11ae
+scripts/patchMandate52ItsOurLoveAndPurgeFakeAudio.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=57152a41d183d85d = candidato=57152a41d183d85d
+scripts/populateRichMusicLibrary.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=eba6b72f288e4c4a = candidato=eba6b72f288e4c4a
+scripts/r005/evaluateRecordings.mts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=981d7337395fc2ce = candidato=981d7337395fc2ce
+scripts/realityE2E.ts	68d1f40313	658975b73c (M em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+scripts/security/adversarialPassMaster.mts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=883aa11b7dc58b22 = candidato=883aa11b7dc58b22
+scripts/security/collect_windows_security_baseline.ps1	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=034a96f215f29120 = candidato=034a96f215f29120
+scripts/spikes/gp7_alphatab_spike.mts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=4bab3a51bfdce505 = candidato=4bab3a51bfdce505
+scripts/start_tunnel.ps1	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=eede013240a8a450 = candidato=eede013240a8a450
+scripts/testSoundfont.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=b287a48f299be762 = candidato=b287a48f299be762
+scripts/validate_native_windows.ps1	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=df05db6ffc139618 = candidato=df05db6ffc139618
+scripts/verifiabilityEngine.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=c7ce811368b5c422 = candidato=c7ce811368b5c422
+scripts/verifyDirective005E2E.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=248907a1a1e115a8 = candidato=248907a1a1e115a8
+scripts/verifyDirective006E2E.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=d352c410dcc952dd = candidato=d352c410dcc952dd
+scripts/verifyDirective007ClosureE2E.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=91a585c2d5c280e3 = candidato=91a585c2d5c280e3
+scripts/verifyDirective007P1E2E.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=91c48e744dd75409 = candidato=91c48e744dd75409
+scripts/verifyGameAndLibraryE2E.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=b9ee5ef9c434922b = candidato=b9ee5ef9c434922b
+scripts/verifyGate0AndMusicalEnginesE2E.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=e2d54def6bf19b2d = candidato=e2d54def6bf19b2d
+scripts/verifyMandate21E2E.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=59aa9899473478d8 = candidato=59aa9899473478d8
+scripts/verifyMandate22E2E.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=e5f44122e274abdf = candidato=e5f44122e274abdf
+scripts/verifyMandate31AudioAndSync.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=191e7f0bf9166d83 = candidato=191e7f0bf9166d83
+scripts/verifyMandate40Multigenre.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=cca7118351f41119 = candidato=cca7118351f41119
+scripts/verifyMandate40ShowMeHow.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=f7510737fed2541e = candidato=f7510737fed2541e
+scripts/verifyMandate50MultigenreRealAudio.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=8c04579d26b623fb = candidato=8c04579d26b623fb
+scripts/verifyMandate50ShowMeHowRealAudio.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=bc1dd18f7050a0fd = candidato=bc1dd18f7050a0fd
+scripts/verifyMandate51MultiSensoryAudit.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=985404618c698ea7 = candidato=985404618c698ea7
+scripts/verifyMandate52MultiSensoryAudit.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=248750d7442e8dc6 = candidato=248750d7442e8dc6
+scripts/verifyMandate53MasterExecution.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=9733b99ab2cbaf52 = candidato=9733b99ab2cbaf52
+scripts/verifyMandate60FullExperienceE2E.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=10aa45e378d435ad = candidato=10aa45e378d435ad
+scripts/verifyMandateFinalE2E.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=5cc7c2247ab60542 = candidato=5cc7c2247ab60542
+scripts/verifyMidiImportJourneyE2E.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=37480978689958d1 = candidato=37480978689958d1
+scripts/verifyPdfFidelity.ts	ausente	35c52066dd (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+scripts/verifyPlayHighwaySonicRealismE2E.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=922ac4e942ec3868 = candidato=922ac4e942ec3868
+scripts/verifyTabExperienceE2E.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=3e778e14a25d9fc5 = candidato=3e778e14a25d9fc5
+scripts/verifyUiRoutesE2E.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=474a7c3a8d6fe767 = candidato=474a7c3a8d6fe767
+skills/ontabs-architecture-closure/SKILL.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=4c4a838d05ab11ea = candidato=4c4a838d05ab11ea
+skills/ontabs-data-recovery/SKILL.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=6cf9e943f1f9d67a = candidato=6cf9e943f1f9d67a
+skills/ontabs-product-claims-audit/SKILL.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=1213c11da40af6fb = candidato=1213c11da40af6fb
+skills/ontabs-release-integrity/SKILL.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=2f074b6bd7e48e0f = candidato=2f074b6bd7e48e0f
+skills/ontabs-runtime-diagnostics/SKILL.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=26545c4688eba16b = candidato=26545c4688eba16b
+skills/ontabs-security-audit/SKILL.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=d267231e48eeccea = candidato=d267231e48eeccea
+skills/ontabs-test-orchestration/SKILL.md	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=aaa14179932c12b0 = candidato=aaa14179932c12b0
+src/components/ActiveListenerWidget.tsx	d4a7c0758c	928d453d42 → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=dd09a59d6b0091b5 = candidato=dd09a59d6b0091b5
+src/components/AlphaTabViewer.tsx	ausente	cea265f39a → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=33538019f1a84d74 = candidato=33538019f1a84d74
+src/components/ChordDiagramWidget.tsx	ausente	3eb4d3e09f → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=8d7ed6e532f40ec7 = candidato=8d7ed6e532f40ec7
+src/components/ComparativeAudioDemonstrator.tsx	ausente	1f49175457 → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=673f864d78f87415 = candidato=673f864d78f87415
+src/components/Navigation.tsx	e2e3690f7c	e2e3690f7c → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=029e76f9f0a30e23 = candidato=029e76f9f0a30e23
+src/components/StemsMixerWidget.tsx	ausente	9bc8117ce7 → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=8757c8b1ca8be384 = candidato=8757c8b1ca8be384
+src/components/StrummingPatternWidget.tsx	ausente	ad1640c52d → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=f4d4b01f8d1aebd6 = candidato=f4d4b01f8d1aebd6
+src/components/SynchronizedTabPlayer.tsx	ausente	3e676085ab → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=8781f289929a2a8e = candidato=8781f289929a2a8e
+src/components/TabExportModal.tsx	ausente	316bd09294 → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=ffb30d69d860a042 = candidato=ffb30d69d860a042
+src/components/__tests__/AlphaTabViewer.test.tsx	ausente	2a42c98482 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/components/__tests__/SynchronizedTabPlayer.test.tsx	ausente	f85576d041 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/components/ui/Button.tsx	67fbe4aa3e	67fbe4aa3e → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=e104c5040510fd79 = candidato=e104c5040510fd79
+src/engine/__tests__/activeListenerEvolution.test.ts	ausente	092949a920 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/engine/__tests__/asciiRoundTrip.test.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=d1b157396e696999 = candidato=d1b157396e696999
+src/engine/__tests__/audioAnalysisIntegration.test.ts	b2835e5a68	f8395b44f3 → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=3ef698dbf1e616a6 = candidato=3ef698dbf1e616a6
+src/engine/__tests__/deepMusicalIntelligenceAndFidelity.test.ts	ausente	cd22431fc5 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/engine/__tests__/directive004Regressions.test.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=97f48f36864e6a98 = candidato=97f48f36864e6a98
+src/engine/__tests__/directive007MusicalCorrectness.test.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=d3d79772a51384d2 = candidato=d3d79772a51384d2
+src/engine/__tests__/exportFidelity.test.ts	ausente	1fa78e09f0 → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=c82170b8983ccd2f = candidato=c82170b8983ccd2f
+src/engine/__tests__/groundTruthComparative.test.ts	ausente	9a0a77963a (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/engine/__tests__/instrumentArrangementAndCompliance.test.ts	ausente	941887544d → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=9d7d4930a3ff5a7f = candidato=9d7d4930a3ff5a7f
+src/engine/__tests__/instrumentFidelityAndHighwayPitch.test.ts	ausente	ee9e367576 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/engine/__tests__/instrumentPipelines.test.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=bd9942de59f0e1d4 = candidato=bd9942de59f0e1d4
+src/engine/__tests__/instrumentRealismAndHighway.test.ts	ausente	71da82bddb (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/engine/__tests__/metronomeEngine.test.ts	ausente	e32897d55b (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/engine/__tests__/midiRoundTrip.test.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=37b6cea862818a7c = candidato=37b6cea862818a7c
+src/engine/__tests__/musicTheoryEngine.test.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=2f93d30877e4b61d = candidato=2f93d30877e4b61d
+src/engine/__tests__/musicXmlRoundTrip.test.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=933d5a5bcb84038b = candidato=933d5a5bcb84038b
+src/engine/__tests__/pcmAudioValidation.test.ts	ausente	3696003b96 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/engine/__tests__/realAudioConversionE2E.test.ts	ausente	2be4dd6b1f → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=26bf36933b1373a7 = candidato=26bf36933b1373a7
+src/engine/__tests__/realInstrumentGroundTruth.test.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=ea10db1f2771aa4f = candidato=ea10db1f2771aa4f
+src/engine/__tests__/sessionClockAndSolo.test.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=7fb6ea27c9f1ea8d = candidato=7fb6ea27c9f1ea8d
+src/engine/__tests__/strummingAndAntithesis.test.ts	ausente	57ae280f5f → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=1843e16efe66a5b9 = candidato=1843e16efe66a5b9
+src/engine/__tests__/strummingDerivation.test.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=1ff022b007fff29a = candidato=1ff022b007fff29a
+src/engine/__tests__/summerSunMandateRegression.test.ts	ausente	4382318bb0 → modificado no workspace	INTEGRAR (commit de integração D008)	alterado na D008 depois do pacote; gravado no PC e conferido por hash (c6c7ccf30b58df59)
+src/engine/__tests__/tabExportAndEditor.test.ts	ausente	a17135e490 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/engine/__tests__/transcriptionBenchmark.test.ts	ausente	574bebb412 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/engine/__tests__/universalLibraryValidation.test.ts	ausente	b1ccbb6abc → modificado no workspace	INTEGRAR (commit de integração D008)	alterado na D008 depois do pacote; gravado no PC e conferido por hash (be5c76c56f4fc583)
+src/engine/activeListener.ts	b8f6ce8cae	b8f6ce8cae → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=10641ca6cac28996 = candidato=10641ca6cac28996
+src/engine/asciiTabImport.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=efd1b9bdc623ac59 = candidato=efd1b9bdc623ac59
+src/engine/audioAnalysis.ts	ae8c242f22	ae8c242f22 → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=fdc9cb204cfcfb05 = candidato=fdc9cb204cfcfb05
+src/engine/audioIntelligenceEngine.ts	ausente	4cfe80a16a → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=83b00f8fcd65b3e9 = candidato=83b00f8fcd65b3e9
+src/engine/audioSourceTruth.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=7a2b61da8576c11a = candidato=7a2b61da8576c11a
+src/engine/canonicalMusicModel.ts	ausente	2ed42bed86 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/engine/chords.ts	13d5156847	13d5156847 → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=550412cf120aa717 = candidato=550412cf120aa717
+src/engine/deepSearchEngine.ts	ausente	d79b3bec98 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/engine/fretOptimization.ts	f6deec5eab	f6deec5eab → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=14b29a3b01ce4464 = candidato=14b29a3b01ce4464
+src/engine/harmony/__tests__/dualChordEngine.test.ts	ausente	6c88d0a1f3 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/engine/harmony/dualChordEngine.ts	ausente	f67d38305a (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/engine/index.ts	dbc2fded4c	76886ffddd (M em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/engine/instrumentArrangementEngine.ts	ausente	bbe933dbd0 → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=dfe4456eb85e9291 = candidato=dfe4456eb85e9291
+src/engine/instrumentEngine.ts	ausente	a18a269ba1 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/engine/instrumentPipelines.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=a33f94977a0caeea = candidato=a33f94977a0caeea
+src/engine/instrumentRealismEngine.ts	ausente	40a211b898 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/engine/instrumentSynthesizer.ts	ausente	6a6af573fc (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/engine/keyDetection.ts	a372893821	803f11115d (M em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/engine/metronomeEngine.ts	ausente	4fa0845adb → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=698d039dc4ee3ca9 = candidato=698d039dc4ee3ca9
+src/engine/midiImport.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=5e9a68b63539dfae = candidato=5e9a68b63539dfae
+src/engine/musicTheoryEngine.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=a685189175c59ee0 = candidato=a685189175c59ee0
+src/engine/musicXmlCodec.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=bfd9ea95c5142e69 = candidato=bfd9ea95c5142e69
+src/engine/notation/__tests__/alphaTexAdapter.test.ts	ausente	f02051e3f5 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/engine/notation/alphaTexAdapter.ts	ausente	7d22f9e130 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/engine/performanceEngine.ts	ausente	a95e16ae12 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/engine/sessionClock.ts	ausente	5c596518d5 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/engine/soloArrangementEngine.ts	ausente	586930b755 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/engine/soundfontBank.ts	ausente	53c44cfb89 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/engine/stemSeparation.ts	1c9492fe02	668ec257b5 → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=47a176bd40df78df = candidato=47a176bd40df78df
+src/engine/stemsMixer.ts	df8a5e6667	e54d464cf4 → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=b5c4bf3250e42305 = candidato=b5c4bf3250e42305
+src/engine/strummingPattern.ts	ausente	19b131b89a → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=4cada9d45fc37db7 = candidato=4cada9d45fc37db7
+src/engine/tabEditor.ts	ausente	46a39ace6b (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/engine/tabExport.ts	ausente	8c515c0696 → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=bde562cc289c2bcd = candidato=bde562cc289c2bcd
+src/engine/universalMusicEngine.ts	ausente	e2d92e4295 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/features/play/PlayScreen.tsx	e1f7fab885	14742f0aa8 → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=644ebd5023257059 = candidato=644ebd5023257059
+src/features/play/__tests__/audioSourcePill.test.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=30ce6070629f1217 = candidato=30ce6070629f1217
+src/features/play/__tests__/gameplayExperienceE2E.test.ts	ausente	bbe365e9b6 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/features/play/__tests__/highwayInteractiveFidelity.test.ts	ausente	d0cb91ba26 (A em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/features/play/__tests__/playEngine.test.ts	ce8d20b898	ca7adcfa92 (M em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/features/play/audioEngine.ts	ba2d0484ed	36c0d6aee2 → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=2c53ae64e928d3ac = candidato=2c53ae64e928d3ac
+src/features/play/chartGenerator.ts	302f42d3de	5753e93008 (M em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/features/play/components/EqualizerModal.tsx	ausente	6cef9d70ca → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=67096457de82dfa9 = candidato=67096457de82dfa9
+src/features/play/components/HUD.tsx	dd96d95edb	9027c7de4f (M em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/features/play/components/Highway.tsx	a207bfe8fc	9eec3b76c8 (M em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/features/play/components/LearnModeTabs.tsx	d78eab26cc	102ecda54a (M em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/features/play/components/OfficialRecordingModal.tsx	ausente	06d8bb4d35 → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=18b0329f4a9d471b = candidato=18b0329f4a9d471b
+src/features/play/components/SynchronizedLyricsWidget.tsx	ausente	7194c13497 → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=e019b857c6029718 = candidato=e019b857c6029718
+src/features/play/components/TouchControls.tsx	574740b751	d60f5643c8 (M em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/features/play/gameEngine.ts	521da3033d	7ff21137e2 (M em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/features/play/gamepadManager.ts	1e503c0338	a7399847cd (M em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/features/play/hooks/useGameEngine.ts	ede877cabe	04e71f0be2 (M em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/features/play/inputManager.ts	9036271de1	991d1aa402 (M em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/features/play/play.css	5f185047af	5f185047af → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=b84b6bffe770e440 = candidato=b84b6bffe770e440
+src/features/play/types.ts	fb69274524	6407e2be44 (M em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+src/main.tsx	7caf8698c7	7caf8698c7 → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=5810bf4974a35355 = candidato=5810bf4974a35355
+src/pages/ConverterPage.tsx	8a544a9ff8	8a544a9ff8 → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=65b0e708fd299fcc = candidato=65b0e708fd299fcc
+src/pages/HomePage.tsx	738be1b487	738be1b487 → modificado no workspace	INTEGRAR (commit de integração D008)	alterado na D008 depois do pacote; gravado no PC e conferido por hash (a55dc94d81d0f478)
+src/pages/LibraryPage.tsx	30b5bb9866	277b5a9737 → modificado no workspace	INTEGRAR (commit de integração D008)	alterado na D008 depois do pacote; gravado no PC e conferido por hash (a6d1e950004fb14a)
+src/pages/PlansPage.tsx	7e0b69f37f	7e0b69f37f → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=543db270f22b71f8 = candidato=543db270f22b71f8
+src/pages/PlayPage.tsx	dadc0a04cc	80d22459f7 → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=e931af7d6d47b376 = candidato=e931af7d6d47b376
+src/pages/RegisterPage.tsx	08b3375694	08b3375694 → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=7ead400a33464cfa = candidato=7ead400a33464cfa
+src/pages/SettingsPage.tsx	2419ee9e79	2419ee9e79 → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=de10c3db8cef49b9 = candidato=de10c3db8cef49b9
+src/pages/TabViewerPage.tsx	a99b6c1c93	6490e83f66 → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=aeb0ae50f4876901 = candidato=aeb0ae50f4876901
+src/pages/__tests__/LibraryPage.test.tsx	7068529a53	7068529a53 → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=0c527dee1945a76b = candidato=0c527dee1945a76b
+src/pages/__tests__/SettingsPage.test.tsx	91a11ed133	91a11ed133 → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=889e36cf5f29c9ef = candidato=889e36cf5f29c9ef
+src/pages/__tests__/productClaims.test.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	alterado na D008 depois do pacote; gravado no PC e conferido por hash (bd578b325e6a2550)
+src/server/__tests__/accessStateMachine.test.ts	9dcfc55eee	9dcfc55eee → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=2d72e0ff9628b183 = candidato=2d72e0ff9628b183
+src/server/__tests__/adminAuthorization.test.ts	957bba6334	225406487e → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=59c3151cbd037ea6 = candidato=59c3151cbd037ea6
+src/server/__tests__/bffAdversarial005.test.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=809dc307a2157506 = candidato=809dc307a2157506
+src/server/__tests__/bffDirective006.test.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=f03c85b705fbd4ec = candidato=f03c85b705fbd4ec
+src/server/__tests__/helpers/sessionAuth.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=3e22f464800c53ef = candidato=3e22f464800c53ef
+src/server/__tests__/masterClosureRegressions.test.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=fd4d1de8a16b6771 = candidato=fd4d1de8a16b6771
+src/server/__tests__/mediaValidator.test.ts	12ec543ddc	12ec543ddc → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=83986354297045a8 = candidato=83986354297045a8
+src/server/__tests__/redTeamDirective007.test.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=29f6a54d962e9b1a = candidato=29f6a54d962e9b1a
+src/server/__tests__/referentialIntegrity.test.ts	6d6439b456	ba806a84a7 → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=4c7362e86fc49292 = candidato=4c7362e86fc49292
+src/server/__tests__/securityHardening.test.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=8d113d528c4063d8 = candidato=8d113d528c4063d8
+src/server/__tests__/serverIntegration.test.ts	580f70ff22	f4ee8c7b90 → modificado no workspace	INTEGRAR (commit de integração D008)	alterado na D008 depois do pacote; gravado no PC e conferido por hash (e2f3f23e101958dc)
+src/server/__tests__/sessionCookieCsrf.test.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=ba26a003578833a7 = candidato=ba26a003578833a7
+src/server/accessStateMachine.ts	bd6a09b627	bd6a09b627 → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=c596d774b5fb3e9e = candidato=c596d774b5fb3e9e
+src/server/auth.ts	82d0edeaed	82d0edeaed → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=0bafd70a65686008 = candidato=0bafd70a65686008
+src/server/contentGovernance.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=3e101052398564e5 = candidato=3e101052398564e5
+src/server/db.ts	954de84d36	470b9c3dc9 → modificado no workspace	INTEGRAR (commit de integração D008)	alterado na D008 depois do pacote; gravado no PC e conferido por hash (4b3b31c0ae8253e3)
+src/server/mediaValidator.ts	6bc1999033	6bc1999033 → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=e0b93443d4c6e199 = candidato=e0b93443d4c6e199
+src/server/requestGuards.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=b7baf53ff1dca3d5 = candidato=b7baf53ff1dca3d5
+src/server/routes.ts	d3fe021fd8	47dbbc1eaf → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=abcb871c7d87fb72 = candidato=abcb871c7d87fb72
+src/server/server.ts	80af8024ec	80af8024ec → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=f02df6f1a6db8fa8 = candidato=f02df6f1a6db8fa8
+src/server/sessionCookies.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=134c5c4e7a564281 = candidato=134c5c4e7a564281
+src/services/authService.ts	3f8a073b8f	3f8a073b8f → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=0409f57a0f6c2e55 = candidato=0409f57a0f6c2e55
+src/services/conversionService.ts	54931d6a39	84bef6773d → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=ef338e8d667db445 = candidato=ef338e8d667db445
+src/services/musicService.ts	30ad53c07a	243573f0cc → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=45165e2e1859bd63 = candidato=45165e2e1859bd63
+src/services/sessionClient.ts	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=6c827cf5b55e758e = candidato=6c827cf5b55e758e
+src/services/setlistService.ts	07874d823b	07874d823b → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=84b52f84ff1a4e7b = candidato=84b52f84ff1a4e7b
+src/services/tabService.ts	46a0832f89	46a0832f89 → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=7f58f54f53dba728 = candidato=7f58f54f53dba728
+src/styles/global.css	9d7aebf43a	9d7aebf43a → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=a5c0a785a24ae296 = candidato=a5c0a785a24ae296
+src/styles/utilities-subset.css	ausente	ausente → novo (não rastreado)	INTEGRAR (commit de integração D008)	sha256 PC=7e3c2fed4d955653 = candidato=7e3c2fed4d955653
+src/types/domain.ts	a3f0989958	956ffa3ae6 (M em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+tsconfig.app.tsbuildinfo	c8fba4375e	a62dc97afc (M em commit do branch)	INTEGRAR (já commitado no branch, ausente da main)	git diff 1948239..1350deb
+vite.config.ts	f9c1e54526	f9c1e54526 → modificado no workspace	INTEGRAR (commit de integração D008)	sha256 PC=958f3731c22f59c4 = candidato=958f3731c22f59c4
+.github/workflows/ontabs-ci.yml	—	—	EXCLUIR: CI nova; publicação/deploy exige autorização específica (§2)	git status do PC
+vercel.json	—	—	EXCLUIR: configuração de hospedagem/deploy (§2)	git status do PC
+docs/engineering/evidence/*_windows_security_baseline/*	—	—	EXCLUIR: expõe a configuração de segurança da máquina do CTO	git status do PC
+mission-assurance-2027/AEGIS_SECURITY_BASELINE.md; aegis_file_hashes.txt	—	—	EXCLUIR: detalhes de outro sistema (AEGIS, somente leitura)	git status do PC
+*.tsbuildinfo	—	—	EXCLUIR: artefato de compilação	git status do PC
+artifacts/; backups/; data/* (exceto data/music-library/); uploads/	—	—	EXCLUIR: gerados ou dados reais do usuário (.gitignore)	git status do PC
+ontabs.config.local	—	—	EXCLUIR: segredos locais (código de convite); .gitignore (*.local)	git status do PC

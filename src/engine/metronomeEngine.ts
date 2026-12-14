@@ -10,10 +10,12 @@
 // - Suporta compassos 4/4, 3/4, 2/4 e 6/8 e Tap Tempo integrado.
 
 export type MetronomeTimeSignature = '4/4' | '3/4' | '2/4' | '6/8';
+export type MetronomeSubdivision = 'quarter' | 'eighth' | 'sixteenth' | 'triplet';
 
 export interface MetronomeConfig {
   bpm: number;
   timeSignature: MetronomeTimeSignature;
+  subdivision?: MetronomeSubdivision;
   volume: number; // 0.0 a 1.5
 }
 
@@ -26,6 +28,7 @@ export class MetronomeEngine {
   private masterGain: GainNode | null = null;
   private bpm: number = 120;
   private timeSignature: MetronomeTimeSignature = '4/4';
+  private subdivision: MetronomeSubdivision = 'quarter';
   private volume: number = 0.8;
   private isRunning: boolean = false;
   private currentBeat: number = 1;
@@ -62,9 +65,12 @@ export class MetronomeEngine {
       if (AudioCtxClass) {
         this.audioCtx = new AudioCtxClass();
       } else {
-        // Fallback seguro para testes unitários em Node.js
+        // Fallback seguro para testes unitários em Node.js com relógio monotônico real
+        const startPerfMs = performance.now();
         this.audioCtx = {
-          currentTime: 0,
+          get currentTime() {
+            return (performance.now() - startPerfMs) / 1000;
+          },
           state: 'running',
           destination: {} as any,
           createGain: () =>
@@ -130,6 +136,28 @@ export class MetronomeEngine {
 
   getTimeSignature(): MetronomeTimeSignature {
     return this.timeSignature;
+  }
+
+  setSubdivision(sub: MetronomeSubdivision): void {
+    this.subdivision = sub;
+  }
+
+  getSubdivision(): MetronomeSubdivision {
+    return this.subdivision;
+  }
+
+  getSubdivisionFactor(): number {
+    switch (this.subdivision) {
+      case 'eighth':
+        return 2;
+      case 'triplet':
+        return 3;
+      case 'sixteenth':
+        return 4;
+      case 'quarter':
+      default:
+        return 1;
+    }
   }
 
   getBeatsPerMeasure(): number {
@@ -296,7 +324,7 @@ export class MetronomeEngine {
       this.currentBeat = this.currentBeat >= beatsPerMeasure ? 1 : this.currentBeat + 1;
     }
 
-    this.timerId = window.setTimeout(this.scheduleTicks, scheduleIntervalMs);
+    this.timerId = globalThis.setTimeout(this.scheduleTicks, scheduleIntervalMs) as unknown as number;
   };
 
   /**

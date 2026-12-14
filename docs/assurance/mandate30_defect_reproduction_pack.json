@@ -1,0 +1,146 @@
+{
+  "timestamp": "2026-11-07T17:19:03.503Z",
+  "status": "ALL_DEFECTS_REPRODUCED_CONFIRMED",
+  "defectsCount": 7,
+  "findings": [
+    {
+      "defectId": "DEF-01-AUDIO-SYNTHETIC-FALLBACK",
+      "category": "Instrument Audio Engine",
+      "description": "O SoundFontBank não é pré-carregado no InstrumentArrangementEngine, forçando 100% dos acompanhamentos para Karplus-Strong cru e osciladores matemáticos.",
+      "evidence": {
+        "isNylonLoadedAtStartup": false,
+        "isSteelLoadedAtStartup": false,
+        "isBassLoadedAtStartup": false,
+        "sampleBufferReturned": "NULL (Força fallback acústico)",
+        "drumsStillContainMathSin": true,
+        "rootCause": "renderArrangement em instrumentArrangementEngine.ts nunca executa await sfBank.loadInstrument(...) antes de solicitar buffers."
+      },
+      "severity": "BLOCKER"
+    },
+    {
+      "defectId": "DEF-02-INSTRUMENT-DIVERGENCE",
+      "category": "Universal Architecture",
+      "description": "OnTabs Play e TabViewerPage utilizam dois motores de áudio completamente distintos e incompatíveis.",
+      "evidence": {
+        "playPageEngine": "AudioEngine + InstrumentEngine + InstrumentArrangementEngine (Web Audio)",
+        "tabViewerPageEngine": "SynchronizedTabPlayer com AudioContext privado e instrumentSynthesizer.ts independente",
+        "singleSourceOfTruthViolated": true,
+        "sharedClock": false
+      },
+      "severity": "BLOCKER"
+    },
+    {
+      "defectId": "DEF-03-TEMPORAL-DESYNC-SETINTERVAL",
+      "category": "Synchronization",
+      "description": "PlayScreen e TabPlayer utilizam setInterval(100ms) para consultar tempo, causando jitter de até 100ms contra eventos musicais de 125ms (semicolcheia a 120 BPM).",
+      "evidence": {
+        "playScreenClock": "setInterval(() => setCurrentTime(audio.getCurrentTime()), 100)",
+        "tabPlayerClock": "requestAnimationFrame lendo elapsedReal independente",
+        "highwayClock": "requestAnimationFrame lendo audio.getCurrentTime() via canvas",
+        "maxObservedJitterMs": 100,
+        "musical16thNoteDurationAt120BpmMs": 125,
+        "impact": "Letras e cursor saltam visivelmente fora do tempo exato do áudio."
+      },
+      "severity": "CRITICAL"
+    },
+    {
+      "defectId": "DEF-04-INFINITE-SUSTAIN-NO-OFF",
+      "category": "Playability & Articulation",
+      "description": "Notas no OnTabs Play mantêm sustain indefinido com envelope plano até release manual, sem distinção de staccato, palm mute ou ghost notes.",
+      "evidence": {
+        "instrumentRealismSustain": "voiceGain.gain.exponentialRampToValueAtTime(sustainLevel, now + 0.25) mantido aberto indefinidamente",
+        "chartGeneratorRule": "ev.sustainMs > 200 vira sustain longo indiscriminado",
+        "staccatoSupportedInGame": false,
+        "palmMuteSupportedInGame": false,
+        "impact": "Sensação de \"órgão/teclado contínuo\" em vez de instrumento de corda dedilhado."
+      },
+      "severity": "CRITICAL"
+    },
+    {
+      "defectId": "DEF-05-THREE-SONG-STRUCTURAL-DISCREPANCIES",
+      "category": "Music Intelligence & Repertoire",
+      "description": "Discrepâncias profundas de instrumentação, ritmo e metadados nas 3 músicas de teste.",
+      "evidence": [
+        {
+          "id": "song_mpb_garota_de_ipanema",
+          "title": "Garota de Ipanema",
+          "genre": "Bossa Nova 4/4 Sincopada",
+          "key": "F",
+          "bpm": 125,
+          "timeSignature": "2/4",
+          "chordsCount": 10,
+          "notesCount": 414,
+          "coverUrl": "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400&q=80",
+          "coverStatus": "GENÉRICA / PLACEHOLDER"
+        },
+        {
+          "id": "song_mpb_construcao",
+          "title": "Construção",
+          "genre": "Marcha Dramática 3/4 Ternária",
+          "key": "Bm",
+          "bpm": 116,
+          "timeSignature": "3/4",
+          "chordsCount": 7,
+          "notesCount": 456,
+          "coverUrl": "https://images.unsplash.com/photo-1445985543468-7944e995028a?w=400&q=80",
+          "coverStatus": "GENÉRICA / PLACEHOLDER"
+        },
+        {
+          "id": "song_stones_satisfaction",
+          "title": "(I Can't Get No) Satisfaction",
+          "genre": "Rock Internacional 4/4 Riff",
+          "key": "E",
+          "bpm": 136,
+          "timeSignature": "4/4",
+          "chordsCount": 4,
+          "notesCount": 420,
+          "coverUrl": "NENHUMA",
+          "coverStatus": "FALTANTE"
+        }
+      ],
+      "severity": "CRITICAL"
+    },
+    {
+      "defectId": "DEF-06-ARTWORK-GENERIC-DUPLICATION",
+      "category": "Artwork & Provenance",
+      "description": "Uso de imagens genéricas da Unsplash repetidas entre músicas completamente distintas.",
+      "evidence": {
+        "duplicateCovers": [
+          {
+            "url": "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400&q=80",
+            "songs": [
+              "Garota de Ipanema (The Girl from Ipanema)",
+              "Como Nossos Pais"
+            ]
+          },
+          {
+            "url": "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=400&q=80",
+            "songs": [
+              "Águas de Março",
+              "Sampa"
+            ]
+          }
+        ],
+        "missingCoversCount": 18,
+        "totalSongs": 26,
+        "violation": "Garota de Ipanema e Como Nossos Pais compartilham a mesma foto. Águas de Março e Sampa compartilham a mesma foto."
+      },
+      "severity": "MAJOR"
+    },
+    {
+      "defectId": "DEF-07-ADMIN-TRIAL-RESTRICTION",
+      "category": "Admin Entitlement & Security",
+      "description": "O usuário do CTO (Pedro Henrique) estava cadastrado com role=\"user\", ficando sujeito à expiração do trial de 7 dias e bloqueios de cota.",
+      "evidence": {
+        "userId": "usr_1794005050952_ra3nx",
+        "email": "pedro.cto@ontabs.test",
+        "roleInDatabase": "user",
+        "accessStateEvaluated": "TRIAL_ACTIVE",
+        "isAuthorized": true,
+        "remainingTrialHours": 150,
+        "rootCause": "routes.ts limitava admin a emails específicos em string estática, não promovendo a conta de homologação local."
+      },
+      "severity": "BLOCKER"
+    }
+  ]
+}

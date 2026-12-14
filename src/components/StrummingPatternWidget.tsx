@@ -6,17 +6,19 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   StrummingPattern,
   FingerpickingPattern,
-  getSongStrummingPattern,
+  resolveStrummingPattern,
   getSongFingerpickingPattern,
   playStrummingStrokeAudio,
 } from '@/engine/strummingPattern';
-import { TabChordEvent } from '@/types/domain';
+import { TabChordEvent, TabNoteEvent } from '@/types/domain';
 
 interface StrummingPatternWidgetProps {
   songId: string;
   songTitle?: string;
   songBpm?: number;
   currentChord?: TabChordEvent | null;
+  /** Notas da tab: quando houver acordes suficientes, a levada é DERIVADA delas. */
+  notes?: TabNoteEvent[];
 }
 
 export const StrummingPatternWidget: React.FC<StrummingPatternWidgetProps> = ({
@@ -24,9 +26,10 @@ export const StrummingPatternWidget: React.FC<StrummingPatternWidgetProps> = ({
   songTitle,
   songBpm = 120,
   currentChord,
+  notes,
 }) => {
-  const [pattern, setPattern] = useState<StrummingPattern>(() =>
-    getSongStrummingPattern(songId, songTitle)
+  const [pattern, setPattern] = useState<StrummingPattern | null>(() =>
+    resolveStrummingPattern(songId, songTitle, notes, songBpm)
   );
   const [fingerpicking, setFingerpicking] = useState<FingerpickingPattern | null>(() =>
     getSongFingerpickingPattern(songId, songTitle)
@@ -42,10 +45,10 @@ export const StrummingPatternWidget: React.FC<StrummingPatternWidgetProps> = ({
   const isPlayingRef = useRef<boolean>(false);
 
   useEffect(() => {
-    setPattern(getSongStrummingPattern(songId, songTitle));
+    setPattern(resolveStrummingPattern(songId, songTitle, notes, songBpm));
     setFingerpicking(getSongFingerpickingPattern(songId, songTitle));
     setBpm(songBpm);
-  }, [songId, songTitle, songBpm]);
+  }, [songId, songTitle, songBpm, notes]);
 
   // Limpeza de áudio ao desmontar
   useEffect(() => {
@@ -65,6 +68,7 @@ export const StrummingPatternWidget: React.FC<StrummingPatternWidgetProps> = ({
   };
 
   const startRhythm = () => {
+    if (!pattern) return;
     if (isPlayingRhythm) {
       stopRhythm();
       return;
@@ -115,6 +119,16 @@ export const StrummingPatternWidget: React.FC<StrummingPatternWidgetProps> = ({
     loopTimerRef.current = window.setInterval(tick, stepDurationMs);
   };
 
+  // Diretiva 007: sem evidência nas notas, dizemos que não sabemos — sem padrão genérico por gênero
+  if (!pattern) {
+    return (
+      <div data-testid="strumming-unknown" style={{ border: '1px solid #27272a', borderRadius: 12, padding: '14px 18px', marginBottom: 20, color: '#a1a1aa', fontSize: 13 }}>
+        <strong style={{ color: '#e4e4e7' }}>Levada: não identificada.</strong>{' '}
+        Esta tablatura não tem acordes suficientes para medir a levada, e não sugerimos padrões genéricos no lugar.
+      </div>
+    );
+  }
+
   return (
     <div style={{
       background: 'linear-gradient(180deg, #13141f 0%, #0d0e15 100%)',
@@ -130,6 +144,16 @@ export const StrummingPatternWidget: React.FC<StrummingPatternWidgetProps> = ({
           <div>
             <div style={{ fontWeight: 800, fontSize: 15, color: '#f59e0b', display: 'flex', alignItems: 'center', gap: 8 }}>
               Padrão de Levada & Ritmo: {pattern.name}
+              <span
+                data-testid="strumming-provenance"
+                style={{ marginLeft: 8, fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 999,
+                  background: pattern.provenance === 'DERIVED_FROM_NOTES' ? 'rgba(16,185,129,0.15)' : 'rgba(255,209,102,0.15)',
+                  color: pattern.provenance === 'DERIVED_FROM_NOTES' ? '#10b981' : '#ffd166' }}
+              >
+                {pattern.provenance === 'DERIVED_FROM_NOTES'
+                  ? `medida na tab · confiança ${Math.round((pattern.confidence ?? 0) * 100)}%`
+                  : 'sugestão por gênero — não medida nesta música'}
+              </span>
             </div>
             <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
               Compasso {pattern.timeSignature} · Andamento {bpm} BPM · Subdivisão em semicolcheias ({pattern.subdivisionType})
@@ -255,7 +279,7 @@ export const StrummingPatternWidget: React.FC<StrummingPatternWidgetProps> = ({
                   }}
                 >
                   {/* Linha 1: Subdivisão de Tempo (1, e, &, a) */}
-                  <span style={{ fontSize: 10, fontWeight: 700, color: stroke.subdivisionIndex % 4 === 0 ? '#f4f4f5' : '#71717a', marginBottom: 6 }}>
+                  <span style={{ fontSize: 10, fontWeight: 700, color: stroke.subdivisionIndex % 4 === 0 ? '#f4f4f5' : '#a1a1aa', marginBottom: 6 }}>
                     {stroke.subdivision}
                   </span>
 
@@ -293,7 +317,7 @@ export const StrummingPatternWidget: React.FC<StrummingPatternWidgetProps> = ({
             <span><strong style={{ color: '#fff' }}>↑</strong> Batida para Cima</span>
             <span><strong style={{ color: '#f59e0b' }}>↓x / ↑x</strong> Batida Abafada (Chuk / Palm Mute)</span>
             <span><strong style={{ color: '#f59e0b' }}>&gt;</strong> Acentuação Dinâmica</span>
-            <span><strong style={{ color: '#71717a' }}>—</strong> Pausa / Sem ataque</span>
+            <span><strong style={{ color: '#a1a1aa' }}>—</strong> Pausa / Sem ataque</span>
           </div>
         </div>
       ) : (

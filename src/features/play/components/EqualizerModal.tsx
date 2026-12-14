@@ -113,7 +113,7 @@ export const EqualizerModal: React.FC<EqualizerModalProps> = ({
             style={{
               background: 'transparent',
               border: 'none',
-              color: '#71717a',
+              color: '#a1a1aa',
               fontSize: 18,
               cursor: 'pointer',
             }}

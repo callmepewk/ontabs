@@ -1,0 +1,22 @@
+// Mede RSS só do servidor: cliente em processo separado (node -e) abre 30 conexões >10MB anônimas
+import fs from 'node:fs'; import http from 'node:http'; import { spawn } from 'node:child_process';
+const PROJECT = '/home/claude/local/ontabs';
+process.chdir('/tmp/audit/root');
+for (const f of fs.readdirSync('/tmp/audit')) if (f.startsWith('memdos-db.json')) fs.rmSync('/tmp/audit/' + f);
+const { dispatchApiRequest } = await import(PROJECT + '/src/server/routes.ts');
+const { Database } = await import(PROJECT + '/src/server/db.ts');
+const db = new Database('/tmp/audit/memdos-db.json');
+const server = http.createServer((req, res) => { dispatchApiRequest(req, res, db); });
+await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));
+const port = (server.address() as any).port;
+global.gc?.();
+const m0 = process.memoryUsage();
+const client = `const net=require('net');for(let i=0;i<30;i++){const s=net.connect(${port},'127.0.0.1');s.on('error',()=>{});s.on('connect',()=>{const b=Buffer.alloc(10*1024*1024-1024,0x61);s.write('POST /api/auth/login HTTP/1.1\\r\\nHost: x\\r\\nContent-Length: '+(b.length)+'\\r\\n\\r\\n');s.write(b);});}setTimeout(()=>process.exit(0),5000);`;
+const c = spawn(process.execPath, ['-e', client], { stdio: 'inherit' });
+let peak = 0;
+const iv = setInterval(() => { peak = Math.max(peak, process.memoryUsage().rss); }, 50);
+await new Promise((r) => c.on('exit', r));
+clearInterval(iv);
+const line = `[MEM] 30 req anônimas de ~10MB (abaixo do limite, JSON inválido) em /api/auth/login: RSS servidor antes=${(m0.rss/1e6).toFixed(0)}MB pico=${(peak/1e6).toFixed(0)}MB`;
+console.log(line); fs.writeFileSync('/tmp/audit/memdos-output.txt', line + '\n');
+server.close(); process.exit(0);

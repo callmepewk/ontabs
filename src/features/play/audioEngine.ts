@@ -13,6 +13,25 @@
 import { GameChart } from './types';
 import { InstrumentArrangementEngine, RenderedArrangementBuffers, ArrangementTrackConfig } from '@/engine/instrumentArrangementEngine';
 import { mapInstrumentToRealisticId } from './hooks/useGameEngine';
+import { authService } from '@/services/authService';
+
+/**
+ * Diretiva 007: classifica a URL do áudio de fundo do Play. Uploads do usuário vêm em
+ * /api/media/audio/song_<id> e eram confundidos com as antigas ondas sintéticas (/audio/song_*).
+ */
+export function classifyBackgroundAudioUrl(url: string | null | undefined): 'USER_UPLOAD' | 'REMOTE_FILE' | 'SYNTHETIC_OR_LEGACY' {
+  if (!url || url === 'synthetic' || url.startsWith('demo://')) return 'SYNTHETIC_OR_LEGACY';
+  if (url.startsWith('/api/media/audio/')) return 'USER_UPLOAD';
+  if (url.includes('/audio/song_')) return 'SYNTHETIC_OR_LEGACY';
+  return 'REMOTE_FILE';
+}
+
+/** Cabeçalhos de identidade do dono para mídia privada (mesma regra do restante da API). */
+function ownerAuthHeaders(): Record<string, string> {
+  const headers: Record<string, string> = { 'X-Visitor-Id': authService.getVisitorId() };
+  // RT-06: o cookie HttpOnly da sessão acompanha a requisição à própria origem
+  return headers;
+}
 
 export interface LoopRegion {
   start: number; // segundos
@@ -33,6 +52,16 @@ export class AudioEngine {
   private buffer: AudioBuffer | null = null;
   private arrangementBuffers: RenderedArrangementBuffers | null = null;
   private source: AudioBufferSourceNode | null = null;
+  private stemSources: AudioBufferSourceNode[] = [];
+  private stemGainNodes: Map<string, GainNode> = new Map();
+  private stemGains: Record<string, number> = {
+    drums: 1,
+    bass: 1,
+    other: 1,
+    guitar: 1,
+    vocals: 1,
+    mix: 1,
+  };
 
   // Cadeia de Áudio de Masterização e Equalização (Zero-Clipping)
   private lowShelfNode: BiquadFilterNode;
@@ -49,6 +78,13 @@ export class AudioEngine {
   private practiceMode: AudioPracticeMode = 'full';
   private currentChart: GameChart | null = null;
   public isStudyMode = false;
+  /**
+   * Diretiva 007 §7: origem REAL do som de fundo, para a interface não chamar síntese de "gravação".
+   * RECORDING = arquivo de áudio decodificado; SYNTHESIZED_ACCOMPANIMENT = acompanhamento gerado pelo
+   * OnTabs a partir da tab (não é o arranjo nem a gravação da música); SILENT_STUDY = sem fundo.
+   */
+  public audioSourceKind: 'RECORDING' | 'SYNTHESIZED_ACCOMPANIMENT' | 'SILENT_STUDY' = 'SILENT_STUDY';
+  public accompanimentProvenance: RenderedArrangementBuffers['provenance'] | null = null;
 
   onEnded: (() => void) | null = null;
 
@@ -209,6 +245,41 @@ export class AudioEngine {
     }
   }
 
+  /**
+   * Ajusta os ganhos independentes por stem em tempo real (drums, bass, other/guitar, vocals).
+   */
+  setStemGains(gains: Record<string, number>): void {
+    const now = this.ctx.currentTime;
+    for (const [stemId, rawVal] of Object.entries(gains)) {
+      const clamped = Math.max(0, Math.min(1.5, rawVal));
+      this.stemGains[stemId] = clamped;
+      let node = this.stemGainNodes.get(stemId);
+      if (!node && this.ctx.createGain) {
+        node = this.ctx.createGain();
+        node.connect(this.lowShelfNode);
+        this.stemGainNodes.set(stemId, node);
+      }
+      if (node) {
+        node.gain.setValueAtTime(clamped, now);
+      }
+    }
+    const guitarGain = gains.other ?? gains.guitar ?? this.stemGains.other ?? 1;
+    const bassGain = gains.bass ?? this.stemGains.bass ?? 1;
+    if (guitarGain === 0 && bassGain > 0) {
+      this.setPracticeMode('minus_guitar');
+    } else if (bassGain === 0 && guitarGain > 0) {
+      this.setPracticeMode('minus_bass');
+    } else if (guitarGain === 0 && bassGain === 0) {
+      this.setPracticeMode('backing_only');
+    } else {
+      this.setPracticeMode('full');
+    }
+  }
+
+  getStemGains(): Record<string, number> {
+    return { ...this.stemGains };
+  }
+
   getEqualizerSettings(): EqualizerSettings {
     return {
       lowGain: this.lowShelfNode.gain.value,
@@ -272,16 +343,21 @@ export class AudioEngine {
       this.applyInstrumentEqProfile(chart.instrument);
     }
 
-    // Se a URL for uma gravação remota real acessível (e não arquivo sintético de onda pura)
-    const isSyntheticOrOldWave = !url || url === 'synthetic' || url.startsWith('demo://') || url.includes('/audio/song_');
+    // Diretiva 007: o upload do usuário é servido em /api/media/audio/song_<id> e era confundido com as
+    // antigas ondas sintéticas (/audio/song_*), nunca tocando no Play. Além disso, o áudio é privado:
+    // o pedido precisa levar a identidade (token ou visitante) do dono.
+    const kind = classifyBackgroundAudioUrl(url);
+    const isUserUpload = kind === 'USER_UPLOAD';
+    const isSyntheticOrOldWave = kind === 'SYNTHETIC_OR_LEGACY';
 
     if (!isSyntheticOrOldWave) {
       try {
-        const res = await fetch(url);
+        const res = await fetch(url, isUserUpload ? { headers: ownerAuthHeaders() } : undefined);
         if (res.ok) {
           const arrayBuffer = await res.arrayBuffer();
           this.buffer = await this.ctx.decodeAudioData(arrayBuffer);
           this.isStudyMode = false;
+          this.audioSourceKind = 'RECORDING';
           // Gravação autêntica em segundo plano (volume 0.65 - modelo Guitar Hero)
           this.masterGainNode.gain.setValueAtTime(0.65, this.ctx.currentTime);
           return;
@@ -297,6 +373,8 @@ export class AudioEngine {
       try {
         await this.generateArrangementTrack(chart);
         this.isStudyMode = false;
+        this.audioSourceKind = 'SYNTHESIZED_ACCOMPANIMENT';
+        this.accompanimentProvenance = this.arrangementBuffers?.provenance ?? null;
         return;
       } catch (err) {
         console.warn('[AudioEngine] Falha ao sintetizar acompanhamento SoundFont, ativando modo estudo:', err);
@@ -305,6 +383,7 @@ export class AudioEngine {
 
     // Modo Estudo Instrumental (Buffer silencioso quando explicitamente sem notas/arranjo):
     this.isStudyMode = true;
+    this.audioSourceKind = 'SILENT_STUDY';
     const duration = Math.max(16, chart?.durationSeconds || 60);
     const sampleRate = this.ctx.sampleRate || 44100;
     const totalSamples = Math.floor(sampleRate * duration);
@@ -385,14 +464,64 @@ export class AudioEngine {
     return src;
   }
 
+  private getOrCreateStemGainNode(stemId: string): GainNode | null {
+    let node = this.stemGainNodes.get(stemId);
+    if (!node && this.ctx.createGain) {
+      node = this.ctx.createGain();
+      node.gain.setValueAtTime(this.stemGains[stemId] ?? 1, this.ctx.currentTime);
+      node.connect(this.lowShelfNode);
+      this.stemGainNodes.set(stemId, node);
+    }
+    return node ?? null;
+  }
+
+  private clearStemSources(): void {
+    for (const s of this.stemSources) {
+      try {
+        s.stop?.();
+        s.disconnect?.();
+      } catch {
+        // ignore
+      }
+    }
+    this.stemSources = [];
+  }
+
   play(fromSeconds = 0): void {
     if (this.ctx.state === 'suspended') {
       this.ctx.resume();
     }
     if (this.playing) this.stop();
-    this.source = this.buildSource();
     this.startOffset = Math.max(0, Math.min(fromSeconds, this.durationSeconds));
     this.ctxStartTime = this.ctx.currentTime;
+
+    const stems = this.arrangementBuffers?.stems;
+    if (stems) {
+      const mapping: Array<[string, AudioBuffer]> = [
+        ['drums', stems.drums],
+        ['bass', stems.bass],
+        ['other', stems.rhythm],
+        ['other', stems.lead],
+      ];
+      for (const [stemKey, buf] of mapping) {
+        const s = this.ctx.createBufferSource();
+        s.buffer = buf;
+        s.playbackRate.value = this.rate;
+        if (this.loop) {
+          s.loop = true;
+          s.loopStart = this.loop.start;
+          s.loopEnd = this.loop.end;
+        }
+        const gNode = this.getOrCreateStemGainNode(stemKey);
+        s.connect(gNode || this.lowShelfNode);
+        s.start(0, this.startOffset);
+        this.stemSources.push(s);
+      }
+      this.playing = true;
+      return;
+    }
+
+    this.source = this.buildSource();
     this.source.start(0, this.startOffset);
     this.playing = true;
   }
@@ -403,6 +532,7 @@ export class AudioEngine {
     this.source?.stop();
     this.source?.disconnect();
     this.source = null;
+    this.clearStemSources();
     this.playing = false;
   }
 
@@ -420,6 +550,7 @@ export class AudioEngine {
       // Audio source stop/disconnect error ignored
     }
     this.source = null;
+    this.clearStemSources();
     this.playing = false;
     this.startOffset = 0;
   }
@@ -506,4 +637,21 @@ export class AudioEngine {
       // AudioContext close error ignored
     }
   }
+}
+
+/**
+ * Selo da origem do som no Play (Diretiva Mestre). Antes, qualquer modo que não fosse "estudo" mostrava
+ * "Gravação Autêntica", inclusive o acompanhamento SINTETIZADO. O texto agora segue a origem real.
+ */
+export function describeAudioSourcePill(
+  kind: 'RECORDING' | 'SYNTHESIZED_ACCOMPANIMENT' | 'SILENT_STUDY',
+  chartNotes: number,
+  tabNotes: number | null,
+): { text: string; tone: 'recording' | 'synth' | 'silent' } {
+  const notes = tabNotes != null && tabNotes !== chartNotes
+    ? `${chartNotes} notas neste nível, de ${tabNotes} na tab`
+    : `${chartNotes} notas neste nível`;
+  if (kind === 'RECORDING') return { text: `🎵 Gravação enviada (${notes})`, tone: 'recording' };
+  if (kind === 'SYNTHESIZED_ACCOMPANIMENT') return { text: `🎹 Acompanhamento sintetizado, não é a gravação original (${notes})`, tone: 'synth' };
+  return { text: `🛡️ Modo Estudo Instrumental — sem áudio (${notes})`, tone: 'silent' };
 }

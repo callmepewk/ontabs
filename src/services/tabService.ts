@@ -17,8 +17,7 @@ class SovereignTabService implements TabService {
       'Content-Type': 'application/json',
       'X-Visitor-Id': authService.getVisitorId(),
     };
-    const token = authService.getToken();
-    if (token) headers['Authorization'] = `Bearer ${token}`;
+    // RT-06: sessão no cookie HttpOnly (enviado pelo navegador); anti-CSRF anexado por installCsrfFetch
     return headers;
   }
 
@@ -26,6 +25,12 @@ class SovereignTabService implements TabService {
     const res = await fetch(`/api/tabs/${id}`, {
       headers: this.getHeaders(),
     });
+    if (res.status === 451) {
+      // Indisponível por política de publicação: não é "não encontrada" — o motivo vem do servidor
+      const body = await res.json().catch(() => ({}));
+      throw new ContentUnavailableError(body?.publicationPolicy?.reason ?? 'Direitos de publicação não verificados.');
+    }
+    if (res.status === 403) throw new ContentUnavailableError('Esta tablatura é privada de outro usuário.');
     if (!res.ok) return null;
     return await res.json();
   }
@@ -69,3 +74,6 @@ class SovereignTabService implements TabService {
 }
 
 export const tabService: TabService = new SovereignTabService();
+
+/** Conteúdo existe mas não pode ser exibido a este usuário (451 direitos / 403 privado). */
+export class ContentUnavailableError extends Error {}

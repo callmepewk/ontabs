@@ -20,7 +20,7 @@ export function SettingsPage() {
   // Se houver token gravado, está resolvendo sessão com backend; se não houver token, já é anônimo síncrono
   const [isAuthResolving, setIsAuthResolving] = useState<boolean>(() => {
     try {
-      return Boolean(authService.getToken());
+      return authService.hasSession();
     } catch {
       return false;
     }
@@ -47,8 +47,7 @@ export function SettingsPage() {
     // Resolução de contexto de identidade via authService existente
     async function resolveSession() {
       try {
-        const token = authService.getToken();
-        if (!token) {
+        if (!authService.hasSession()) {
           if (isMounted) {
             settingsService.setContext({ type: 'anonymous' });
             setCurrentUser(null);
@@ -206,7 +205,7 @@ export function SettingsPage() {
           variant="secondary"
           size="sm"
           onClick={handleResetDefaults}
-          aria-label="Restaurar configurações para padrões canônicos"
+          aria-label="Restaurar padrões de todas as configurações"
         >
           Restaurar Padrões
         </Button>
@@ -306,7 +305,7 @@ export function SettingsPage() {
                 Áudio & Reprodução
               </h2>
               <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: '4px 0 0 0' }}>
-                Volume do sintetizador Web Audio e reprodução de stems de áudio real.
+                Volume do sintetizador e do áudio que você enviou.
               </p>
             </div>
             <span
@@ -453,7 +452,7 @@ export function SettingsPage() {
               variant={settings.reducedMotion ? 'primary' : 'secondary'}
               size="sm"
               onClick={handleReducedMotionToggle}
-              aria-label={settings.reducedMotion ? 'Desativar redução de movimento' : 'Ativar redução de movimento'}
+              aria-label={`Redução de movimento: ${settings.reducedMotion ? 'Ativado' : 'Desativado'}`}
               aria-pressed={settings.reducedMotion}
             >
               {settings.reducedMotion ? 'Ativado' : 'Desativado'}

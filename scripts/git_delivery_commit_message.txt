@@ -1,0 +1,14 @@
+feat(closure): Diretivas 004-007 e Diretiva Mestre — fechamento de engenharia do OnTabs
+
+- Validação nativa no Windows: portas de teste efêmeras (EADDRINUSE), 413 sem RST no Windows,
+  teto do corpo coerente com o limite de áudio de 30 MB, UTF-8 íntegro entre pedaços do corpo.
+- Inicializador de duplo clique: Quick Tunnel por padrão apontando para o backend (build de produção),
+  Job Object contra processos órfãos, recusa de porta ocupada, logs por sessão.
+- Segurança: CSP sem 'unsafe-inline' em script-src, mapas de código-fonte não servidos, erro 500 sem
+  detalhes internos; segunda passada adversarial automatizada (não é auditoria independente).
+- Produto: selo de origem do som não chama síntese de gravação; contagem de notas por nível.
+- Diretiva 007: acordes por áudio, Play com áudio enviado, remoção de recursos anunciados e inexistentes,
+  partitura alphaTab desenhada, Ouvinte Ativo com erros e limites declarados.
+
+Evidências: docs/engineering/evidence/ONTABS_MASTER_EVOLUTIONARY_CLOSURE/
+Validação física com instrumento (R-005): pendente.

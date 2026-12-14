@@ -12,7 +12,7 @@ import {
 import { Button, Card, Input, Skeleton } from '@/components/ui';
 import { ComparativeAudioDemonstrator } from '@/components/ComparativeAudioDemonstrator';
 
-type SegmentType = 'all' | 'guitar' | 'bass' | 'acoustic_guitar' | 'drums' | 'saxophone' | 'recent';
+type SegmentType = 'all' | 'guitar' | 'bass' | 'acoustic_guitar' | 'recent';
 type ViewMode = 'grid' | 'list';
 
 function getRightsBadge(asset: VerifiedAsset) {
@@ -150,8 +150,7 @@ export function LibraryPage({
     { id: 'guitar', label: 'Guitarra Elétrica', icon: '🎸' },
     { id: 'bass', label: 'Contrabaixo', icon: '🎻' },
     { id: 'acoustic_guitar', label: 'Violão Acústico', icon: '🪕' },
-    { id: 'drums', label: 'Bateria', icon: '🥁' },
-    { id: 'saxophone', label: 'Saxofone', icon: '🎷' },
+    // Diretiva 007: filtros de Bateria e Saxofone retirados — não há suporte a esses instrumentos
     { id: 'recent', label: 'Recentes', icon: '⏱️' },
   ];
 
@@ -233,7 +232,7 @@ export function LibraryPage({
             transition: 'all var(--duration-fast) var(--ease-spring)',
           }}
         >
-          <span>Catálogo Soberano Verificado (Direitos & Proveniência)</span>
+          <span>Obras de licença livre (domínio público e Creative Commons)</span>
           <span
             style={{
               fontSize: 11,
@@ -244,7 +243,7 @@ export function LibraryPage({
               fontWeight: 600,
             }}
           >
-            9 Obras
+            {catalogData ? `${catalogData.totalAssets} Obras` : 'Obras'}
           </span>
         </button>
 
@@ -266,7 +265,7 @@ export function LibraryPage({
             transition: 'all var(--duration-fast) var(--ease-spring)',
           }}
         >
-          <span>🎧 Demonstrador Auditivo (Gate 0)</span>
+          <span>🎧 Demonstrador de timbres</span>
           <span
             style={{
               fontSize: 11,
@@ -277,7 +276,7 @@ export function LibraryPage({
               fontWeight: 600,
             }}
           >
-            Fidelidade Real
+            Áudio sintetizado
           </span>
         </button>
       </div>
@@ -303,9 +302,9 @@ export function LibraryPage({
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 8 }}>
               <div>🔍 <strong>Encontrar Obra:</strong> Busque por título, artista ou tonalidade (ex: F#m, G, Bb).</div>
               <div>🎼 <strong>Tablatura & Levada:</strong> Clique em <em>Ver Tablatura</em> para acessar o grid rítmico de 16 avos e acordes.</div>
-              <div>🎸 <strong>Highway Play-Along:</strong> Clique em <em>Praticar</em> para tocar com a gravação original sincronizada.</div>
+              <div>🎸 <strong>Highway Play-Along:</strong> Clique em <em>Praticar</em> para tocar junto com o áudio que você enviou (ou com acompanhamento sintetizado).</div>
               <div>🎙️ <strong>Ouvinte Ativo:</strong> Abra a tablatura para afinar em cents ou praticar com o metrônomo interativo.</div>
-              <div>🎧 <strong>Fidelidade Acústica:</strong> <button onClick={() => setActiveTab('demonstrator')} style={{ background: 'none', border: 'none', color: '#10b981', textDecoration: 'underline', cursor: 'pointer', padding: 0, font: 'inherit', fontWeight: 600 }}>Ouvir faixas isoladas (Gate 0)</button></div>
+              <div>🎧 <strong>Timbres:</strong> <button onClick={() => setActiveTab('demonstrator')} style={{ background: 'none', border: 'none', color: '#10b981', textDecoration: 'underline', cursor: 'pointer', padding: 0, font: 'inherit', fontWeight: 600 }}>Ouvir faixas sintetizadas isoladas</button></div>
             </div>
           </div>
 
@@ -489,7 +488,7 @@ export function LibraryPage({
                   <>
                     <Link to="/play/song_demo_canon_rock">
                       <Button variant="primary">
-                        Tocar Demo: Canon Rock
+                        Tocar demonstração (sintetizada)
                       </Button>
                     </Link>
                     <Link to="/converter">
@@ -789,11 +788,16 @@ export function LibraryPage({
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
               <span style={{ fontSize: 20 }}>🛡️</span>
               <strong style={{ color: 'var(--text-primary)', fontSize: 15 }}>
-                Catálogo Auditado & Inteligência de Direitos Autorais
+                Obras de licença livre
               </strong>
             </div>
             <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 13, lineHeight: 1.6 }}>
-              Todas as 9 obras abaixo foram catalogadas com <strong>separação tripartite de direitos</strong> (Composição, Arranjo e Fonograma) segundo a Lei 9.610/98 e convenções internacionais. Apenas obras de domínio público integral e licenças Creative Commons estritas com atribuição são liberadas para processamento e execução. Áudios protegidos por DRM (ex: Spotify) são restritos a <em>METADATA_ONLY</em> sem extração de áudio.
+              {/* Diretiva 008 (catálogo): antes prometia catálogo "auditado", obras "liberadas para processamento e execução"
+                  e um botão "Processar Áudio" — o catálogo não distribui áudio nem tablatura; mostra metadados e créditos. */}
+              Aqui aparecem só obras em domínio público ou com licença Creative Commons que permite uso público. A classificação
+              aplica regras automáticas sobre a licença declarada de cada obra; <strong>não é parecer jurídico</strong>. Obras sem
+              direitos confirmados não são listadas. O catálogo mostra os metadados e os créditos exigidos; o áudio não é
+              distribuído aqui — para tocar junto, envie a sua gravação em Converter.
             </p>
           </Card>
 
@@ -952,13 +956,13 @@ export function LibraryPage({
                             style={{
                               padding: '3px 8px',
                               borderRadius: 'var(--radius-pill)',
-                              background: asset.hasGroundTruthTab ? 'rgba(59, 130, 246, 0.12)' : 'var(--surface-overlay)',
-                              color: asset.hasGroundTruthTab ? 'var(--accent-electric)' : 'var(--text-muted)',
+                              background: 'var(--surface-overlay)',
+                              color: 'var(--text-muted)',
                               border: '1px solid var(--border-subtle)',
                               fontWeight: 500,
                             }}
                           >
-                            {asset.hasGroundTruthTab ? '✓ Tab de Referência' : 'Transcrição Estimada'}
+                            {asset.genre || 'Gênero não informado'}
                           </span>
                           <span
                             style={{
@@ -975,11 +979,11 @@ export function LibraryPage({
                       </div>
 
                       <div style={{ display: 'flex', gap: 10, marginTop: 12, alignItems: 'center' }}>
-                        <Link to="/converter" style={{ flex: 1 }}>
-                          <Button variant="secondary" size="sm" style={{ width: '100%', fontSize: 12 }}>
-                            Processar Áudio
-                          </Button>
-                        </Link>
+                        {asset.licenseUrl ? (
+                          <a href={asset.licenseUrl} target="_blank" rel="noopener noreferrer" style={{ flex: 1, fontSize: 12, textAlign: 'center' }}>
+                            Ver licença
+                          </a>
+                        ) : null}
                         <span
                           style={{
                             flex: 1,
@@ -996,7 +1000,7 @@ export function LibraryPage({
                             fontWeight: 500,
                           }}
                         >
-                          {asset.isPublicDomain ? 'Domínio Público Integral' : 'Direitos Verificados'}
+                          {asset.isPublicDomain ? 'Domínio público' : `Licença ${asset.licenseId}${asset.attribution?.required ? ' (atribuição exigida)' : ''}`}
                         </span>
                       </div>
                     </Card>

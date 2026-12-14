@@ -1,0 +1,1 @@
+[MEM] 30 req anônimas de ~10MB (abaixo do limite, JSON inválido) em /api/auth/login: RSS servidor antes=81MB pico=572MB

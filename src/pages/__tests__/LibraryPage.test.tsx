@@ -144,7 +144,8 @@ describe('LibraryPage Regression & Integrity (Gate V.2B.1.1)', () => {
     );
 
     expect(html).toContain('href="/play/song_demo_canon_rock"');
-    expect(html).toContain('Tocar Demo: Canon Rock');
+    // Diretiva Mestre: a demo é um padrão sintético, não "Canon Rock" (V-08/produto)
+    expect(html).toContain('Tocar demonstração (sintetizada)');
   });
 
   // 6. Ação explícita para abrir o conversor

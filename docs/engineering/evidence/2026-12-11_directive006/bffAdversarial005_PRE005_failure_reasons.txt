@@ -1,0 +1,41 @@
+Error: Hook timed out in 10000ms.
+S15 · cadastro com e-mail "administrativo" NÃO vira owner (antes: lista padrão embutida)
+AssertionError: expected 'owner' to be 'user' // Object.is equality
+AssertionError: expected [ 401, 401 ] to deeply equal [ 429, 429 ]
+S8 · áudio enviado por A não é servido para B nem para anônimo (antes: sem autorização)
+AssertionError: expected '/api/media/audio/song_1797033218918_s…' to match /^\/api\/media\/audio\/song_\d+_[0…/api\
+S9 · mídia sem nome de arquivo é recusada (antes: gravada sem validação); extensão vem dos magic bytes
+AssertionError: expected 200 to be 400 // Object.is equality
+S10 · confiança não é fabricada: sem clareza medida → UNMEASURED; estabilidade temporal não inventada
+AssertionError: expected 'MODERATE' to be 'UNMEASURED' // Object.is equality
+A13 · entrada malformada vira 400, não 500
+Error: Test timed out in 5000ms.
+S11 · tab não pode ser vinculada à música de outro usuário; userId/proveniência do cliente são ignorados
+AssertionError: expected 200 to be 403 // Object.is equality
+S17 · PUT /api/setlists não aceita userId (mass assignment)
+AssertionError: expected 'system' to be 'usr_1797033224152_kf6h7' // Object.is equality
+S14 · admin não se promove a owner nem altera owners; ninguém altera o próprio papel
+AssertionError: expected 200 to be 403 // Object.is equality
+S12 · prática sem acurácia medida é recusada (antes: virava 100%)
+AssertionError: expected 201 to be 400 // Object.is equality
+S1 · corpo acima de 10 MB recebe 413 em vez de pendurar a requisição
+AssertionError: expected 'aborted/hung' to be 413 // Object.is equality
+A1 · conversão anônima: trocar/omitir X-Visitor-Id não contorna o teto por IP
+AssertionError: expected [ 200, 200 ] to deeply equal [ 429, 429 ]
+A3 · segredo M2M só resolve para o id configurado, nunca por e-mail cadastrável
+AssertionError: expected 200 to be 401 // Object.is equality
+A2 · bootstrap: o limite é por IP, trocar X-Visitor-Id não ajuda
+AssertionError: expected [ 401, 401, 401, 401, 401, 401, …(6) ] to include 429
+A4 · ONTABS_ADMIN_EMAILS só concede owner se ainda não houver nenhum owner
+AssertionError: expected 'owner' to be 'user' // Object.is equality
+A5 · Content-Length acima do teto é recusado antes de ler o corpo (auth: 64 KB)
+AssertionError: expected 401 to be 413 // Object.is equality
+A6 · conta suspensa: login 403 e token existente deixa de autenticar
+AssertionError: expected 200 to be 401 // Object.is equality
+A8 · tab com id igual ao de uma música é recusada (sombreava a resolução tab↔song)
+AssertionError: expected 200 to be 409 // Object.is equality
+A12 · nota e campos fora do contrato são recusados ou descartados
+AssertionError: expected 200 to be 400 // Object.is equality
+AssertionError: expected 201 to be 429 // Object.is equality
+AssertionError: expected 201 to be 400 // Object.is equality
+TypeError: notes.reduce is not a function

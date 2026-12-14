@@ -3,11 +3,10 @@
 // Metronome com Tap Tempo, Avaliação Separada de Pitch/Timing e Modo Vocal Secundário.
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { calculateTunerPitch, ACTIVE_LISTENER_PRIVACY_DISCLOSURE } from '@/engine/activeListener';
+import { calculateTunerPitch, ACTIVE_LISTENER_PRIVACY_DISCLOSURE, evaluateGuidedPitch, buildGuidedPracticeTargets, ACTIVE_LISTENER_PITCH_RANGE, describeMicrophoneError, ACTIVE_LISTENER_KNOWN_LIMITS } from '@/engine/activeListener';
 import { estimatePitchAutocorrelation, extractWindowChroma } from '@/engine/audioAnalysis';
 import { identifyChordFromChroma, ChordCandidate } from '@/engine/chords';
 import { CHROMATIC_SHARPS } from '@/engine/notes';
-import { INSTRUMENT_CONFIGS } from '@/engine/tunings';
 import { CanonicalMusicalEvent, canonicalEventsToTabNotes } from '@/engine/canonicalEvents';
 import { exportToMidi, exportToAsciiTab, downloadFile } from '@/engine/tabExport';
 import { Tab, TabNoteEvent } from '@/types/domain';
@@ -100,13 +99,14 @@ export const ActiveListenerWidget: React.FC<ActiveListenerWidgetProps> = ({ acti
   const [practiceStepIndex, setPracticeStepIndex] = useState<number>(0);
   const [autoAdvance, setAutoAdvance] = useState<boolean>(true);
   const [practiceFeedback, setPracticeFeedback] = useState<{
-    pitchStatus: 'MATCH' | 'FLAT' | 'SHARP' | 'WRONG_NOTE' | 'WAITING';
-    timingStatus: 'ON_BEAT' | 'EARLY' | 'LATE' | 'WAITING';
+    pitchStatus: 'MATCH' | 'FLAT' | 'SHARP' | 'WRONG_OCTAVE' | 'WRONG_NOTE' | 'WAITING';
+    /** NOT_EVALUATED: a prática guiada é passo a passo (sem grade de tempo); o tempo não é medido. */
+    timingStatus: 'ON_BEAT' | 'EARLY' | 'LATE' | 'WAITING' | 'NOT_EVALUATED';
     message: string;
   }>({
     pitchStatus: 'WAITING',
     timingStatus: 'WAITING',
-    message: 'Toque seu instrumento para avaliação conjunta de afinação e tempo.',
+    message: 'Toque a nota indicada. A prática guiada avalia altura e afinação; o tempo não é avaliado neste modo.',
   });
 
   // Metrônomo
@@ -131,44 +131,8 @@ export const ActiveListenerWidget: React.FC<ActiveListenerWidgetProps> = ({ acti
   const consecutiveMatchCountRef = useRef<number>(0);
 
   // Eventos da tablatura para prática
-  const practiceItems = React.useMemo(() => {
-    if (!activeTab || !activeTab.notes || activeTab.notes.length === 0) return [];
-    const instrument = activeTab.instrument || 'guitar';
-    const config = INSTRUMENT_CONFIGS[instrument] || INSTRUMENT_CONFIGS['guitar']!;
-
-    return activeTab.notes.slice(0, 50).map((noteEvent, idx) => {
-      let noteName = 'Nota';
-      let expectedPitch = 60;
-      let stringIdx = -1;
-      let fret = 0;
-
-      if (noteEvent && noteEvent.strings) {
-        for (let s = 0; s < noteEvent.strings.length; s++) {
-          if (noteEvent.strings[s] >= 0) {
-            fret = noteEvent.strings[s];
-            stringIdx = s;
-            const baseMidi = config.defaultTuningMidi[config.stringsCount - 1 - s] || (40 + s * 5);
-            expectedPitch = baseMidi + fret;
-            const pClass = CHROMATIC_SHARPS[expectedPitch % 12];
-            const oct = Math.floor(expectedPitch / 12) - 1;
-            noteName = `${pClass}${oct}`;
-            break;
-          }
-        }
-      }
-
-      const matchingChord = activeTab.chords?.find((c) => Math.abs(c.timestamp - noteEvent.timestamp) < 0.2);
-
-      return {
-        index: idx,
-        timestamp: noteEvent.timestamp,
-        noteName,
-        expectedPitch,
-        chordName: matchingChord?.name,
-        stringDisplay: stringIdx >= 0 ? `Corda ${stringIdx + 1}, Casa ${fret}` : 'Livre',
-      };
-    });
-  }, [activeTab]);
+  // Diretiva 007: alvos vêm de stringNumber/fret + afinação da tab (antes: todo alvo virava C4)
+  const practiceItems = React.useMemo(() => buildGuidedPracticeTargets(activeTab, 50), [activeTab]);
 
   // Metrônomo: Start / Stop
   const toggleMetronome = () => {
@@ -255,7 +219,7 @@ export const ActiveListenerWidget: React.FC<ActiveListenerWidgetProps> = ({ acti
     setMicError(null);
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error('Microfone não suportado no contexto atual.');
+        throw Object.assign(new Error('unsupported'), { name: window.isSecureContext === false ? 'SecurityError' : 'UNSUPPORTED' });
       }
 
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -267,6 +231,13 @@ export const ActiveListenerWidget: React.FC<ActiveListenerWidgetProps> = ({ acti
       });
 
       mediaStreamRef.current = stream;
+      // Diretiva 007: perda do dispositivo (cabo/USB desconectado, permissão revogada) encerra a escuta com aviso
+      stream.getAudioTracks().forEach((track) => {
+        track.onended = () => {
+          setMicError(describeMicrophoneError({ name: 'MICROPHONE_DISCONNECTED' }));
+          stopListening();
+        };
+      });
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       const ctx = audioCtxRef.current || new AudioCtx();
       audioCtxRef.current = ctx;
@@ -275,12 +246,14 @@ export const ActiveListenerWidget: React.FC<ActiveListenerWidgetProps> = ({ acti
 
       const source = ctx.createMediaStreamSource(stream);
       const analyser = ctx.createAnalyser();
-      analyser.fftSize = 2048;
+      // Diretiva 007: 8192 amostras (~186 ms) para acordes; o afinador usa só as 2048 mais recentes
+      analyser.fftSize = 8192;
       source.connect(analyser);
       analyserRef.current = analyser;
 
       setIsListening(true);
       const buffer = new Float32Array(analyser.fftSize);
+      const pitchWindow = buffer.subarray(buffer.length - 2048); // janela curta = resposta rápida do afinador
       let frameCounter = 0;
 
       const processFrame = () => {
@@ -290,8 +263,8 @@ export const ActiveListenerWidget: React.FC<ActiveListenerWidgetProps> = ({ acti
 
         // RMS Level
         let sumSq = 0;
-        for (let i = 0; i < buffer.length; i++) sumSq += buffer[i] * buffer[i];
-        const rms = Math.sqrt(sumSq / buffer.length);
+        for (let i = 0; i < pitchWindow.length; i++) sumSq += pitchWindow[i] * pitchWindow[i];
+        const rms = Math.sqrt(sumSq / pitchWindow.length);
         setAudioLevel(Math.min(100, Math.round(rms * 450)));
 
         if (rms >= 0.008) {
@@ -308,14 +281,15 @@ export const ActiveListenerWidget: React.FC<ActiveListenerWidgetProps> = ({ acti
 
           // Rastreamento F0 Autocorrelação
           // Modo vocal tem alcance de frequência mais estreito e adaptado para voz humana (80 a 900 Hz)
-          const minPitchHz = activeTabMode === 'vocal_mode' ? 80 : 35; // baixo elétrico desce a 40Hz / 30Hz
-          const maxPitchHz = activeTabMode === 'vocal_mode' ? 900 : 1200;
+          const range = activeTabMode === 'vocal_mode' ? ACTIVE_LISTENER_PITCH_RANGE.vocal : ACTIVE_LISTENER_PITCH_RANGE.instrument;
+          const minPitchHz = range.minHz; // 27 Hz cobre o B0 do baixo de 5 cordas (antes: 35 Hz)
+          const maxPitchHz = range.maxHz;
 
           const pitch = estimatePitchAutocorrelation(
-            buffer,
+            pitchWindow,
             audioCtxRef.current.sampleRate,
             0,
-            buffer.length,
+            pitchWindow.length,
             minPitchHz,
             maxPitchHz,
             0.35
@@ -362,24 +336,21 @@ export const ActiveListenerWidget: React.FC<ActiveListenerWidgetProps> = ({ acti
               // Comparador de Prática com SEPARAÇÃO de Pitch e Timing
               const currentTarget = practiceItems[practiceStepIndex];
               if (currentTarget && activeTabMode === 'guided_practice') {
-                const targetPitchClass = currentTarget.noteName.replace(/[0-9]/g, '');
-                const isPitchMatch = tuner.noteName === targetPitchClass;
+                // Avaliação de altura com OITAVA (antes: só classe de altura — uma oitava errada contava como "perfeita")
+                const evalPitch = evaluateGuidedPitch(tuner.midi, tuner.centsDeviation, currentTarget.expectedPitch);
+                const pitchStatus = evalPitch.status;
                 const absCents = Math.abs(tuner.centsDeviation);
+                void absCents;
 
-                let pitchStatus: 'MATCH' | 'FLAT' | 'SHARP' | 'WRONG_NOTE' = 'WRONG_NOTE';
-                if (isPitchMatch && absCents <= 12) pitchStatus = 'MATCH';
-                else if (isPitchMatch && tuner.centsDeviation < -12) pitchStatus = 'FLAT';
-                else if (isPitchMatch && tuner.centsDeviation > 12) pitchStatus = 'SHARP';
-
-                // Timing evaluation (simulado com precisão metronômica se tocando junto)
-                const timingStatus: 'ON_BEAT' | 'EARLY' | 'LATE' = 'ON_BEAT';
+                // Tempo NÃO é medido na prática guiada passo a passo (antes: fixo em 'ON_BEAT' — falso positivo)
+                const timingStatus = 'NOT_EVALUATED' as const;
 
                 if (pitchStatus === 'MATCH') {
                   consecutiveMatchCountRef.current++;
                   setPracticeFeedback({
                     pitchStatus: 'MATCH',
                     timingStatus,
-                    message: `✓ Nota ${tuner.noteName}${tuner.octave} perfeita e no tempo correto!`,
+                    message: `✓ ${tuner.noteName}${tuner.octave} correta (${tuner.centsDeviation > 0 ? '+' : ''}${tuner.centsDeviation}¢). Tempo não avaliado neste modo.`,
                   });
                   if (autoAdvance && consecutiveMatchCountRef.current >= 4) {
                     consecutiveMatchCountRef.current = 0;
@@ -397,6 +368,13 @@ export const ActiveListenerWidget: React.FC<ActiveListenerWidgetProps> = ({ acti
                     timingStatus,
                     message: `Nota ${tuner.noteName} correta, mas afinação está Sharp (+${tuner.centsDeviation}¢). Afrouxe a corda.`,
                   });
+                } else if (pitchStatus === 'WRONG_OCTAVE') {
+                  consecutiveMatchCountRef.current = 0;
+                  setPracticeFeedback({
+                    pitchStatus: 'WRONG_OCTAVE',
+                    timingStatus,
+                    message: `Nota certa, oitava errada: você tocou ${tuner.noteName}${tuner.octave}, o alvo é ${currentTarget.noteName} (${currentTarget.stringDisplay}).`,
+                  });
                 } else {
                   consecutiveMatchCountRef.current = 0;
                   setPracticeFeedback({
@@ -413,7 +391,7 @@ export const ActiveListenerWidget: React.FC<ActiveListenerWidgetProps> = ({ acti
       };
       animationFrameRef.current = requestAnimationFrame(processFrame);
     } catch (err: unknown) {
-      setMicError(err instanceof Error ? err.message : String(err));
+      setMicError(describeMicrophoneError(err, typeof window === 'undefined' ? true : window.isSecureContext !== false));
       stopListening();
     }
   }, [referenceA4, stopListening, practiceItems, practiceStepIndex, autoAdvance, activeTab, selectedString, activeTabMode]);
@@ -625,10 +603,18 @@ export const ActiveListenerWidget: React.FC<ActiveListenerWidgetProps> = ({ acti
       )}
 
       {micError && (
-        <div style={{ background: 'rgba(239, 68, 68, 0.15)', border: '1px solid #ef4444', borderRadius: 8, padding: 10, marginBottom: 14, color: '#f87171', fontSize: 12 }}>
-          ⚠️ <strong>Aviso:</strong> {micError}
+        <div data-testid="mic-error" role="alert" style={{ background: 'rgba(239, 68, 68, 0.15)', border: '1px solid #ef4444', borderRadius: 8, padding: 10, marginBottom: 14, color: '#f87171', fontSize: 12 }}>
+          ⚠️ {micError}
         </div>
       )}
+
+      {/* Diretiva 007: limites conhecidos, ditos ao músico */}
+      <details data-testid="listener-limits" style={{ marginBottom: 14, fontSize: 12, color: '#a1a1aa' }}>
+        <summary style={{ cursor: 'pointer' }}>O que o Ouvinte Ativo ainda não faz</summary>
+        <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+          {ACTIVE_LISTENER_KNOWN_LIMITS.map((l) => <li key={l}>{l}</li>)}
+        </ul>
+      </details>
 
       {/* ABA 1: AFINADOR PROFISSIONAL DE INSTRUMENTOS */}
       {activeTabMode === 'instrument_tuner' && (
@@ -682,7 +668,7 @@ export const ActiveListenerWidget: React.FC<ActiveListenerWidgetProps> = ({ acti
           {/* Botões de Seleção Específica de Cordas */}
           {TUNER_PRESETS[tunerPreset].strings.length > 0 && (
             <div style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 11, color: '#71717a', alignSelf: 'center', marginRight: 4 }}>Alvo:</span>
+              <span style={{ fontSize: 11, color: '#a1a1aa', alignSelf: 'center', marginRight: 4 }}>Alvo:</span>
               <button
                 onClick={() => setSelectedString(null)}
                 style={{
@@ -811,7 +797,7 @@ export const ActiveListenerWidget: React.FC<ActiveListenerWidgetProps> = ({ acti
                     alignItems: 'center',
                     justifyContent: 'center',
                     fontWeight: 800,
-                    color: metronomePlaying && currentBeat === b ? '#000' : '#71717a',
+                    color: metronomePlaying && currentBeat === b ? '#000' : '#a1a1aa',
                     transition: 'all 0.05s ease',
                   }}
                 >
@@ -882,7 +868,7 @@ export const ActiveListenerWidget: React.FC<ActiveListenerWidgetProps> = ({ acti
         </div>
       )}
 
-      {/* ABA 3: PRÁTICA GUIADA COM AVALIAÇÃO DE PITCH E TIMING SEPARADOS */}
+      {/* ABA 3: PRÁTICA GUIADA — avalia a altura (pitch); o timing NÃO é medido (timingStatus = NOT_EVALUATED) */}
       {activeTabMode === 'guided_practice' && practiceItems.length > 0 && (
         <div style={{
           background: 'rgba(255, 255, 255, 0.02)',

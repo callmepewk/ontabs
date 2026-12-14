@@ -13,6 +13,13 @@ import {
   DEFAULT_MEDIA_CONFIG,
 } from '../mediaValidator';
 
+// Quadro MPEG-1 Layer III, 128 kbps, 44,1 kHz → 417 bytes (cabeçalho FF FB 90 64 + payload)
+function mpegFrame(): Buffer {
+  const f = Buffer.alloc(417);
+  f[0] = 0xff; f[1] = 0xfb; f[2] = 0x90; f[3] = 0x64;
+  return f;
+}
+
 describe('Media Ingestion Validator - Magic Bytes, Limits & Security', () => {
   let tempBaseDir: string;
 
@@ -28,7 +35,13 @@ describe('Media Ingestion Validator - Magic Bytes, Limits & Security', () => {
 
   it('Reconhece e valida arquivo MP3 legítimo com cabeçalho ID3v2', () => {
     // 0x49, 0x44, 0x33 ("ID3") + versão + flags + tamanho
-    const mp3Buffer = Buffer.from([0x49, 0x44, 0x33, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x20, 0xff, 0xfb, 0x90, 0x64]);
+    // Diretiva 006: o fixture anterior declarava tag ID3 de 32 bytes mas não os tinha — não era um MP3 válido
+    const mp3Buffer = Buffer.concat([
+      Buffer.from([0x49, 0x44, 0x33, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x20]),
+      Buffer.alloc(0x20),
+      mpegFrame(),
+      mpegFrame(),
+    ]);
     const sig = detectAudioSignature(mp3Buffer);
     expect(sig.format).toBe('mp3');
     expect(sig.mimeType).toBe('audio/mpeg');
@@ -40,7 +53,7 @@ describe('Media Ingestion Validator - Magic Bytes, Limits & Security', () => {
   });
 
   it('Reconhece e valida arquivo MP3 com Frame Sync puro (MPEG-1 Layer III)', () => {
-    const rawMp3Buffer = Buffer.from([0xff, 0xfb, 0x90, 0x64, 0x00, 0x00, 0x00, 0x00, 0x01, 0x02, 0x03, 0x04]);
+    const rawMp3Buffer = Buffer.concat([mpegFrame(), mpegFrame()]);
     const sig = detectAudioSignature(rawMp3Buffer);
     expect(sig.format).toBe('mp3');
 
@@ -52,7 +65,7 @@ describe('Media Ingestion Validator - Magic Bytes, Limits & Security', () => {
   it('Reconhece e valida arquivo MP4/M4A legítimo com caixa ftyp', () => {
     // 4 bytes de tamanho + "ftyp" + "isom"
     const mp4Buffer = Buffer.concat([
-      Buffer.from([0x00, 0x00, 0x00, 0x20]),
+      Buffer.from([0x00, 0x00, 0x00, 0x10]), // tamanho real da caixa ftyp (antes declarava 32 com 16 bytes)
       Buffer.from('ftyp', 'latin1'),
       Buffer.from('isom', 'latin1'),
       Buffer.from([0x00, 0x00, 0x02, 0x00]),

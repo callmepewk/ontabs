@@ -1,0 +1,34 @@
+﻿[
+    {
+        "step":  "01_npm_ci",
+        "command":  "npm ci",
+        "exitCode":  0,
+        "ok":  true,
+        "seconds":  52.5,
+        "log":  "01_npm_ci.log"
+    },
+    {
+        "step":  "02_tsc",
+        "command":  "npx tsc -b",
+        "exitCode":  0,
+        "ok":  true,
+        "seconds":  6,
+        "log":  "02_tsc.log"
+    },
+    {
+        "step":  "03_vitest",
+        "command":  "npx vitest run",
+        "exitCode":  1,
+        "ok":  false,
+        "seconds":  41.4,
+        "log":  "03_vitest.log"
+    },
+    {
+        "step":  "04_build",
+        "command":  "npm run build",
+        "exitCode":  0,
+        "ok":  true,
+        "seconds":  12.1,
+        "log":  "04_build.log"
+    }
+]

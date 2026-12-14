@@ -59,6 +59,11 @@ describe('1. Camada B — Motor de Arranjo Instrumental Sem Voz (Multi-Track Buf
       bpm: 120,
       durationSeconds: duration,
       strummingPatternId: 'garota de ipanema',
+      // Diretiva 007: a harmonia vem dos acordes da tab (antes vinha de uma progressão escolhida pelo título)
+      chords: [
+        { time: 0, chord: 'Fmaj7', frequencies: CHORD_FREQUENCY_MAP['Fmaj7'] },
+        { time: 1, chord: 'G7', frequencies: CHORD_FREQUENCY_MAP['G7'] },
+      ],
       leadNotes: [
         { timestamp: 0.5, midiPitch: 65, durationSeconds: 0.4 },
         { timestamp: 1.0, midiPitch: 67, durationSeconds: 0.4 },
@@ -106,6 +111,18 @@ describe('1. Camada B — Motor de Arranjo Instrumental Sem Voz (Multi-Track Buf
     }
     expect(boEnergy).toBeGreaterThan(0);
     expect(boEnergy).toBeLessThan(fullEnergy);
+    expect(buffers.provenance?.harmony).toBe('TAB_CHORDS');
+
+    // Sem acordes na tab: nenhuma harmonia nem baixo inventados (antes: progressão "Ipanema" pelo título)
+    const bare = await engine.renderArrangement(mockCtx, {
+      leadInstrument: 'electric_guitar_clean', rhythmInstrument: 'acoustic_guitar_nylon', bassInstrument: 'electric_bass_finger',
+      bpm: 120, durationSeconds: duration, strummingPatternId: 'garota de ipanema',
+      leadNotes: [{ timestamp: 0.5, midiPitch: 65, durationSeconds: 0.4 }],
+    });
+    expect(bare.provenance).toMatchObject({ harmony: 'NONE', rhythmPattern: 'NONE', drums: 'GENERIC_PATTERN', lead: 'TAB_NOTES' });
+    const silent = (b: AudioBuffer) => b.getChannelData(0).every((v) => v === 0);
+    expect(silent(bare.stems!.bass)).toBe(true);
+    expect(silent(bare.stems!.rhythm)).toBe(true);
   });
 });
 

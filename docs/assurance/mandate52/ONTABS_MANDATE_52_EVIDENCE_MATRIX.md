@@ -1,0 +1,12 @@
+# ONTABS — MATRIZ FORENSE DE EVIDÊNCIAS DE ÁUDIO (MANDATO 5.2)
+
+| Critério Mandatório do Mandato 5.2 | Estado Anterior (Mandato 5.1) | Estado Homologado (Mandato 5.2) | Evidência Técnica Auditada |
+| :--- | :--- | :--- | :--- |
+| **Extinção Global do Teclado MIDI** | ⚠️ Falhas residuais geravam osciladores senoidais e teclados procedurais. | ✅ **EXTINÇÃO TOTAL COMPROVADA.** Zero osciladores de piano ou teclado nos caminhos de execução e fallbacks. | `grep` e `Select-String` confirmam 0 referências a sintetizadores de piano nos motores; `mapInstrumentToRealisticId` redireciona para guitarra clean. |
+| **Purga de Áudios Sintéticos (Fake WAVs)** | ❌ 7 arquivos `.wav` gerados via `Math.sin` soavam como órgão drawbar/Casio. | ✅ **PURGADOS.** 20 referências removidas do store. | `patchMandate52ItsOurLoveAndPurgeFakeAudio.ts` limpou todas as 20 URLs falsas; `AudioEngine.load` não carrega mais `song_*.wav`. |
+| **Modo Estudo Instrumental Transparente** | ❌ O sistema inventava bateria e baixo procedurais quando o áudio master faltava. | ✅ **MODO ESTUDO TRANSPARENTE.** Buffer limpo silencioso; aviso visual no topo e pré-jogo. | `isStudyMode` ativo em `audioEngine.ts`; badge visível testado via Playwright em `PlayScreen.tsx`. |
+| **Metrônomo Guia Calibrado** | ❌ Não havia metrônomo auditivo dedicado com acentuação. | ✅ **METRÔNOMO AUDITIVO INTEGRADO.** Beat 1: 1600 Hz, Beats 2-4: 900 Hz, controle de volume independente. | `metronomeEngine.ts` com 7/7 testes aprovados e integrado ao `PlayScreen.tsx` e `HUD.tsx`. |
+| **Modelo Guitar Hero de Mixagem** | ⚠️ Áudio de fundo a 0.85 abafava o instrumento do jogador. | ✅ **PRIMEIRO PLANO SOBERANO.** Amostra SoundFont do usuário com ganho 1.0; base a 0.65. | `soundfontBank.ts` linha 232 (`1.0 * velRatio`); `audioEngine.ts` linha 127 (`0.65`). |
+| **Faixa de Referência: Thee Sacred Souls** | ❌ Ausente do catálogo e das suítes de teste. | ✅ **CADASTRADA E AUDITADA.** "It's Our Love", Gmaj7 isolado nos compassos 1-2, Am7, D7, Bm7. | `data/ontabs-store.json`, `data/music-library/catalog.json`, screenshots em Chrome real. |
+| **Pink Floyd — Wish You Were Here** | ❌ Tocava o WAV de senóides aditivas (som de órgão). | ✅ **RESTAURADA PARA MODO ESTUDO.** Sem buzina, tablatura acústica limpa sobre metrônomo 60 BPM. | Auditada no Chrome, screenshot `mandate52_wish_you_were_here_highway.png`. |
+| **Bateria de Testes Vitest** | 35 arquivos de teste / 330 testes | ✅ **100% PASS.** 35 arquivos de teste, 330 testes aprovados sem skips novos. | Execução limpa do Vitest em 33.68 segundos. |

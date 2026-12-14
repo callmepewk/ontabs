@@ -78,9 +78,16 @@ describe('Server Access State Machine & Entitlement Engine', () => {
     const expiredTime = new Date('2026-10-26T12:00:01.000Z');
     const auth = authorizeProtectedOperation(user, true, 'audio_analysis', () => expiredTime);
 
+    // V-04: trial expirado cai no plano Gratuito com a cota anunciada (antes: bloqueava tudo)
     expect(auth.state).toBe('TRIAL_EXPIRED');
-    expect(auth.isAuthorized).toBe(false);
-    expect(auth.reason).toContain('expirou');
+    expect(auth.isAuthorized).toBe(true);
+    expect(auth.plan?.code).toBe('free');
+    const exhausted = authorizeProtectedOperation({ ...user, analysesThisMonth: 5, analysesMonth: '2026-10' }, true, 'audio_analysis', () => expiredTime);
+    expect(exhausted.isAuthorized).toBe(false);
+    expect(exhausted.reason).toContain('5 análises gratuitas');
+    // virada do mês: a cota renova
+    const nextMonth = authorizeProtectedOperation({ ...user, analysesThisMonth: 5, analysesMonth: '2026-10' }, true, 'audio_analysis', () => new Date('2026-11-01T00:00:01.000Z'));
+    expect(nextMonth.isAuthorized).toBe(true);
   });
 
   it('alteração do relógio do cliente NÃO afeta a autorização no servidor', () => {
@@ -102,8 +109,9 @@ describe('Server Access State Machine & Entitlement Engine', () => {
     // Mesmo que o navegador envie timestamp falso do passado,
     // o servidor avalia com o seu próprio relógio real
     const serverRealTime = new Date('2026-10-27T00:00:00.000Z');
-    const auth = authorizeProtectedOperation(user, true, 'audio_analysis', () => serverRealTime);
+    const auth = authorizeProtectedOperation({ ...user, analysesThisMonth: 5, analysesMonth: '2026-10' }, true, 'audio_analysis', () => serverRealTime);
 
+    // o relógio do servidor decide que o trial acabou: vale a cota do Gratuito (já esgotada aqui)
     expect(auth.state).toBe('TRIAL_EXPIRED');
     expect(auth.isAuthorized).toBe(false);
   });

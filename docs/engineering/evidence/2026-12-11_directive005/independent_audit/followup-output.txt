@@ -1,0 +1,12 @@
+[F1 JSON inválido, conexão nova] POST /api/setlists body='{"name": ' -> 400 {"error":"O nome do setlist é obrigatório."}
+[F2 chave duplicada] -> 400 {"error":"O nome do setlist é obrigatório."}
+[F3 X-Visitor-Id: System] -> 200 song.userId=vis_185889cf-3134-496e-9bf1-3acd0aabf64b
+[F4 X-Visitor-Id: vis_system] -> 200 song.userId=vis_system
+[F5] resposta após 31ms: HTTP/1.1 413 Payload Too Large (bytes enviados até agora ~11534336)
+[F5] erro socket: read ECONNRESET
+[F5] socket fechado após 6036ms; bytes enviados ~11534336
+[F6] +38ms HTTP/1.1 413
+[F6] +518ms HTTP/1.1 200
+[F5] após 8s o socket ainda está aberto? false; bytes enviados ~11534336/11534336
+[F6] respostas recebidas em 5s: 2 (esperado 2: 413 + 200 health)
+[F7] 30 conexões >10MB abertas: RSS 96MB -> 703MB; abertas=30

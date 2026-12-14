@@ -1,0 +1,79 @@
+{
+  "measuredAt": "2026-12-11T23:52:48.447Z",
+  "environment": {
+    "kind": "CLOUD LINUX CONTAINER (não é o Windows do usuário)",
+    "node": "v22.23.5",
+    "cpus": 2,
+    "cpuModel": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "totalMemGB": 7.8
+  },
+  "rssMBAtEnd": 136.1,
+  "realtimeFactorPitchTracking": 12.5,
+  "results": [
+    {
+      "label": "envelope+flux, 60 s de áudio 44,1 kHz",
+      "runs": 7,
+      "medianMs": 4.81,
+      "p90Ms": 9.96,
+      "medianCpuMs": 6.36,
+      "heapDeltaMaxMB": 3.56
+    },
+    {
+      "label": "BPM a partir do fluxo (60 s)",
+      "runs": 7,
+      "medianMs": 1.63,
+      "p90Ms": 9.18,
+      "medianCpuMs": 2.76,
+      "heapDeltaMaxMB": 3.36
+    },
+    {
+      "label": "detecção de altura quadro a quadro, 60 s (1289 quadros de 4096, salto 2048)",
+      "runs": 3,
+      "medianMs": 4803.08,
+      "p90Ms": 4864.8,
+      "medianCpuMs": 4775.73,
+      "heapDeltaMaxMB": 0.81
+    },
+    {
+      "label": "otimização de digitação gulosa, 500 notas",
+      "runs": 7,
+      "medianMs": 0.51,
+      "p90Ms": 1.57,
+      "medianCpuMs": 0.63,
+      "heapDeltaMaxMB": 0.71
+    },
+    {
+      "label": "otimização de digitação global (Viterbi), 500 notas",
+      "runs": 5,
+      "medianMs": 1.47,
+      "p90Ms": 1.57,
+      "medianCpuMs": 1.48,
+      "heapDeltaMaxMB": 1.47
+    },
+    {
+      "label": "MusicXML exportar, 2000 notas",
+      "runs": 7,
+      "medianMs": 5.53,
+      "p90Ms": 9.02,
+      "medianCpuMs": 9.37,
+      "heapDeltaMaxMB": 6.49
+    },
+    {
+      "label": "MusicXML importar, 2000 notas (419 KB)",
+      "runs": 7,
+      "medianMs": 33.07,
+      "p90Ms": 49.05,
+      "medianCpuMs": 48.15,
+      "heapDeltaMaxMB": 17.41
+    },
+    {
+      "label": "MIDI exportar + importar, 2000 notas",
+      "runs": 7,
+      "medianMs": 16.57,
+      "p90Ms": 24.37,
+      "medianCpuMs": 29.15,
+      "heapDeltaMaxMB": 15.5
+    }
+  ],
+  "limits": "Tempo de parede no container; varia com hardware. Nada aqui mede acerto musical."
+}

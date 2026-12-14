@@ -1,0 +1,11 @@
+× src/server/__tests__/redTeamDirective007.test.ts > RT-03 · páginas e arquivos estáticos saem com cabeçalhos de segurança (antes: só a API) > GET / (SPA) tem CSP,
+× src/server/__tests__/redTeamDirective007.test.ts > RT-03 · páginas e arquivos estáticos saem com cabeçalhos de segurança (antes: só a API) > GET /library (SPA) t
+× src/server/__tests__/redTeamDirective007.test.ts > RT-03 · páginas e arquivos estáticos saem com cabeçalhos de segurança (antes: só a API) > GET /tab/qualquer (S
+× src/server/__tests__/redTeamDirective007.test.ts > RT-03 · páginas e arquivos estáticos saem com cabeçalhos de segurança (antes: só a API) > arquivo de assets ta
+× src/server/__tests__/redTeamDirective007.test.ts > RT-01 · o inicializador não publica o servidor de desenvolvimento e é local por padrão > o túnel aponta para o 
+× src/server/__tests__/redTeamDirective007.test.ts > RT-01 · o inicializador não publica o servidor de desenvolvimento e é local por padrão > o túnel só existe com
+× src/server/__tests__/redTeamDirective007.test.ts > RT-01 · o inicializador não publica o servidor de desenvolvimento e é local por padrão > não liga mais o opt-in
+✓ src/server/__tests__/redTeamDirective007.test.ts > RT-05 · atrás do túnel, cada visitante tem o próprio limite (antes: todos dividiam o IP 127.0.0.1) > com o prox
+✓ src/server/__tests__/redTeamDirective007.test.ts > RT-04 · dependência de produção vulnerável atualizada > react-router ≥ 7.18.3 (antes 6.30.4: ReDoS alto + op
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+Tests  7 failed | 2 passed (9)

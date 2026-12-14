@@ -3,10 +3,14 @@
 // Transacional, atômico e durável em disco (data/ontabs-store.json) com isolamento multiusuário.
 
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import path from 'node:path';
+import os from 'node:os';
 import { UserAccessRecord } from './accessStateMachine';
 
 export interface UserRecord extends UserAccessRecord {
+  /** Diretiva 006: privilégios dependentes (admin/owner) só após verificação de e-mail. */
+  emailVerifiedAt?: string;
   passwordHash: string;
   salt: string;
   name: string;
@@ -19,6 +23,9 @@ export interface SessionRecord {
   userId: string;
   createdAt: string;
   expiresAt: string;
+  /** RT-06: hash do token anti-CSRF da sessão; sessão sem ele (anterior ao cookie HttpOnly) não vale mais. */
+  csrfHash?: string;
+  lastRenewedAt?: string;
 }
 
 export interface VisitorUsageRecord {
@@ -111,6 +118,25 @@ export interface SetlistRecord {
   updatedAt: string;
 }
 
+/** Entrada da trilha de auditoria: append-only, encadeada por hash (adulteração é detectável). */
+export interface AuditRecord {
+  seq: number;
+  at: string;
+  action: 'ROLE_CHANGE' | 'ADMIN_BOOTSTRAP' | 'ACCOUNT_DELETED' | 'EMAIL_VERIFIED' | 'OWNER_GRANTED_BY_ENV' | 'SESSIONS_REVOKED' | 'ACCOUNT_SUSPENDED';
+  actorId: string;
+  targetId: string;
+  details: Record<string, string | number | boolean | null>;
+  ip: string;
+  prevHash: string;
+  hash: string;
+}
+
+export interface EmailVerificationRecord {
+  userId: string;
+  tokenHash: string;
+  expiresAt: string;
+}
+
 export interface IdempotencyRecord {
   key: string;
   userId: string;
@@ -129,9 +155,24 @@ export interface DatabaseSchema {
   practiceSessions: PracticeRecord[];
   setlists?: SetlistRecord[];
   idempotencyRecords?: IdempotencyRecord[];
+  auditLog?: AuditRecord[];
+  emailVerifications?: EmailVerificationRecord[];
 }
 
-const DEFAULT_DB_PATH = path.resolve(process.cwd(), 'data', 'ontabs-store.json');
+/** Tokens de sessão e de verificação são guardados como SHA-256 (um vazamento do arquivo não vaza sessões). */
+export function hashToken(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+// ONTABS_DB_PATH: usado pelos workflows de verificação e pela validação nativa para rodar contra um banco
+// TEMPORÁRIO (antes, os testes de ponta a ponta criavam contas e músicas no banco real do usuário).
+// Diretiva 008 (§6, efeitos colaterais dos testes): dentro do Vitest, sem ONTABS_DB_PATH, o banco padrão é um arquivo
+// temporário — nenhum teste abre o data/ontabs-store.json real (antes, num checkout limpo um teste o criava).
+const DEFAULT_DB_PATH = process.env.ONTABS_DB_PATH
+  ? path.resolve(process.env.ONTABS_DB_PATH)
+  : process.env.VITEST
+    ? path.join(os.tmpdir(), `ontabs-vitest-${process.pid}-store.json`)
+    : path.resolve(process.cwd(), 'data', 'ontabs-store.json');
 
 export class Database {
   private filePath: string;
@@ -171,7 +212,12 @@ export class Database {
           this.data.sessions = [];
         }
       } catch (err) {
-        console.error('Erro ao ler banco de dados. Restaurando snapshot vazio.', err);
+        console.error('Erro ao ler banco de dados. Salvando backup .corrupt antes de restaurar.', err);
+        try {
+          fs.copyFileSync(this.filePath, `${this.filePath}.corrupt.${Date.now()}`);
+        } catch {
+          // Best-effort backup
+        }
         this.save();
       }
     } else {
@@ -294,6 +340,14 @@ export class Database {
   }
 
   // --- Usuários & Sessões ---
+  public countUsersWithRole(role: string): number {
+    return this.data.users.filter((u) => u.role === role).length;
+  }
+
+  public hasAnyUserWithRole(role: string): boolean {
+    return (this.data.users ?? []).some((u) => u.role === role);
+  }
+
   public findUserByEmail(email: string): UserRecord | null {
     return this.data.users.find((u) => u.email.toLowerCase() === email.toLowerCase()) || null;
   }
@@ -328,7 +382,7 @@ export class Database {
     if (!Array.isArray(this.data.sessions)) {
       this.data.sessions = this.data.sessions ? Object.values(this.data.sessions) : [];
     }
-    this.data.sessions.push(session);
+    this.data.sessions.push({ ...session, token: hashToken(session.token) });
     this.save();
   }
 
@@ -336,8 +390,11 @@ export class Database {
     if (!Array.isArray(this.data.sessions)) {
       this.data.sessions = this.data.sessions ? Object.values(this.data.sessions) : [];
     }
-    const sess = this.data.sessions.find((s) => s.token === token);
-    if (!sess) return null;
+    const h = hashToken(token);
+    // RT-06: só sessões gravadas por hash E com token anti-CSRF (criadas depois da migração para cookie
+    // HttpOnly). Antes aceitava também token em texto puro e sessões antigas emitidas para o localStorage.
+    const sess = this.data.sessions.find((s) => s.token === h);
+    if (!sess || !sess.csrfHash) return null;
     if (new Date(sess.expiresAt).getTime() < Date.now()) {
       this.deleteSession(token);
       return null;
@@ -345,11 +402,24 @@ export class Database {
     return sess;
   }
 
+  public updateSession(token: string, patch: Partial<Pick<SessionRecord, 'expiresAt' | 'lastRenewedAt'>>): void {
+    const h = hashToken(token);
+    const sess = this.data.sessions.find((s) => s.token === h);
+    if (!sess) return;
+    Object.assign(sess, patch);
+    this.save();
+  }
+
+  public countSongsByUser(userId: string): number {
+    return this.data.songs.reduce((n, s) => n + (s.userId === userId ? 1 : 0), 0);
+  }
+
   public deleteSession(token: string): void {
     if (!Array.isArray(this.data.sessions)) {
       this.data.sessions = this.data.sessions ? Object.values(this.data.sessions) : [];
     }
-    this.data.sessions = this.data.sessions.filter((s) => s.token !== token);
+    const h = hashToken(token);
+    this.data.sessions = this.data.sessions.filter((s) => s.token !== token && s.token !== h);
     this.save();
   }
 
@@ -375,8 +445,11 @@ export class Database {
     instrument?: string;
     page?: number;
     pageSize?: number;
+    /** Predicado de visibilidade aplicado ANTES da paginação (política de publicação). */
+    visible?: (s: SongRecord) => boolean;
   }): { items: SongRecord[]; total: number; page: number; pageSize: number; totalPages: number } {
     let items = [...this.data.songs];
+    if (options.visible) items = items.filter(options.visible);
 
     // Se especificado userId, inclui músicas públicas do sistema e do usuário
     if (options.userId) {
@@ -427,6 +500,24 @@ export class Database {
     this.data.songs.push(song);
     this.save();
     return song;
+  }
+
+  /**
+   * V-07 (verificação separada): músicas e tabs criadas como visitante passam para a conta no cadastro/login.
+   * Antes ficavam com o dono "vis_*": sumiam da biblioteca, davam 403 e escapavam da exclusão de conta.
+   */
+  public reassignVisitorContent(visitorId: string, userId: string): { songs: number; tablatures: number } {
+    if (!visitorId.startsWith('vis_') || !userId || visitorId === userId) return { songs: 0, tablatures: 0 };
+    let songs = 0;
+    let tablatures = 0;
+    for (const s of this.data.songs) if (s.userId === visitorId) { s.userId = userId; songs++; }
+    for (const t of this.data.tablatures) if (t.userId === visitorId) { t.userId = userId; tablatures++; }
+    if (songs || tablatures) this.save();
+    return { songs, tablatures };
+  }
+
+  public countAllSetlists(): number {
+    return (this.data.setlists ?? []).length;
   }
 
   public deleteSong(id: string, userId: string): boolean {
@@ -528,6 +619,112 @@ export class Database {
       this.data.idempotencyRecords.push(record);
     }
     this.save();
+  }
+
+  // ── Trilha de auditoria (Diretiva 006 §3/§4) ─────────────────────────────
+  public appendAudit(entry: Omit<AuditRecord, 'seq' | 'at' | 'prevHash' | 'hash'>): AuditRecord {
+    if (!this.data.auditLog) this.data.auditLog = [];
+    const prev = this.data.auditLog[this.data.auditLog.length - 1];
+    const base = { seq: (prev?.seq ?? 0) + 1, at: new Date().toISOString(), ...entry, prevHash: prev?.hash ?? 'GENESIS' };
+    const hash = crypto.createHash('sha256').update(JSON.stringify(base)).digest('hex');
+    const rec: AuditRecord = { ...base, hash };
+    this.data.auditLog.push(rec);
+    this.save();
+    return rec;
+  }
+
+  public listAudit(limit = 200): AuditRecord[] {
+    return (this.data.auditLog ?? []).slice(-limit);
+  }
+
+  /** Recalcula a cadeia; retorna o seq da primeira entrada adulterada ou null se íntegra. */
+  public verifyAuditChain(): number | null {
+    let prevHash = 'GENESIS';
+    for (const r of this.data.auditLog ?? []) {
+      const { hash, ...base } = r;
+      if (base.prevHash !== prevHash) return r.seq;
+      const calc = crypto.createHash('sha256').update(JSON.stringify(base)).digest('hex');
+      if (calc !== hash) return r.seq;
+      prevHash = hash;
+    }
+    return null;
+  }
+
+  // ── Sessões ───────────────────────────────────────────────────────────────
+  public revokeSessionsForUser(userId: string): number {
+    const before = this.data.sessions.length;
+    this.data.sessions = this.data.sessions.filter((s) => s.userId !== userId);
+    const n = before - this.data.sessions.length;
+    if (n) this.save();
+    return n;
+  }
+
+  // ── Verificação de e-mail ─────────────────────────────────────────────────
+  public createEmailVerification(userId: string, ttlMs = 24 * 60 * 60 * 1000): string {
+    if (!this.data.emailVerifications) this.data.emailVerifications = [];
+    const token = crypto.randomBytes(32).toString('hex');
+    this.data.emailVerifications = this.data.emailVerifications.filter((v) => v.userId !== userId);
+    this.data.emailVerifications.push({ userId, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + ttlMs).toISOString() });
+    this.save();
+    return token;
+  }
+
+  /** Consome o token (uso único). Retorna o userId ou null se inválido/expirado. */
+  public consumeEmailVerification(token: string): string | null {
+    const h = hashToken(token);
+    const list = this.data.emailVerifications ?? [];
+    const rec = list.find((v) => v.tokenHash === h);
+    if (!rec) return null;
+    this.data.emailVerifications = list.filter((v) => v !== rec);
+    this.save();
+    if (new Date(rec.expiresAt).getTime() < Date.now()) return null;
+    return rec.userId;
+  }
+
+  // ── LGPD: exportação e exclusão ───────────────────────────────────────────
+  public exportUserData(userId: string): Record<string, unknown> {
+    const u = this.findUserById(userId);
+    if (!u) return {};
+    const { passwordHash: _p, salt: _s, ...profile } = u as UserRecord & Record<string, unknown>;
+    void _p; void _s;
+    return {
+      profile,
+      songs: this.data.songs.filter((s) => s.userId === userId),
+      tablatures: this.data.tablatures.filter((t) => t.userId === userId),
+      setlists: (this.data.setlists ?? []).filter((s) => s.userId === userId),
+      practiceSessions: this.data.practiceSessions.filter((p) => p.userId === userId),
+      activeSessions: this.data.sessions.filter((s) => s.userId === userId).map((s) => ({ createdAt: s.createdAt, expiresAt: s.expiresAt })),
+    };
+  }
+
+  /**
+   * Exclui a conta e TODOS os registros pessoais associados. Retorna os ids das músicas apagadas
+   * (para a camada de rotas apagar os arquivos de mídia correspondentes) e as contagens.
+   * A trilha de auditoria NÃO é apagada (registro de operação sensível); ela guarda só ids, sem e-mail.
+   */
+  public deleteUserCascade(userId: string): { songIds: string[]; counts: Record<string, number> } {
+    const songIds = this.data.songs.filter((s) => s.userId === userId).map((s) => s.id);
+    const count = <T>(arr: T[] | undefined, pred: (x: T) => boolean) => (arr ?? []).filter(pred).length;
+    const counts = {
+      users: count(this.data.users, (u) => u.id === userId),
+      sessions: count(this.data.sessions, (s) => s.userId === userId),
+      songs: songIds.length,
+      tablatures: count(this.data.tablatures, (t) => t.userId === userId || songIds.includes(t.songId)),
+      setlists: count(this.data.setlists, (s) => s.userId === userId),
+      practiceSessions: count(this.data.practiceSessions, (p) => p.userId === userId),
+      idempotencyRecords: count(this.data.idempotencyRecords, (r) => r.userId === userId),
+      emailVerifications: count(this.data.emailVerifications, (v) => v.userId === userId),
+    };
+    this.data.users = this.data.users.filter((u) => u.id !== userId);
+    this.data.sessions = this.data.sessions.filter((s) => s.userId !== userId);
+    this.data.songs = this.data.songs.filter((s) => s.userId !== userId);
+    this.data.tablatures = this.data.tablatures.filter((t) => t.userId !== userId && !songIds.includes(t.songId));
+    if (this.data.setlists) this.data.setlists = this.data.setlists.filter((s) => s.userId !== userId);
+    this.data.practiceSessions = this.data.practiceSessions.filter((p) => p.userId !== userId);
+    if (this.data.idempotencyRecords) this.data.idempotencyRecords = this.data.idempotencyRecords.filter((r) => r.userId !== userId);
+    if (this.data.emailVerifications) this.data.emailVerifications = this.data.emailVerifications.filter((v) => v.userId !== userId);
+    this.save();
+    return { songIds, counts };
   }
 }
 

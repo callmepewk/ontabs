@@ -23,6 +23,13 @@ export interface StrummingPattern {
   strokes: StrummingStroke[];
   description: string;
   section?: string;           // 'Intro', 'Verse', 'Chorus', 'Bridge', 'Outro', 'All'
+  /**
+   * DERIVED_FROM_NOTES: extraída dos ataques de acorde da própria tab.
+   * GENRE_PRESET: padrão de referência escolhido por título/gênero — NÃO é a levada medida da música.
+   */
+  provenance?: 'DERIVED_FROM_NOTES' | 'GENRE_PRESET';
+  /** 0..1 — consistência entre compassos (só para DERIVED_FROM_NOTES). */
+  confidence?: number;
 }
 
 export type FingerpickingFinger = 'p' | 'i' | 'm' | 'a' | 'c'; // polegar, indicador, médio, anelar, mínimo
@@ -260,6 +267,10 @@ export const CANONICAL_FINGERPICKING_PATTERNS: Record<string, FingerpickingPatte
  * Retorna o padrão de levada específico para cada música do catálogo do OnTabs.
  */
 export function getSongStrummingPattern(songId: string, title?: string): StrummingPattern {
+  return { ...selectGenrePreset(songId, title), provenance: 'GENRE_PRESET' };
+}
+
+function selectGenrePreset(songId: string, title?: string): StrummingPattern {
   const normTitle = (title || songId).toLowerCase();
 
   if (normTitle.includes('ipanema') || normTitle.includes('chega de saudade') || normTitle.includes('aguas') || normTitle.includes('águas')) {
@@ -296,16 +307,9 @@ export function getSongStrummingPattern(songId: string, title?: string): Strummi
 /**
  * Retorna o padrão de dedilhado específico se a música contiver arranjo arpejado.
  */
-export function getSongFingerpickingPattern(songId: string, title?: string): FingerpickingPattern | null {
-  const normTitle = (title || songId).toLowerCase();
-
-  if (normTitle.includes('carinhoso') || normTitle.includes('odeon') || normTitle.includes('atraente')) {
-    return CANONICAL_FINGERPICKING_PATTERNS.choro_arpeggio;
-  }
-  if (normTitle.includes('blackbird') || normTitle.includes('angie')) {
-    return CANONICAL_FINGERPICKING_PATTERNS.blackbird_fingerpicking;
-  }
-
+export function getSongFingerpickingPattern(_songId: string, _title?: string): FingerpickingPattern | null {
+  // Diretiva 007: antes o dedilhado era escolhido pelo TÍTULO ("angie" → Travis/"Blackbird",
+  // "carinhoso" → choro). Sem derivação a partir das notas, não há dedilhado a mostrar.
   return null;
 }
 
@@ -335,6 +339,11 @@ export function formatStrummingAscii(pattern: StrummingPattern): string {
   return [
     `=== PADRÃO DE LEVADA / STRUMMING PATTERN: ${pattern.name} ===`,
     `Compasso: ${pattern.timeSignature} | Andamento: ${pattern.bpm} BPM | Subdivisão: ${pattern.subdivisionType}`,
+    pattern.provenance === 'DERIVED_FROM_NOTES'
+      ? `Origem: medida nos ataques de acorde desta tab (confiança ${Math.round((pattern.confidence ?? 0) * 100)}%)`
+      : pattern.provenance === 'GENRE_PRESET'
+        ? 'Origem: sugestão por gênero — NÃO medida nesta música'
+        : '',
     pattern.description ? `Instrução: ${pattern.description}` : '',
     '',
     `Tempos:    ${subDivLabels.join(' ')}`,
@@ -418,4 +427,103 @@ export function playStrummingStrokeAudio(
       osc.stop(stringTime + 0.5);
     }
   });
+}
+
+// -----------------------------------------------------------------------------
+// Levada DERIVADA das notas (Diretiva 004 §4.5)
+// -----------------------------------------------------------------------------
+
+const SUBDIVISION_LABELS = ['', 'e', '&', 'a'];
+
+/**
+ * Deriva a levada a partir dos ataques de ACORDE da tab (grupos simultâneos com ≥ minStrings cordas),
+ * quantizados numa grade de semicolcheias por compasso. Uma posição da grade vira golpe quando há
+ * ataque nela em pelo menos metade dos compassos cobertos. Direção pelo movimento pendular padrão
+ * (colcheias: baixo no tempo, cima no &; semicolcheias: baixo em 1/&, cima em e/a). Retorna null quando não há base: menos de 2 compassos com
+ * acordes ou linha melódica (sem acordes) — nesse caso não existe levada a inferir.
+ */
+export function deriveStrummingPatternFromNotes(
+  notes: { timestamp: number; stringNumber?: number; strings?: number[] }[],
+  bpm: number,
+  beatsPerBar = 4,
+  minStrings = 3,
+): StrummingPattern | null {
+  if (!notes.length || bpm <= 0) return null;
+  const sorted = [...notes].sort((a, b) => a.timestamp - b.timestamp);
+  const groups: { t: number; size: number }[] = [];
+  for (const n of sorted) {
+    const size = Math.max(1, n.strings && n.strings.length > 1 ? n.strings.length : 1);
+    const g = groups[groups.length - 1];
+    if (g && n.timestamp - g.t <= 0.03) g.size += size;
+    else groups.push({ t: n.timestamp, size });
+  }
+  const strums = groups.filter((g) => g.size >= minStrings);
+  const beat = 60 / bpm;
+  const bar = beat * beatsPerBar;
+  const slots = beatsPerBar * 4;
+  const barsWithStrums = new Set(strums.map((g) => Math.floor((g.t + 1e-6) / bar)));
+  if (strums.length < 4 || barsWithStrums.size < 2) return null;
+
+  const hits = new Array(slots).fill(0);
+  for (const g of strums) {
+    const inBar = (g.t - Math.floor((g.t + 1e-6) / bar) * bar) / (beat / 4);
+    const slot = Math.round(inBar) % slots;
+    hits[slot]++;
+  }
+  // conta cada posição no máximo uma vez por compasso
+  const perBar = new Map<number, Set<number>>();
+  for (const g of strums) {
+    const b = Math.floor((g.t + 1e-6) / bar);
+    const slot = Math.round((g.t - b * bar) / (beat / 4)) % slots;
+    const set = perBar.get(b) ?? new Set<number>();
+    set.add(slot);
+    perBar.set(b, set);
+  }
+  const ratio = new Array(slots).fill(0).map((_, i) => [...perBar.values()].filter((s) => s.has(i)).length / perBar.size);
+  const chosen = ratio.map((r) => r >= 0.5);
+  if (!chosen.some(Boolean)) return null;
+  const usesSixteenths = chosen.some((c, i) => c && i % 2 === 1);
+
+  const strokes: StrummingStroke[] = ratio.map((r, i) => ({
+    beat: Math.floor(i / 4) + 1,
+    subdivision: i % 4 === 0 ? String(Math.floor(i / 4) + 1) : SUBDIVISION_LABELS[i % 4],
+    subdivisionIndex: i,
+    // Movimento pendular: a mão desce na metade "forte" da menor subdivisão usada.
+    // Semicolcheias: baixo em 1/&, cima em e/a. Colcheias: baixo no tempo, cima no &.
+    direction: chosen[i] ? ((usesSixteenths ? i % 2 === 0 : i % 4 === 0) ? 'down' : 'up') : 'rest',
+    accent: chosen[i] && i % 4 === 0 && r >= 0.9,
+    strumRatio: chosen[i] ? 1.0 : undefined,
+  }));
+  const kept = ratio.filter((_, i) => chosen[i]);
+  const dropped = ratio.filter((_, i) => !chosen[i]);
+  const mean = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+  const confidence = Number((mean(kept) * (1 - mean(dropped))).toFixed(3));
+  const arrows = strokes.filter((_, i) => usesSixteenths || i % 2 === 0)
+    .map((s) => (s.direction === 'down' ? 'D' : s.direction === 'up' ? 'U' : '.')).join(' ');
+
+  return {
+    id: 'derived_from_notes',
+    name: `Levada medida na tab (${arrows})`,
+    timeSignature: `${beatsPerBar}/4`,
+    bpm: Math.round(bpm),
+    subdivisionType: usesSixteenths ? '16th' : '8th',
+    strokes,
+    description: `Derivada de ${strums.length} ataques de acorde em ${perBar.size} compassos. Direção pelo movimento pendular padrão (em colcheias: baixo no tempo, cima no &; em semicolcheias: baixo em 1/&, cima em e/a): a direção real da mão não é medida.`,
+    section: 'All',
+    provenance: 'DERIVED_FROM_NOTES',
+    confidence,
+  };
+}
+
+/** Levada da música: derivada das notas quando houver base; senão, preset de gênero rotulado. */
+export function resolveStrummingPattern(
+  _songId: string,
+  _title: string | undefined,
+  notes: { timestamp: number; stringNumber?: number; strings?: number[] }[] | undefined,
+  bpm: number,
+): StrummingPattern | null {
+  // Diretiva 007 §5/§7: sem evidência nas notas, a levada é DESCONHECIDA. Antes caía num preset
+  // escolhido pelo título/gênero ("Ipanema" → bossa nova; qualquer outra → balada folk), que ainda
+  // era gravado no arquivo ASCII exportado.
+  return notes ? deriveStrummingPatternFromNotes(notes, bpm) : null;
 }

@@ -85,7 +85,7 @@ function tabNotesToTabEvents(notes: TabNoteEvent[], isBass = false, isBass5 = fa
   return events.sort((a, b) => a.timestamp - b.timestamp);
 }
 
-// Eventos da demonstração sintética do Canon Rock (claramente rotulados)
+// Padrão rítmico sintético de demonstração (só pistas, sem altura musical: não é nenhuma obra)
 const CANON_DEMO_TAB_EVENTS: TabEvent[] = [
   { timestamp: 1.0, strings: [1] },
   { timestamp: 1.5, strings: [2] },
@@ -158,93 +158,27 @@ export function PlayPage() {
             const profile = universalEngine.extractSongProfile(s, tab);
             const tabEvents = tabNotesToTabEvents(tab.notes, profile.isBass, profile.isBass5);
 
-            let canonicalLyrics: Array<{ time: number; text: string }> | undefined;
-            const normTitle = (s?.title || '').toLowerCase();
-            if (normTitle.includes('ipanema')) {
-              canonicalLyrics = [
-                { time: 1.0, text: 'Olha que coisa mais linda, mais cheia de graça' },
-                { time: 5.5, text: 'É ela, menina, que vem e que passa' },
-                { time: 10.0, text: 'Num doce balanço a caminho do mar' },
-                { time: 14.5, text: 'Moça do corpo dourado, do sol de Ipanema' },
-              ];
-            } else if (normTitle.includes('summer sun')) {
-              canonicalLyrics = [
-                { time: 1.0, text: 'Summer sun, shining warm upon my face' },
-                { time: 5.0, text: 'Drifting away into a peaceful headspace' },
-                { time: 10.0, text: 'Golden light reflecting on the deep blue sea' },
-              ];
-            } else if (normTitle.includes('satisfaction')) {
-              canonicalLyrics = [
-                { time: 1.0, text: "I can't get no satisfaction" },
-                { time: 5.0, text: "I can't get no satisfaction" },
-                { time: 9.0, text: "'Cause I try and I try and I try and I try" },
-              ];
-            } else if (normTitle.includes('construção') || normTitle.includes('construcao')) {
-              canonicalLyrics = [
-                { time: 1.0, text: 'Amou daquela vez como se fosse a última' },
-                { time: 5.0, text: 'Beijou sua mulher como se fosse a última' },
-                { time: 9.0, text: 'E cada filho seu como se fosse o único' },
-                { time: 13.0, text: 'E atravessou a rua com seu passo tímido' },
-              ];
-            } else if (normTitle.includes('show me how')) {
-              canonicalLyrics = [
-                { time: 1.0, text: 'I, I walk slowly' },
-                { time: 5.5, text: 'Think of nothing' },
-                { time: 10.0, text: 'Just the wind in my hair' },
-                { time: 14.5, text: 'Show me how you care' },
-              ];
-            } else if (normTitle.includes('blackbird')) {
-              canonicalLyrics = [
-                { time: 1.0, text: 'Blackbird singing in the dead of night' },
-                { time: 5.0, text: 'Take these broken wings and learn to fly' },
-                { time: 9.5, text: 'All your life' },
-                { time: 13.0, text: 'You were only waiting for this moment to arise' },
-              ];
-            } else if (normTitle.includes('wish you were here')) {
-              canonicalLyrics = [
-                { time: 1.0, text: 'So, so you think you can tell' },
-                { time: 6.0, text: 'Heaven from hell? Blue skies from pain?' },
-                { time: 11.5, text: 'Can you tell a green field from a cold steel rail?' },
-                { time: 16.5, text: 'A smile from a veil? Do you think you can tell?' },
-              ];
-            } else if (normTitle.includes('our love') || normTitle.includes('thee sacred') || normTitle.includes('three second')) {
-              canonicalLyrics = [
-                { time: 16.0, text: "It's our love... nobody can take it away" },
-                { time: 24.0, text: "It's our love... here forever to stay" },
-                { time: 32.0, text: "Oh baby, when you hold my hand" },
-                { time: 40.0, text: "I feel like the luckiest man in the whole wide world" },
-                { time: 48.0, text: "It's our love, sweet sweet love" },
-                { time: 56.0, text: "Nobody, no nobody can break this bond we made" },
-                { time: 64.0, text: "Through the sunshine and the rain, our love will never fade" },
-                { time: 80.0, text: "When the morning comes, you're the first thing on my mind" },
-                { time: 96.0, text: "People talk, let them talk all day" },
-                { time: 104.0, text: "We know the truth, whatever they say" },
-                { time: 112.0, text: "It's our love, sweet sweet love, shining from above" },
-                { time: 128.0, text: "Nobody can break this bond we made" },
-                { time: 144.0, text: "Some folks search their whole lives through, never finding a love so true" },
-                { time: 160.0, text: "Now there's nothing in this world that could ever take the place of you" },
-                { time: 176.0, text: "Solo de Guitarra Soul (Josh Lane vocal ad-libs: It's our love...)" },
-                { time: 192.0, text: "Can't nobody break us apart... oh yeah" },
-                { time: 208.0, text: "All ours baby... sweet love..." },
-                { time: 220.0, text: "It's our love (sustentação final em Sol Maior)" },
-              ];
-            }
+            const canonicalLyrics: Array<{ time: number; text: string }> | undefined = undefined;
+            // Letras sincronizadas de obras protegidas estavam embutidas aqui e iam no bundle público.
+            // Movidas para data/quarantine/lyrics-hd-f1.json (fora do git), pendentes de licença (HD-F1).
+            // Letra só deve vir de fonte licenciada pela API, nunca do código do front.
 
             const realChart = generateGameChart(tabEvents, {
               songId: tab.id,
               title: tab.title,
               artist: tab.artist,
-              album: s?.album || 'Gravação Canônica',
-              releaseYear: s?.releaseYear || 1964,
+              // V-01: metadados fonográficos só quando existem de verdade (antes: ISRC, ano e álbum inventados)
+              album: s?.album,
+              releaseYear: s?.releaseYear,
               bpm: profile.bpm,
-              bpmSource: 'Autocorrelação espectral OnTabs',
+              bpmSource: 'Andamento da tablatura',
               laneCount: 6,
               difficulty: toPlayDifficulty(tab.difficulty),
               durationSeconds: profile.durationSeconds,
               officialDurationSeconds: s?.durationSeconds || profile.durationSeconds || 180,
-              officialUrl: s?.officialPlaybackUrl || s?.officialReferenceUrl || 'https://open.spotify.com',
-              officialPlatform: 'Spotify',
-              isrc: s?.isrc || 'ISRC-BR-BMG-1964',
+              officialUrl: s?.officialPlaybackUrl || s?.officialReferenceUrl,
+              officialPlatform: s?.officialPlaybackUrl || s?.officialReferenceUrl ? 'Spotify' : undefined,
+              isrc: s?.isrc,
               rhythmStyle: profile.rhythm.name,
               tuning: profile.tuning.join(' '),
               instrument: s?.instrument || tab.instrument || 'guitar',
@@ -286,19 +220,15 @@ export function PlayPage() {
   const startDemoSong = (difficulty: 'easy' | 'medium' | 'hard' | 'expert' = 'medium') => {
     const demoChart = generateGameChart(CANON_DEMO_TAB_EVENTS, {
       songId: 'demo_canon_play',
-      title: 'Canon Rock Theme',
-      artist: 'JerryC / Pachelbel',
-      album: 'The Canon Collection (Domínio Público)',
-      releaseYear: 2005,
+      title: 'Treino de demonstração',
+      artist: 'OnTabs (padrão rítmico sintético)',
+      album: 'Demonstração do OnTabs (áudio sintetizado)',
       bpm: 130,
       bpmSource: 'Andamento Metronômico Medido',
       laneCount: 6,
       difficulty,
       durationSeconds: 16,
       officialDurationSeconds: 16,
-      officialUrl: 'https://musopen.org',
-      officialPlatform: 'Musopen',
-      isrc: 'CC-MUSOPEN-2005',
       rhythmStyle: 'Rock Neoclássico 4/4',
       tuning: 'E Standard (E A D G B E)',
       provenance: 'SYNTHETIC_DEMO',
@@ -310,8 +240,8 @@ export function PlayPage() {
     });
     setSong({
       id: 'demo_canon_play',
-      title: 'Canon Rock Theme (Demo Sintética)',
-      artist: 'JerryC / Pachelbel',
+      title: 'Treino de demonstração (sintético)',
+      artist: 'OnTabs (padrão rítmico sintético)',
       durationSeconds: 16,
       audioUrl: 'synthetic',
       status: 'ready',
@@ -461,7 +391,7 @@ export function PlayPage() {
               { id: 'mpb', label: '🇧🇷 MPB Brasileiro' },
               { id: 'rock', label: '🎸 Rock (Stones, Floyd, Beatles)' },
               { id: 'cozy', label: '✨ Cozy Neo-Soul (Common Saints, Khruangbin)' },
-              { id: 'demo', label: '⚙️ Demos (Canon Rock)' },
+              { id: 'demo', label: '⚙️ Demonstrações' },
             ].map((cat) => {
               const active = activeCategory === cat.id;
               return (
@@ -621,14 +551,14 @@ export function PlayPage() {
       <div style={{ marginTop: 32, padding: 20, background: 'rgba(255,255,255,0.02)', border: '1px dashed #ffd166', borderRadius: 12 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
           <h2 style={{ fontSize: 16, margin: 0, color: '#ffd166', display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span>⚙️</span> Treino Rápido de Calibração (Canon Rock)
+            <span>⚙️</span> Treino Rápido (demonstração)
           </h2>
           <span className="otp-pill" style={{ background: 'rgba(255, 209, 102, 0.15)', color: '#ffd166', border: '1px solid #ffd166', fontSize: 11 }}>
-            [DEMO CALIBRADA]
+            [DEMO SINTETIZADA]
           </span>
         </div>
         <p style={{ fontSize: 12, color: '#aaa', margin: '0 0 12px 0' }}>
-          Treino imediato para testar precisão milimétrica de timing com síntese harmônica e calibração de latência.
+          Demonstração com áudio sintetizado para praticar o jogo. O atraso entre o som e as notas não é ajustável no OnTabs: se parecer atrasado, use fones com fio.
         </p>
 
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>

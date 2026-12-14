@@ -14,8 +14,14 @@ import { calculateEffectiveChannelGains, DEFAULT_STEM_CHANNELS } from '../stemsM
 
 const STORE_PATH = path.resolve(process.cwd(), 'data', 'ontabs-store.json');
 
-describe('CTO Mandate Regression Fixture: Summer Sun (Common Saints)', () => {
-  const store = JSON.parse(fs.readFileSync(STORE_PATH, 'utf8'));
+// Diretiva 008: valida o CONTEÚDO da biblioteca local do CTO (data/ontabs-store.json, dado do usuário, fora do Git).
+// Só leitura. Num checkout limpo (sem essa biblioteca) a suíte é pulada com o motivo, em vez de falhar ou de criar o arquivo.
+const CURATED_STORE = path.resolve(process.cwd(), 'data', 'ontabs-store.json');
+const hasCuratedStore = (() => {
+  try { return (JSON.parse(fs.readFileSync(CURATED_STORE, 'utf8')).songs || []).some((s: { id: string }) => s.id === 'song_common_saints_summer_sun'); } catch { return false; }
+})();
+describe.skipIf(!hasCuratedStore)('CTO Mandate Regression Fixture: Summer Sun (Common Saints) (requer a biblioteca local do CTO)', () => {
+  const store = hasCuratedStore ? JSON.parse(fs.readFileSync(STORE_PATH, 'utf8')) : { songs: [], tablatures: [] };
   const song = store.songs.find((s: any) => s.id === 'song_common_saints_summer_sun');
   const tab = store.tablatures.find((t: any) => t.id === 'tab_common_saints_summer_sun');
 

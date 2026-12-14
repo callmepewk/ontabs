@@ -80,8 +80,7 @@ class SovereignMusicService implements MusicService {
       'Content-Type': 'application/json',
       'X-Visitor-Id': authService.getVisitorId(),
     };
-    const token = authService.getToken();
-    if (token) headers['Authorization'] = `Bearer ${token}`;
+    // RT-06: sessão no cookie HttpOnly (enviado pelo navegador); anti-CSRF anexado por installCsrfFetch
     return headers;
   }
 

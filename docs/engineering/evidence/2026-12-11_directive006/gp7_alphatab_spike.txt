@@ -1,0 +1,4 @@
+exporters disponíveis: AlphaTexExporter, Gp7Exporter, ScoreExporter
+GP7 gerado: 2756 bytes; assinatura PK (zip)
+relido: título "Spike GP7" | tempo 90 | afinação MIDI (aguda→grave) [64,59,55,50,45,38]
+notas (corda alphaTab 1=grave / casa : duração): 1/0:8  1/3:8  2/0:4

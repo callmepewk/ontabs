@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom';
 import { Button, Card } from '@/components/ui';
 
 export function HomePage() {
-  const [activeInstrumentTab, setActiveInstrumentTab] = useState<'guitar' | 'bass' | 'drums' | 'sax'>('guitar');
+  const [activeInstrumentTab, setActiveInstrumentTab] = useState<'guitar' | 'bass'>('guitar');
   const [demoPlaying, setDemoPlaying] = useState(false);
   const [activeFaq, setActiveFaq] = useState<number | null>(null);
 
@@ -46,57 +46,39 @@ export function HomePage() {
     }
   }
 
+  // Diretiva 007: só o que existe de verdade. Os cartões de Bateria ("Groove Grid") e Saxofone
+  // ("transposição automática") anunciavam recursos inexistentes e foram retirados até existirem.
   const instrumentsData = {
     guitar: {
-      title: 'Guitarra Elétrica (Solo & Base)',
-      desc: 'Classificação automática de papéis (Lead vs. Rhythm) e mapeamento polifônico para dedilhados ergonômicos no braço.',
+      title: 'Guitarra e Violão',
+      desc: 'Tablatura com corda, casa e técnicas; digitação automática no braço respeitando a afinação escolhida.',
       specs: [
-        'Afinação Standard, Drop D, DADGAD e afinações abertas',
-        'Otimização de casas via Dijkstra com tolerância biomecânica',
-        'Identificação de terças e oitavas paralelas entre guitarras',
+        'Afinação padrão e alternativas (Drop D, meio tom abaixo, Open D, entre outras)',
+        'Acordes com uma nota por corda e abertura de mão limitada',
+        'Importação e exportação MIDI, MusicXML e tablatura em texto',
       ],
       icon: '🎸',
     },
     bass: {
-      title: 'Contrabaixo (4 e 5 Cordas)',
-      desc: 'Transposição inteligente de 1 oitava abaixo, mantendo clareza da fundamental e evitando posições fisicamente impossíveis.',
+      title: 'Contrabaixo (4 e 5 cordas)',
+      desc: 'Tablatura de 4 cordas e afinador que alcança até o Si grave (B0) do baixo de 5 cordas.',
       specs: [
-        'Extensão E1 a G3 com filtragem de notas fantasmas',
-        'Foco na linha rítmica fundamental e notas de passagem',
-        'Equalizador de estudo com boost de 80Hz para isolamento',
+        'Afinação padrão de 4 cordas (E1 A1 D2 G2) e Drop D',
+        'Afinador cromático em cents',
+        'Notas fora da extensão do instrumento são avisadas, não inventadas',
       ],
       icon: '🎻',
-    },
-    drums: {
-      title: 'Bateria & Percussão (Groove Grid)',
-      desc: 'Tradução precisa de transientes e fluxo espectral para grade de 4 vias: Bumbo, Caixa, Chimbal e Pratos.',
-      specs: [
-        'Detecção de onsets por derivada positiva de fluxo',
-        'Sincronização milimétrica de compassos e andamento (BPM)',
-        'Padrão visual pronto para treino rítmico',
-      ],
-      icon: '🥁',
-    },
-    sax: {
-      title: 'Saxofone & Instrumentos de Sopro',
-      desc: 'Transposição automática para afinações em Eb (Alto/Barítono) e Bb (Tenor/Soprano) com respirações guiadas.',
-      specs: [
-        'Transposição de tom automático (+9 ou +2 semitons)',
-        'Marcadores visuais de pausa para respiração a cada 4 compassos',
-        'Afinador cromático em cents para embocadura precisa',
-      ],
-      icon: '🎷',
     },
   };
 
   const faqs = [
     {
       q: 'O OnTabs é apenas um conversor automático de MP3 para tablatura?',
-      a: 'Não. O OnTabs é uma plataforma completa de engenharia musical. Além da estimativa de frequência fundamental (F0) por autocorrelação interpolada, ele realiza otimização física de digitação (Dijkstra), inteligência de duas guitarras (Lead vs. Rhythm), adaptação instrumental e coordenação de setlists ao vivo com transições de afinação.',
+      a: 'Não. Além de gerar tablatura a partir do áudio, o OnTabs importa e exporta MIDI, MusicXML e tablatura em texto, calcula a digitação no braço, tem afinador e prática guiada pelo microfone, metrônomo, OnTabs Play e repertórios (setlists).',
     },
     {
       q: 'Qual é a precisão matemática do motor musical?',
-      a: 'Para sinais monofônicos claros, o motor atinge desvio inferior a 5 cents e erro de frequência < 1% comprovado por testes automatizados com oráculos independentes. Para sinais polifônicos complexos, o motor utiliza filtros Goertzel e perfis tonais Krumhansl-Schmuckler, sem alegar infalibilidade absoluta em mixagens densas.',
+      a: 'Em testes automatizados com sinais sintéticos de corda, a nota é identificada com erro abaixo de 1 cent. Esses testes não substituem a validação com instrumento e microfone reais, que ainda está pendente. Em gravações com vários instrumentos o resultado é aproximado: acordes e notas são estimativas, não uma transcrição garantida.',
     },
     {
       q: 'Como funciona o período de testes (Trial)?',
@@ -104,11 +86,11 @@ export function HomePage() {
     },
     {
       q: 'Posso explorar e testar a plataforma sem me cadastrar?',
-      a: 'Sim! Visitantes anônimos podem explorar o catálogo demonstrativo na Biblioteca, alternar modos de visualização em grade ou lista, filtrar instrumentos, testar o afinador cromático e visualizar tablaturas reais antes de criar conta.',
+      a: 'Sim. Sem conta você pode usar o afinador, ver o catálogo de obras em domínio público ou Creative Commons e fazer uma conversão de teste. O catálogo ainda é pequeno: obras sem direitos confirmados não são exibidas.',
     },
     {
       q: 'Meu áudio pessoal é enviado para servidores externos?',
-      a: 'O módulo Active Listener (Afinador e Coach) processa o microfone 100% no seu navegador via Web Audio API, com zero retenção de dados e zero upload. As análises de arquivos enviados são processadas pelo servidor soberano local.',
+      a: 'O módulo Active Listener (Afinador e Coach) processa o microfone 100% no seu navegador via Web Audio API, com zero retenção de dados e zero upload. Os arquivos que você envia para conversão ficam guardados no servidor do OnTabs, visíveis só para você, e podem ser apagados junto com a sua conta.',
     },
   ];
 
@@ -185,11 +167,11 @@ export function HomePage() {
             color: 'var(--text-primary)',
           }}
         >
-          Da gravação à tablatura perfeita, com{' '}
+          Da gravação à tablatura, com{' '}
           <span style={{ color: 'var(--accent-primary)' }}>
-            precisão musical
+            digitação pensada para o braço
           </span>{' '}
-          e inteligência de banda.
+          e prática guiada.
         </h1>
 
         <p
@@ -252,7 +234,7 @@ export function HomePage() {
                 Demonstração Interativa
               </span>
               <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 600 }}>
-                Canon Rock — JerryC
+                Arpejo de Dó maior (som sintetizado)
               </span>
             </div>
 
@@ -378,10 +360,10 @@ export function HomePage() {
                 <strong>Otimização Ergonômica</strong>: Algoritmo de Dijkstra encontra a rota de menor custo biomecânico.
               </li>
               <li>
-                <strong>Inteligência de Duas Guitarras</strong>: Identifica Lead vs. Rhythm e harmonizações a terças.
+                <strong>Verificação da tablatura</strong>: confere cordas, casas e uma nota por corda por vez antes de mostrar.
               </li>
               <li>
-                <strong>Multi-Instrumental Real</strong>: Transposição de oitavas para baixo e intervalos de respiração para sax.
+                <strong>Guitarra e baixo</strong>: afinações padrão e alternativas (como Drop D) para os dois instrumentos.
               </li>
               <li>
                 <strong>Equalizador de Estudo</strong>: Filtros Biquad paramétricos para isolar a faixa de frequência desejada.
@@ -398,16 +380,16 @@ export function HomePage() {
       <section id="instrumentos" style={{ padding: '60px 0', borderTop: '1px solid var(--border-subtle)' }}>
         <div style={{ textAlign: 'center', marginBottom: 36 }}>
           <h2 style={{ fontSize: 30, fontWeight: 800, margin: '0 0 10px', color: 'var(--text-primary)' }}>
-            Adaptação Multi-Instrumental
+            Instrumentos suportados
           </h2>
           <p style={{ color: 'var(--text-secondary)', fontSize: 15 }}>
-            Uma única gravação de referência desdobrada com fidelidade para a sua prática pessoal.
+            Instrumentos de corda com trastes. Outros instrumentos ainda não são suportados.
           </p>
         </div>
 
         {/* Abas de Instrumentos */}
         <div style={{ display: 'flex', justifyContent: 'center', gap: 10, marginBottom: 24, flexWrap: 'wrap' }}>
-          {(['guitar', 'bass', 'drums', 'sax'] as const).map((k) => (
+          {(['guitar', 'bass'] as const).map((k) => (
             <button
               key={k}
               onClick={() => setActiveInstrumentTab(k)}
@@ -480,8 +462,8 @@ export function HomePage() {
             },
             {
               step: '03',
-              title: 'Validação Física',
-              desc: 'Dijkstra mapeia as notas no braço garantindo que cada acorde e digitação respeite a anatomia mecânica da mão.',
+              title: 'Digitação no braço',
+              desc: 'As notas são posicionadas no braço com uma nota por corda em acordes e abertura de mão limitada, respeitando a afinação.',
             },
             {
               step: '04',
@@ -555,7 +537,7 @@ export function HomePage() {
                   position: 'absolute',
                   top: -11,
                   right: 20,
-                  background: 'var(--accent-primary)',
+                  background: 'var(--accent-strong)',
                   color: '#ffffff',
                   fontSize: 10,
                   fontWeight: 700,
@@ -576,8 +558,8 @@ export function HomePage() {
               <ul style={{ fontSize: 13, color: 'var(--text-primary)', paddingLeft: 18, lineHeight: 1.8, marginBottom: 28 }}>
                 <li>200 músicas na biblioteca</li>
                 <li>60 análises musicais por mês</li>
-                <li>Inteligência de Duas Guitarras (Lead/Rhythm)</li>
-                <li>Equalizador de 5 faixas e Stems Mixer</li>
+                <li>Ouvinte Ativo com afinador e prática guiada nota a nota</li>
+                <li>Equalizador de 5 faixas e mixer do acompanhamento sintetizado</li>
                 <li>Coordenação de Repertórios e Setlists ao vivo</li>
               </ul>
             </div>
@@ -599,7 +581,7 @@ export function HomePage() {
                 Para produtores, arranjadores e estúdios musicais.
               </p>
               <ul style={{ fontSize: 13, color: 'var(--text-secondary)', paddingLeft: 18, lineHeight: 1.8, marginBottom: 28 }}>
-                <li>Biblioteca ilimitada (5.000 músicas)</li>
+                <li>Biblioteca de até 5.000 músicas</li>
                 <li>500 análises musicais mensais</li>
                 <li>Exportação de tablaturas em MIDI e MusicXML</li>
                 <li>Suporte técnico prioritário de engenharia</li>

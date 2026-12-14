@@ -1,0 +1,2 @@
+Schema: w3c/musicxml schema/musicxml.xsd @ commit 061b4540b9bbbe6711e193b7cbfad5df00d27f26 (MusicXML 4.0)
+docs/engineering/evidence/2026-12-11_directive006/musicxml_export_fixture.musicxml XSD valid: True

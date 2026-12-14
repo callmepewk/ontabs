@@ -11,6 +11,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useGameEngine } from './hooks/useGameEngine';
 import { DEFAULT_KEY_BINDINGS } from './gamepadManager';
+import { settingsService } from '@/services/settingsService';
 import { Highway } from './components/Highway';
 import { HUD } from './components/HUD';
 import { GamepadPanel } from './components/GamepadPanel';
@@ -23,6 +24,7 @@ import { SynchronizedLyricsWidget } from './components/SynchronizedLyricsWidget'
 import { OfficialRecordingModal } from './components/OfficialRecordingModal';
 import { EqualizerModal } from './components/EqualizerModal';
 import { ProgressService } from './progressStore';
+import { describeAudioSourcePill } from './audioEngine';
 import { GameChart, Difficulty, LearnMode, KeyBindings } from './types';
 import { InstrumentEngine } from '@/engine/instrumentEngine';
 import { MetronomeEngine } from '@/engine/metronomeEngine';
@@ -50,7 +52,20 @@ export function PlayScreen({ chart, audioUrl, rawTab, song: _song, onDifficultyC
   const [difficulty, setDifficulty] = useState<Difficulty>(chart.difficulty);
   const [selectedInstrument, setSelectedInstrument] = useState(chart.instrument || 'electric_guitar_clean');
   const [learnMode, setLearnMode] = useState<LearnMode>('game');
-  const [bindings, setBindings] = useState<KeyBindings>(DEFAULT_KEY_BINDINGS);
+  const [bindings, setBindings] = useState<KeyBindings>(() => {
+    const saved = settingsService.getSettings().keyBindings;
+    return {
+      ...DEFAULT_KEY_BINDINGS,
+      keyboard: saved.length === 5 ? [...saved] : DEFAULT_KEY_BINDINGS.keyboard,
+    };
+  });
+  useEffect(() => {
+    return settingsService.subscribe((next) => {
+      if (next.keyBindings.length === 5) {
+        setBindings((prev) => ({ ...prev, keyboard: [...next.keyBindings] }));
+      }
+    });
+  }, []);
   const [isTouch, setIsTouch] = useState(false);
   const [started, setStarted] = useState(false);
   const [practiceMode, setPracticeMode] = useState<'full' | 'minus_instrument' | 'backing_only'>('full');
@@ -239,6 +254,8 @@ export function PlayScreen({ chart, audioUrl, rawTab, song: _song, onDifficultyC
         <div className="otp-pregame" style={{ maxWidth: 760, margin: '20px auto', padding: '24px 20px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
             <h1 style={{ margin: 0 }}>OnTabs Play</h1>
+            {/* V-01: só com referência real (ISRC ou link); antes aparecia para qualquer tab, com dados inventados */}
+            {(chart.isrc || chart.officialUrl) && (
             <button
               onClick={() => setIsOfficialModalOpen(true)}
               data-testid="pregame-official-track-btn"
@@ -255,21 +272,20 @@ export function PlayScreen({ chart, audioUrl, rawTab, song: _song, onDifficultyC
             >
               ↗ Gravação Original (Camada A)
             </button>
+            )}
           </div>
 
           <h2>{chart.title} <span>· {chart.artist}</span></h2>
 
           {/* Banner de Metadados Forenses da Música */}
           <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap', margin: '10px 0 16px' }}>
-            {audio?.isStudyMode ? (
-              <span className="otp-pill" style={{ background: 'rgba(234, 179, 8, 0.2)', color: '#facc15', border: '1px solid #facc15', fontSize: 11, fontWeight: 700 }}>
-                🛡️ Modo Estudo Instrumental — Aguardando Gravação Oficial
-              </span>
-            ) : (
-              <span className="otp-pill" style={{ background: 'rgba(61, 220, 151, 0.15)', color: '#3ddc97', border: '1px solid #3ddc97', fontSize: 11 }}>
-                🎵 Gravação Autêntica ({chart.notes.length} notas na tab)
-              </span>
-            )}
+            {(() => {
+              const pill = describeAudioSourcePill(audio?.audioSourceKind ?? 'SILENT_STUDY', chart.notes.length, rawTab?.notes?.length ?? null);
+              const style = pill.tone === 'recording'
+                ? { background: 'rgba(61, 220, 151, 0.15)', color: '#3ddc97', border: '1px solid #3ddc97', fontSize: 11 }
+                : { background: 'rgba(234, 179, 8, 0.2)', color: '#facc15', border: '1px solid #facc15', fontSize: 11, fontWeight: 700 };
+              return <span className="otp-pill" data-testid="audio-source-pill" style={style}>{pill.text}</span>;
+            })()}
             <span className="otp-pill" style={{ fontSize: 11 }}>
               ⏱️ {chart.bpm} BPM ({chart.bpmSource || 'Medido'})
             </span>
@@ -338,7 +354,7 @@ export function PlayScreen({ chart, audioUrl, rawTab, song: _song, onDifficultyC
           {/* Seletor de Modo de Acompanhamento / Status de Gravação Fonográfica */}
           <div style={{ marginBottom: 16 }}>
             <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>
-              {audio?.isStudyMode ? 'Status de Gravação & Acompanhamento de Banda:' : 'Modo de Acompanhamento Multitrack / Stems (Camada B):'}
+              {audio?.isStudyMode ? 'Status de Gravação & Acompanhamento de Banda:' : 'Acompanhamento:'}
             </div>
             {audio?.isStudyMode ? (
               <div style={{
@@ -357,15 +373,26 @@ export function PlayScreen({ chart, audioUrl, rawTab, song: _song, onDifficultyC
                   <span>Gravação Master Fonográfica Indisponível (Licenciamento Sob Consulta)</span>
                 </div>
                 <div style={{ fontSize: 11, color: '#a1a1aa' }}>
-                  O OnTabs não gera faixas sintéticas com instrumentos artificiais. Para esta música, você pratica em <strong>Modo Estudo</strong> com tablatura oficial sincronizada e metrônomo calibrado ({chart.bpm} BPM), ouvindo seu próprio instrumento em primeiro plano.
+                  Não há gravação nem notas suficientes para um acompanhamento. Você pratica em <strong>Modo Estudo</strong>, com a tablatura sincronizada e o metrônomo ({chart.bpm} BPM), ouvindo o seu próprio instrumento.
                 </div>
               </div>
             ) : (
+              audio?.audioSourceKind === 'RECORDING' ? (
+                // Diretiva 007: com gravação, os modos "sem instrumento" não se aplicam (não separamos a gravação)
+                <div data-testid="audio-source-label" style={{ fontSize: 12, color: '#d4d4d8', textAlign: 'center' }}>
+                  Tocando junto com o arquivo de áudio carregado.
+                </div>
+              ) : (
+              <div>
+              <div data-testid="audio-source-label" style={{ fontSize: 11, color: '#a1a1aa', textAlign: 'center', marginBottom: 8 }}>
+                Acompanhamento <strong>sintetizado pelo OnTabs</strong> a partir da tablatura: não é a gravação nem o arranjo original da música.
+                {audio?.accompanimentProvenance?.harmony === 'NONE' && ' Esta tab não tem acordes, então não há harmonia: só as notas da tab e um ritmo de bateria genérico.'}
+              </div>
               <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
                 {[
-                  { id: 'full', label: '🎧 Mix Master Completo', desc: 'Gravação oficial em segundo plano (0.65)' },
-                  { id: 'minus_instrument', label: '🎸 Play-Along (Minus)', desc: 'Atenua instrumento escolhido da gravação' },
-                  { id: 'backing_only', label: '🥁 Apenas Base Rítmica', desc: 'Cozinha harmônica e andamento' },
+                  { id: 'full', label: '🎧 Acompanhamento completo', desc: 'Notas da tab + baixo e harmonia dos acordes da tab + bateria genérica (sintetizados)' },
+                  { id: 'minus_instrument', label: '🎸 Sem o seu instrumento', desc: 'Remove a sua parte do acompanhamento sintetizado' },
+                  { id: 'backing_only', label: '🥁 Só base', desc: 'Baixo e bateria sintetizados (sem a melodia da tab)' },
                 ].map((m) => {
                   const active = practiceMode === m.id;
                   return (
@@ -401,6 +428,8 @@ export function PlayScreen({ chart, audioUrl, rawTab, song: _song, onDifficultyC
                   );
                 })}
               </div>
+              </div>
+              )
             )}
           </div>
 
@@ -434,7 +463,7 @@ export function PlayScreen({ chart, audioUrl, rawTab, song: _song, onDifficultyC
               }}
             >
               <span>⏱️ Metrônomo Guia ({chart.bpm} BPM):</span>
-              <span style={{ color: metronomeActive ? '#facc15' : '#71717a' }}>
+              <span style={{ color: metronomeActive ? '#facc15' : '#a1a1aa' }}>
                 {metronomeActive ? 'ATIVADO (1600Hz / 900Hz)' : 'DESATIVADO'}
               </span>
             </button>
@@ -660,7 +689,14 @@ export function PlayScreen({ chart, audioUrl, rawTab, song: _song, onDifficultyC
                   Controle independente de volume, Mute, Solo e Pan para cada elemento do arranjo.
                 </p>
               </div>
-              <StemsMixerWidget stemsAvailable={!audio?.isStudyMode} />
+              <StemsMixerWidget
+                // Diretiva 007: origem real (antes: padrão "MULTI-TRACK ESTÚDIO" para síntese e até para o upload)
+                provenance="SYNTHESIZED_ACCOMPANIMENT"
+                stemsAvailable={audio?.audioSourceKind === 'SYNTHESIZED_ACCOMPANIMENT'}
+                onGainChange={(gains) => {
+                  audio?.setStemGains(gains);
+                }}
+              />
             </div>
           )}
         </div>

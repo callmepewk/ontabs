@@ -157,7 +157,8 @@ describe('ONTABS — Universal Tablature Exporter & Physical File Fidelity', () 
     expect(readXml).toContain('<part-name>Guitarra Elétrica</part-name>');
 
     // Validação de atributos musicais (compasso 4/4, divisões, clave TAB e Clave de Sol)
-    expect(readXml).toContain('<divisions>4</divisions>');
+    // Diretiva 006: 12 divisões por semínima (antes 4) para representar tercinas além de semicolcheias
+    expect(readXml).toContain('<divisions>12</divisions>');
     expect(readXml).toContain('<beats>4</beats>');
     expect(readXml).toContain('<beat-type>4</beat-type>');
 

@@ -1,0 +1,46 @@
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Digitação de acordes (antes: duas notas na mesma corda) > E (aberto): uma nota por corda, todas as nota
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Digitação de acordes (antes: duas notas na mesma corda) > A (aberto): uma nota por corda, todas as nota
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Digitação de acordes (antes: duas notas na mesma corda) > D (aberto): uma nota por corda, todas as nota
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Digitação de acordes (antes: duas notas na mesma corda) > G (aberto): uma nota por corda, todas as nota
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Digitação de acordes (antes: duas notas na mesma corda) > C (aberto): uma nota por corda, todas as nota
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Digitação de acordes (antes: duas notas na mesma corda) > Am (aberto): uma nota por corda, todas as not
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Digitação de acordes (antes: duas notas na mesma corda) > Em (aberto): uma nota por corda, todas as not
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Digitação de acordes (antes: duas notas na mesma corda) > F (pestana 1): uma nota por corda, todas as n
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Digitação de acordes (antes: duas notas na mesma corda) > Bm (pestana 2): uma nota por corda, todas as 
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Digitação de acordes (antes: duas notas na mesma corda) > B7 (aberto): uma nota por corda, todas as not
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Digitação de acordes (antes: duas notas na mesma corda) > C#m (pestana 4): uma nota por corda, todas as
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Digitação de acordes (antes: duas notas na mesma corda) > G (pestana 3): uma nota por corda, todas as n
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Digitação de acordes (antes: duas notas na mesma corda) > Power chord E5: uma nota por corda, todas as 
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Digitação de acordes (antes: duas notas na mesma corda) > o Mi maior aberto sai na forma aberta clássi
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Digitação de acordes (antes: duas notas na mesma corda) > progressão C → Am → F → G: cada acorde
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Digitação de acordes (antes: duas notas na mesma corda) > mais notas do que cordas: mantém baixo e mel
+✓ src/engine/__tests__/directive007MusicalCorrectness.test.ts > Digitação de acordes (antes: duas notas na mesma corda) > frase de uma nota por vez continua igual (se
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Prática guiada: alvo vem de stringNumber/fret e da afinação da tab (antes: todo alvo = C4 livre) > Dro
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Prática guiada: alvo vem de stringNumber/fret e da afinação da tab (antes: todo alvo = C4 livre) > for
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Prática guiada: alvo vem de stringNumber/fret e da afinação da tab (antes: todo alvo = C4 livre) > bai
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Avaliação de acorde executado (antes: 5 de 8 casos errados) > C ← C3 E3 G3 → MATCH
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Avaliação de acorde executado (antes: 5 de 8 casos errados) > C ← C3 F#3 → CREATIVE_VARIATION
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Avaliação de acorde executado (antes: 5 de 8 casos errados) > Cm ← C3 E3 G3 → CREATIVE_VARIATION
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Avaliação de acorde executado (antes: 5 de 8 casos errados) > C#m ← C#3 E3 G#3 → MATCH
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Avaliação de acorde executado (antes: 5 de 8 casos errados) > C#m ← C3 E3 G3 → CREATIVE_VARIATION
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Avaliação de acorde executado (antes: 5 de 8 casos errados) > Bdim ← B2 D3 F3 → MATCH
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Avaliação de acorde executado (antes: 5 de 8 casos errados) > Bdim ← B2 D#3 F#3 → CREATIVE_VARIATIO
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Avaliação de acorde executado (antes: 5 de 8 casos errados) > G7 ← G2 B2 D3 F3 → MATCH
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Avaliação de acorde executado (antes: 5 de 8 casos errados) > G7 ← G2 B2 D3 → SIMPLIFIED_VOICING
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Avaliação de acorde executado (antes: 5 de 8 casos errados) > C ← E3 G3 C4 → VALID_INVERSION
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Avaliação de acorde executado (antes: 5 de 8 casos errados) > C/E ← E2 G2 C3 → MATCH
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Avaliação de acorde executado (antes: 5 de 8 casos errados) > Am ← A2 E3 → SIMPLIFIED_VOICING
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Avaliação de acorde executado (antes: 5 de 8 casos errados) > Bb ← A#2 D3 F3 → MATCH
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Avaliação de acorde executado (antes: 5 de 8 casos errados) > cifra desconhecida não é avaliada às c
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Detector de altura (NCCF) e faixa do afinador > B0 do baixo de 5 cordas (30,87 Hz) é detectado (antes: p
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Detector de altura (NCCF) e faixa do afinador > não cai uma oitava abaixo em notas de guitarra (E2…E5)
+✓ src/engine/__tests__/directive007MusicalCorrectness.test.ts > Detector de altura (NCCF) e faixa do afinador > ruído branco não vira nota (antes, com a normalizaçã
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Detector de altura (NCCF) e faixa do afinador > com piso de 27 Hz, ruído continua sem nota falsa (isola 
+× src/engine/__tests__/directive007MusicalCorrectness.test.ts > Sem evidência, sem padrão inventado > levada e dedilhado não são escolhidos pelo título
+✓ src/engine/__tests__/instrumentArrangementAndCompliance.test.ts > 1. Camada B — Motor de Arranjo Instrumental Sem Voz (Multi-Track Buffers) > resolve progressões h
+✓ src/engine/__tests__/instrumentArrangementAndCompliance.test.ts > 1. Camada B — Motor de Arranjo Instrumental Sem Voz (Multi-Track Buffers) > converte frequências 
+× src/engine/__tests__/instrumentArrangementAndCompliance.test.ts > 1. Camada B — Motor de Arranjo Instrumental Sem Voz (Multi-Track Buffers) > renderiza os 4 buffers 
+✓ src/engine/__tests__/instrumentArrangementAndCompliance.test.ts > 2. Camada B & Seção 8 — Equalizador Master & Limiter de Proteção (AudioEngine) > aplica perfis
+✓ src/engine/__tests__/instrumentArrangementAndCompliance.test.ts > 2. Camada B & Seção 8 — Equalizador Master & Limiter de Proteção (AudioEngine) > permite contr
+⎯⎯⎯⎯⎯⎯ Failed Tests 38 ⎯⎯⎯⎯⎯⎯⎯
+Tests  38 failed | 6 passed (44)

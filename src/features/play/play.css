@@ -85,7 +85,7 @@
 .otp-difficulty-best { color: #f59e0b !important; }
 
 .otp-start-btn { margin-top: 12px; padding: 12px 36px; border-radius: 8px; border: none;
-  background: var(--accent-primary); color: #ffffff; font-weight: 600; font-size: 15px;
+  background: var(--accent-strong); color: #ffffff; font-weight: 600; font-size: 15px;
   box-shadow: var(--shadow-sm); cursor: pointer; transition: all 150ms ease; }
 .otp-start-btn:hover:not(:disabled) { background: var(--accent-primary-hover); transform: translateY(-1px); box-shadow: var(--shadow-md); }
 .otp-start-btn:disabled { opacity: 0.5; cursor: not-allowed; }

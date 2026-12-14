@@ -1,0 +1,99 @@
+{
+  "mission_id": "ONTABS-ACOUSTIC-PRODUCT-ASSURANCE-2027",
+  "model": "torchaudio.pipelines.HDEMUCS_HIGH_MUSDB_PLUS",
+  "model_license_note": "Code BSD-2-Clause/MIT; pretrained weights trained on MUSDB18-HQ (CC BY-NC-SA 4.0)",
+  "hardware": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "device": "cpu"
+  },
+  "model_load_seconds": 0.7,
+  "unlabeled_real_mix_evaluation": {
+    "asset": "hdemucs_mix.wav (MedleyDB/MUSDB18-HQ, CC BY-NC-SA 4.0, first 8.0s)",
+    "ground_truth_available": false,
+    "per_stem_si_sdr": "UNKNOWN",
+    "mixture_reconstruction_si_sdr_db": 35.317,
+    "inference_seconds": 1.66,
+    "real_time_factor": 0.207,
+    "per_stem_stats": {
+      "drums": {
+        "rms": 0.013611,
+        "peak": 0.169903,
+        "clipping": false
+      },
+      "bass": {
+        "rms": 0.140215,
+        "peak": 0.455613,
+        "clipping": false
+      },
+      "other": {
+        "rms": 0.048893,
+        "peak": 0.277314,
+        "clipping": false
+      },
+      "vocals": {
+        "rms": 0.036549,
+        "peak": 0.330579,
+        "clipping": false
+      }
+    },
+    "cross_stem_abs_correlation": {
+      "drums_vs_bass": 0.0158,
+      "vocals_vs_other": 0.08897,
+      "vocals_vs_drums": 0.01766
+    }
+  },
+  "controlled_per_stem_evaluation": {
+    "description": "Out-of-sample real VOiCES human speech + real drums/bass/other stems",
+    "duration_seconds": 3.4,
+    "per_stem": {
+      "vocals": {
+        "si_sdr_db": 13.916,
+        "sdr_db": 14.078,
+        "pearson_r": 0.9803,
+        "peak": 0.999578,
+        "clipping": true,
+        "inter_source_leakage_abs_corr": {
+          "drums": 0.05553,
+          "bass": 0.01394,
+          "other": 0.07584
+        }
+      },
+      "drums": {
+        "si_sdr_db": -4.768,
+        "sdr_db": 1.229,
+        "pearson_r": 0.50014,
+        "peak": 0.100883,
+        "clipping": false,
+        "inter_source_leakage_abs_corr": {
+          "vocals": 0.00147,
+          "bass": 0.00362,
+          "other": 0.00982
+        }
+      },
+      "bass": {
+        "si_sdr_db": 21.869,
+        "sdr_db": 21.873,
+        "pearson_r": 0.99676,
+        "peak": 0.423774,
+        "clipping": false,
+        "inter_source_leakage_abs_corr": {
+          "vocals": 0.00696,
+          "drums": 0.01556,
+          "other": 0.00196
+        }
+      },
+      "other": {
+        "si_sdr_db": 7.378,
+        "sdr_db": 8.107,
+        "pearson_r": 0.91945,
+        "peak": 0.271218,
+        "clipping": false,
+        "inter_source_leakage_abs_corr": {
+          "vocals": 0.07656,
+          "drums": 0.07019,
+          "bass": 0.01104
+        }
+      }
+    }
+  }
+}

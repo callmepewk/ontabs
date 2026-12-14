@@ -5,9 +5,23 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { Database } from '../db';
 import { dispatchApiRequest } from '../routes';
+import { authHeaders, sessionFromHeaders, sessionForUser } from './helpers/sessionAuth';
 
-const TEST_PORT = 3199;
-const BASE_URL = `http://127.0.0.1:${TEST_PORT}`;
+/** Admin criado direto no banco de teste (a rota de cadastro não concede papéis privilegiados). */
+function adminHeaders(db: Database, id = 'usr_it_admin'): Record<string, string> {
+  if (!db.findUserById(id)) {
+    const now = new Date().toISOString();
+    db.createUser({
+      id, email: `${id}@example.com`, name: 'IT Admin', role: 'admin', passwordHash: 'x', salt: 'x', status: 'active',
+      trialConsumed: true, subscriptionStatus: 'none', planCode: 'free', analysesThisMonth: 0, createdAt: now, updatedAt: now,
+    } as never);
+  }
+  return { ...authHeaders(sessionForUser(db, id)) };
+}
+
+// Porta 0: o sistema escolhe uma porta livre. Portas fixas colidiam entre arquivos que o Vitest roda em paralelo (EADDRINUSE na validação nativa do Windows, 2026-12-11).
+let TEST_PORT = 0;
+let BASE_URL = '';
 const TEST_DB_PATH = path.resolve(process.cwd(), 'data', 'test-ontabs-store.json');
 
 describe('Ontabs Independent Server - End-to-End API Integration', () => {
@@ -15,6 +29,8 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
   let testDb: Database;
 
   beforeAll(async () => {
+    // Estes testes cobrem namespaces de visitante, não a cota anônima por IP (testada em bffAdversarial005)
+    process.env.ONTABS_ANON_CONVERT_PER_DAY = '10000';
     // Garante limpeza de banco de teste
     if (fs.existsSync(TEST_DB_PATH)) fs.unlinkSync(TEST_DB_PATH);
     testDb = new Database(TEST_DB_PATH);
@@ -24,11 +40,12 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
     });
 
     await new Promise<void>((resolve) => {
-      server.listen(TEST_PORT, '127.0.0.1', () => resolve());
+      server.listen(0, '127.0.0.1', () => { TEST_PORT = (server.address() as import('node:net').AddressInfo).port; BASE_URL = `http://127.0.0.1:${TEST_PORT}`; resolve(); });
     });
   });
 
   afterAll(async () => {
+    delete process.env.ONTABS_ANON_CONVERT_PER_DAY;
     await new Promise<void>((resolve) => server.close(() => resolve()));
     if (fs.existsSync(TEST_DB_PATH)) fs.unlinkSync(TEST_DB_PATH);
   });
@@ -41,7 +58,8 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
     expect(body.service).toBe('ontabs-independent-runtime');
   });
 
-  it('GET / serve a aplicação frontend SPA (HTML) na raiz', async () => {
+  // Depende do build (dist/). Num checkout limpo sem build é pulado; o E2E da validação cobre o SPA sobre o dist real.
+  it.skipIf(!fs.existsSync(path.resolve(process.cwd(), 'dist', 'index.html')))('GET / serve a aplicação frontend SPA (HTML) na raiz (requer build)', async () => {
     const res = await fetch(`${BASE_URL}/`);
     expect(res.status).toBe(200);
     const contentType = res.headers.get('content-type') || '';
@@ -102,8 +120,7 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
       },
       body: JSON.stringify({
         title: 'Música Visitante 2 (Tentativa de Bypass)',
-        instrument: 'guitar',
-      }),
+        instrument: 'guitar', notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
     });
 
     expect(res.status).toBe(403);
@@ -125,15 +142,19 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
     });
 
     expect(res.status).toBe(201);
+    const session = sessionFromHeaders(res.headers);
     const body = await res.json();
     expect(body.user.email).toBe(email);
     expect(body.user.planCode).toBe('pro'); // Trial no plano Pro
-    expect(body.token).toBeDefined();
+    // RT-06: a sessão vem só como cookie HttpOnly; o corpo não carrega mais o segredo
+    expect(body.token).toBeUndefined();
+    expect(session).not.toBeNull();
+    expect(res.headers.getSetCookie().find((c) => c.startsWith('ontabs_session='))).toMatch(/HttpOnly/);
     expect(body.user.trialEndsAt).toBeDefined();
 
     // Testa GET /api/auth/me com token
     const meRes = await fetch(`${BASE_URL}/api/auth/me`, {
-      headers: { Authorization: `Bearer ${body.token}` },
+      headers: { ...authHeaders(session) },
     });
     expect(meRes.status).toBe(200);
     const meBody = await meRes.json();
@@ -152,13 +173,13 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
         name: 'Usuário Trial',
       }),
     });
-    const { token } = await regRes.json();
+    const token = sessionFromHeaders(regRes.headers);
 
     const res = await fetch(`${BASE_URL}/api/music/convert`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
+        ...authHeaders(token),
       },
       body: JSON.stringify({
         title: 'Música Trial Oficial',
@@ -184,31 +205,31 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
     expect(typeof body.confidence.score).toBe('number');
   });
 
-  it('Conversão sem notas detectadas gera tablatura vazia sem fabricar notas sintéticas', async () => {
+  it('V-02: conversão sem áudio e sem notas é recusada (400) e NÃO consome a conversão gratuita', async () => {
     const visitorId = `visitor_empty_test_${Date.now()}`;
-    const res = await fetch(`${BASE_URL}/api/music/convert`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Visitor-Id': visitorId,
-      },
-      body: JSON.stringify({
-        title: 'Áudio Silencioso',
-        artist: 'Sem Notas',
-        instrument: 'guitar',
-        durationSeconds: 10,
-        bpm: 120,
-        notes: [],
-      }),
+    const send = (body: object) => fetch(`${BASE_URL}/api/music/convert`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Visitor-Id': visitorId }, body: JSON.stringify(body),
     });
-
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.tab.notes).toHaveLength(0);
+    const empty = await send({ title: 'Áudio Silencioso', artist: 'Sem Notas', instrument: 'guitar', durationSeconds: 10, bpm: 120, notes: [] });
+    expect(empty.status).toBe(400);
+    expect((await empty.json()).reasonCode).toBe('NO_MUSICAL_CONTENT');
+    // a cota gratuita continua disponível
+    const real = await send({ title: 'Agora com nota', instrument: 'guitar', durationSeconds: 10, bpm: 120, notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] });
+    expect(real.status).toBe(200);
   });
 
   it('GET /api/songs suporta paginação e filtros reais', async () => {
-    const res = await fetch(`${BASE_URL}/api/songs?page=1&pageSize=5`);
+    // Músicas de sistema em quarentena não são listadas para o público: usa uma música do próprio usuário
+    const regRes0 = await fetch(`${BASE_URL}/api/auth/register`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: `pager_${Date.now()}@ontabs.app`, password: 'password123' }),
+    });
+    const reg = { token: sessionFromHeaders(regRes0.headers) };
+    await fetch(`${BASE_URL}/api/music/convert`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders(reg.token) },
+      body: JSON.stringify({ title: 'Música para paginação', notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
+    });
+    const res = await fetch(`${BASE_URL}/api/songs?page=1&pageSize=5`, { headers: { ...authHeaders(reg.token) } });
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.items).toBeInstanceOf(Array);
@@ -225,12 +246,12 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: `user_a_${Date.now()}@ontabs.app`, password: 'password123' }),
     });
-    const tokenA = (await resUserA.json()).token;
+    const tokenA = sessionFromHeaders(resUserA.headers);
 
     const createRes = await fetch(`${BASE_URL}/api/music/convert`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokenA}` },
-      body: JSON.stringify({ title: 'Música Privada do Usuário A' }),
+      headers: { 'Content-Type': 'application/json', ...authHeaders(tokenA) },
+      body: JSON.stringify({ title: 'Música Privada do Usuário A', notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
     });
     const songAId = (await createRes.json()).song.id;
 
@@ -240,12 +261,12 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: `user_b_${Date.now()}@ontabs.app`, password: 'password123' }),
     });
-    const tokenB = (await resUserB.json()).token;
+    const tokenB = sessionFromHeaders(resUserB.headers);
 
     // Usuário B tenta deletar música do Usuário A
     const deleteRes = await fetch(`${BASE_URL}/api/songs/${songAId}`, {
       method: 'DELETE',
-      headers: { Authorization: `Bearer ${tokenB}` },
+      headers: { ...authHeaders(tokenB) },
     });
 
     expect(deleteRes.status).toBe(403);
@@ -254,13 +275,13 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
 
     // Confirma que a música ainda existe para o proprietário legítimo (Usuário A)
     const getRes = await fetch(`${BASE_URL}/api/songs/${songAId}`, {
-      headers: { Authorization: `Bearer ${tokenA}` },
+      headers: { ...authHeaders(tokenA) },
     });
     expect(getRes.status).toBe(200);
 
     // Proteção IDOR: Usuário B ou anônimo não podem ler a música privada do Usuário A (HTTP 403)
     const getBRes = await fetch(`${BASE_URL}/api/songs/${songAId}`, {
-      headers: { Authorization: `Bearer ${tokenB}` },
+      headers: { ...authHeaders(tokenB) },
     });
     expect(getBRes.status).toBe(403);
 
@@ -297,14 +318,14 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: `billing_test_${Date.now()}@ontabs.app`, password: 'password123' }),
     });
-    const { token } = await regRes.json();
+    const token = sessionFromHeaders(regRes.headers);
 
     // Tenta selecionar plano pro sem gateway de pagamento
     const selectProRes = await fetch(`${BASE_URL}/api/plans/select`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
+        ...authHeaders(token),
       },
       body: JSON.stringify({ planCode: 'pro' }),
     });
@@ -318,7 +339,7 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
+        ...authHeaders(token),
       },
       body: JSON.stringify({ planCode: 'free' }),
     });
@@ -333,12 +354,13 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
     expect(res.status).toBe(200);
     const data = await res.json();
     expect(data.version).toBe('1.0.0');
-    expect(data.totalAssets).toBeGreaterThanOrEqual(9);
-    expect(data.assets.length).toBeGreaterThanOrEqual(9);
+    // Público: só obras com base documental de direitos (política da Diretiva 005 §4)
+    expect(data.totalAssets).toBeGreaterThanOrEqual(5);
+    expect(data.assets.every((a: any) => a.publicationPolicy?.publiclyListable === true)).toBe(true);
     expect(data.collectionsCount).toBeDefined();
 
-    // Filtro por coleção
-    const resDemo = await fetch(`${BASE_URL}/api/catalog?collection=public_demo`);
+    // Filtro por coleção (admin, incluindo restritos: os registros originais seguem íntegros)
+    const resDemo = await fetch(`${BASE_URL}/api/catalog?collection=public_demo&includeRestricted=1`, { headers: adminHeaders(testDb) });
     expect(resDemo.status).toBe(200);
     const demoData = await resDemo.json();
     expect(demoData.totalAssets).toBeGreaterThanOrEqual(5);
@@ -349,7 +371,10 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
     // 1. Buffer MP3 autêntico com ID3v2
     const mp3Buf = Buffer.concat([
       Buffer.from([0x49, 0x44, 0x33, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x20]),
-      Buffer.alloc(128),
+      Buffer.alloc(0x20),
+      // Diretiva 006 (A14): o validador agora exige quadros MPEG reais após a tag ID3
+      Buffer.from([0xff, 0xfb, 0x90, 0x64]), Buffer.alloc(413),
+      Buffer.from([0xff, 0xfb, 0x90, 0x64]), Buffer.alloc(413),
     ]);
 
     const validRes = await fetch(`${BASE_URL}/api/media/validate`, {
@@ -387,8 +412,9 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
   });
 
   it('GET /api/tabs/:id protege contra IDOR em tablaturas privadas e permite acesso a tablaturas do sistema', async () => {
-    // 1. Tablatura pública de demonstração do sistema
-    const demoTabRes = await fetch(`${BASE_URL}/api/tabs/tab_demo_canon_rock`);
+    // 1. Tablatura de sistema SEM direitos verificados: indisponível ao público (451), visível ao admin
+    expect((await fetch(`${BASE_URL}/api/tabs/tab_demo_canon_rock`)).status).toBe(451);
+    const demoTabRes = await fetch(`${BASE_URL}/api/tabs/tab_demo_canon_rock`, { headers: adminHeaders(testDb) });
     expect(demoTabRes.status).toBe(200);
     const demoTab = await demoTabRes.json();
     expect(demoTab.id).toBe('tab_demo_canon_rock');
@@ -400,19 +426,19 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: `tab_owner_${Date.now()}@ontabs.app`, password: 'password123' }),
     });
-    const token = (await regRes.json()).token;
+    const token = sessionFromHeaders(regRes.headers);
 
     const convRes = await fetch(`${BASE_URL}/api/music/convert`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ title: 'Tablatura Secreta de Guitarra' }),
+      headers: { 'Content-Type': 'application/json', ...authHeaders(token) },
+      body: JSON.stringify({ title: 'Tablatura Secreta de Guitarra', notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
     });
     const { tab } = await convRes.json();
     expect(tab.id).toBeDefined();
 
     // Proprietário lê com sucesso
     const ownerRes = await fetch(`${BASE_URL}/api/tabs/${tab.id}`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { ...authHeaders(token) },
     });
     expect(ownerRes.status).toBe(200);
     expect((await ownerRes.json()).id).toBe(tab.id);
@@ -428,10 +454,10 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: `tab_intruder_${Date.now()}@ontabs.app`, password: 'password123' }),
     });
-    const intruderToken = (await otherUserRes.json()).token;
+    const intruderToken = sessionFromHeaders(otherUserRes.headers);
 
     const intruderRes = await fetch(`${BASE_URL}/api/tabs/${tab.id}`, {
-      headers: { Authorization: `Bearer ${intruderToken}` },
+      headers: { ...authHeaders(intruderToken) },
     });
     expect(intruderRes.status).toBe(403);
   });
@@ -442,7 +468,8 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: `idemp_user_${Date.now()}@ontabs.app`, password: 'password123' }),
     });
-    const { token, user } = await regRes.json();
+    const token = sessionFromHeaders(regRes.headers);
+    const { user } = await regRes.json();
 
     const idempotencyKey = `idemp_key_${Date.now()}_abc`;
     const payload = {
@@ -451,6 +478,7 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
       instrument: 'guitar',
       durationSeconds: 30,
       bpm: 128,
+      notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }],
     };
 
     // 1. Primeira execução: processa e cria registros
@@ -459,7 +487,7 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
+        ...authHeaders(token),
         'Idempotency-Key': idempotencyKey,
       },
       body: JSON.stringify(payload),
@@ -483,7 +511,7 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
+        ...authHeaders(token),
         'Idempotency-Key': idempotencyKey,
       },
       body: JSON.stringify(payload),
@@ -513,16 +541,18 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: `idemp_conflict_${Date.now()}@ontabs.app`, password: 'password123' }),
     });
-    const { token } = await regRes.json();
+    const token = sessionFromHeaders(regRes.headers);
 
     const idempotencyKey = `conflict_key_${Date.now()}`;
     const payload1 = {
       title: 'Versão Original',
       bpm: 100,
+      notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }],
     };
     const payload2 = {
       title: 'Versão Modificada com Mesmo Key',
       bpm: 160,
+      notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }],
     };
 
     // Primeira requisição com payload 1
@@ -530,7 +560,7 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
+        ...authHeaders(token),
         'Idempotency-Key': idempotencyKey,
       },
       body: JSON.stringify(payload1),
@@ -542,7 +572,7 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
+        ...authHeaders(token),
         'Idempotency-Key': idempotencyKey,
       },
       body: JSON.stringify(payload2),
@@ -563,7 +593,7 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
           'Content-Type': 'application/json',
           'X-Visitor-Id': visitorId,
         },
-        body: JSON.stringify({ title: 'Música Visitante Legítimo' }),
+        body: JSON.stringify({ title: 'Música Visitante Legítimo', notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
       });
 
       expect(res.status).toBe(200);
@@ -580,7 +610,7 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
           'Content-Type': 'application/json',
           'X-Visitor-Id': 'system', // TENTATIVA DE SPOOF DE SISTEMA
         },
-        body: JSON.stringify({ title: 'Tentativa de Injeção no Catálogo Público' }),
+        body: JSON.stringify({ title: 'Tentativa de Injeção no Catálogo Público', notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
       });
 
       expect(spoofRes.status).toBe(200);
@@ -611,7 +641,7 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
             'Content-Type': 'application/json',
             'X-Visitor-Id': reserved,
           },
-          body: JSON.stringify({ title: `Teste Reservado ${reserved}` }),
+          body: JSON.stringify({ title: `Teste Reservado ${reserved}`, notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
         });
 
         expect(res.status).toBe(200);
@@ -634,7 +664,7 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
           'Content-Type': 'application/json',
           'X-Visitor-Id': creatorId,
         },
-        body: JSON.stringify({ title: 'Música Privada de Criador A' }),
+        body: JSON.stringify({ title: 'Música Privada de Criador A', notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
       });
       const { song, tab } = await createRes.json();
 
@@ -667,8 +697,7 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
         body: JSON.stringify({
           title: 'Tentativa de Forja via Body',
           userId: 'usr_spoofed_victim_123',
-          role: 'admin',
-        }),
+          role: 'admin', notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
       });
 
       expect(res.status).toBe(200);
@@ -679,15 +708,15 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
     });
 
     it('6. Recursos legítimos do catálogo system continuam acessíveis conforme contrato soberano', async () => {
-      // Música demo do sistema é acessível publicamente (200)
-      const demoRes = await fetch(`${BASE_URL}/api/songs/song_demo_canon_rock`);
+      // Música de sistema sem registro de direitos: 451 para o público, 200 para admin
+      expect((await fetch(`${BASE_URL}/api/songs/song_demo_canon_rock`)).status).toBe(451);
+      const demoRes = await fetch(`${BASE_URL}/api/songs/song_demo_canon_rock`, { headers: adminHeaders(testDb) });
       expect(demoRes.status).toBe(200);
       const demoData = await demoRes.json();
       expect(demoData.song.id).toBe('song_demo_canon_rock');
       expect(demoData.song.userId).toBe('system');
 
-      // Tablatura demo do sistema é acessível publicamente (200)
-      const tabDemoRes = await fetch(`${BASE_URL}/api/tabs/tab_demo_canon_rock`);
+      const tabDemoRes = await fetch(`${BASE_URL}/api/tabs/tab_demo_canon_rock`, { headers: adminHeaders(testDb) });
       expect(tabDemoRes.status).toBe(200);
       const tabDemoData = await tabDemoRes.json();
       expect(tabDemoData.id).toBe('tab_demo_canon_rock');
@@ -697,7 +726,7 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
       const catRes = await fetch(`${BASE_URL}/api/catalog`);
       expect(catRes.status).toBe(200);
       const catData = await catRes.json();
-      expect(catData.totalAssets).toBeGreaterThanOrEqual(9);
+      expect(catData.totalAssets).toBeGreaterThanOrEqual(5);
     });
 
     it('7. Músicas e tablaturas mantêm comportamento de autorização consistente', async () => {
@@ -721,7 +750,7 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
           'X-Visitor-Id': visitorId,
           'Idempotency-Key': idempotencyKey,
         },
-        body: JSON.stringify({ title: 'Música Idempotente J4B4' }),
+        body: JSON.stringify({ title: 'Música Idempotente J4B4', notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
       });
       expect(res1.status).toBe(200);
       const data1 = await res1.json();
@@ -734,7 +763,7 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
           'X-Visitor-Id': visitorId,
           'Idempotency-Key': idempotencyKey,
         },
-        body: JSON.stringify({ title: 'Música Idempotente J4B4' }),
+        body: JSON.stringify({ title: 'Música Idempotente J4B4', notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
       });
       expect(res2.status).toBe(200);
       expect(res2.headers.get('idempotent-replayed')).toBe('true');
@@ -747,7 +776,7 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
       const resNoHeader = await fetch(`${BASE_URL}/api/music/convert`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: 'Sem Header Visitor' }),
+        body: JSON.stringify({ title: 'Sem Header Visitor', notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
       });
       expect(resNoHeader.status).toBe(200);
       const dataNoHeader = await resNoHeader.json();
@@ -757,7 +786,7 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
       const resEmpty = await fetch(`${BASE_URL}/api/music/convert`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Visitor-Id': '' },
-        body: JSON.stringify({ title: 'Header Vazio' }),
+        body: JSON.stringify({ title: 'Header Vazio', notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
       });
       expect(resEmpty.status).toBe(200);
       const dataEmpty = await resEmpty.json();
@@ -767,7 +796,7 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
       const resMalicious = await fetch(`${BASE_URL}/api/music/convert`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Visitor-Id': '../../etc/passwd<script>' },
-        body: JSON.stringify({ title: 'Header Malicioso' }),
+        body: JSON.stringify({ title: 'Header Malicioso', notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
       });
       expect(resMalicious.status).toBe(200);
       const dataMalicious = await resMalicious.json();
@@ -779,7 +808,7 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
       const resLong = await fetch(`${BASE_URL}/api/music/convert`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Visitor-Id': excessivelyLong },
-        body: JSON.stringify({ title: 'Header Gigante' }),
+        body: JSON.stringify({ title: 'Header Gigante', notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
       });
       expect(resLong.status).toBe(200);
       const dataLong = await resLong.json();
@@ -795,7 +824,7 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
           'Content-Type': 'application/json',
           'X-Visitor-Id': originalVisitor,
         },
-        body: JSON.stringify({ title: 'Música Titularidade Imutável' }),
+        body: JSON.stringify({ title: 'Música Titularidade Imutável', notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
       });
       const { song } = await resCreate.json();
       expect(song.userId).toBe(originalVisitor);
@@ -808,7 +837,7 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
           'Content-Type': 'application/json',
           'X-Visitor-Id': secondVisitor,
         },
-        body: JSON.stringify({ title: 'Música do Outro Visitante' }),
+        body: JSON.stringify({ title: 'Música do Outro Visitante', notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
       });
 
       // Confirma que a primeira música permanece intacta com a titularidade original

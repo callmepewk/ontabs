@@ -1,0 +1,17 @@
+{
+  "mission_id": "ONTABS-ACOUSTIC-PRODUCT-ASSURANCE-2027",
+  "updated_at": "2026-12-04T16:04:00-03:00",
+  "digital_twin_verdict": "APPROVED_WITH_LIMITATIONS",
+  "digital_twin_id": "e09ecb70-bf49-4f2d-839a-06cc535cdac6",
+  "requirements": [
+    {"id": "REQ-P1-STABILITY", "phase": "PHASE_1", "owner": "CTO-Runner", "status": "VERIFIED", "evidence": ["src/features/play/PlayScreen.tsx:677-701", "src/server/db.ts:173-181"]},
+    {"id": "REQ-P2-THEORY", "phase": "PHASE_2", "owner": "Music-Theory-Agent", "status": "VERIFIED", "evidence": ["src/engine/musicTheoryEngine.ts", "src/engine/__tests__/musicTheoryEngine.test.ts"]},
+    {"id": "REQ-P3-TOOLS", "phase": "PHASE_3", "owner": "Audio-Tools-Agent", "status": "VERIFIED", "evidence": ["src/engine/activeListener.ts", "src/engine/metronomeEngine.ts"]},
+    {"id": "REQ-P4-ACOUSTIC", "phase": "PHASE_4", "owner": "Acoustic-Scientific-Agent", "status": "VERIFIED", "evidence": ["scripts/evaluatePerStemQuality.py", "mission-assurance-2027/ONTABS_2027_SOURCE_SEPARATION_BENCHMARKS.json"]},
+    {"id": "REQ-P5-SELECTIVE", "phase": "PHASE_5", "owner": "Audio-Tools-Agent", "status": "VERIFIED", "evidence": ["src/engine/stemsMixer.ts", "src/components/StemsMixerWidget.tsx"]},
+    {"id": "REQ-P6-EXPERIENCE", "phase": "PHASE_6", "owner": "UI-UX-Runner", "status": "VERIFIED", "evidence": ["src/engine/tabExport.ts (exportToChordPro)", "src/components/AlphaTabViewer.tsx"]},
+    {"id": "REQ-P7-SECURITY", "phase": "PHASE_7", "owner": "Security-Agent", "status": "VERIFIED", "evidence": ["src/server/routes.ts", "src/server/__tests__/securityHardening.test.ts"]},
+    {"id": "REQ-P8-E2E", "phase": "PHASE_8", "owner": "UI-UX-Runner", "status": "PARTIAL", "note": "50/50 Vitest suites (392/392) & gap-check PASSED; live physical mic not exercised in headless CI"},
+    {"id": "REQ-P9-TWIN", "phase": "PHASE_9", "owner": "Digital-Twin", "status": "VERIFIED", "evidence": ["mission-assurance-2027/ONTABS_2027_DIGITAL_TWIN_ASSURANCE.md"]}
+  ]
+}

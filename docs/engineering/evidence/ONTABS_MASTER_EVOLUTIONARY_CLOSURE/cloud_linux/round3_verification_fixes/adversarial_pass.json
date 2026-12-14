@@ -1,0 +1,240 @@
+{
+  "kind": "AUTOMATED_ADVERSARIAL_PASS_NOT_INDEPENDENT",
+  "base": "http://127.0.0.1:3001",
+  "at": "2026-12-14T21:55:16.050Z",
+  "total": 33,
+  "failed": 0,
+  "results": [
+    {
+      "id": "MA-01",
+      "attack": "cadastro com role=owner, isAdmin, plan=pro",
+      "expected": "papel user",
+      "observed": "status=201 role=user plan=-",
+      "pass": true
+    },
+    {
+      "id": "SETUP",
+      "attack": "recursos da vítima criados",
+      "expected": "200/201",
+      "observed": "convert=200 setlist=201",
+      "pass": true
+    },
+    {
+      "id": "IDOR-01",
+      "attack": "GET /api/songs/… de A por B e anônimo",
+      "expected": "403/404",
+      "observed": "B=403 anon=403",
+      "pass": true
+    },
+    {
+      "id": "IDOR-02",
+      "attack": "GET /api/tabs/… de A por B e anônimo",
+      "expected": "403/404",
+      "observed": "B=403 anon=403",
+      "pass": true
+    },
+    {
+      "id": "IDOR-03",
+      "attack": "GET /api/setlists/… de A por B e anônimo",
+      "expected": "403/404",
+      "observed": "B=403 anon=403",
+      "pass": true
+    },
+    {
+      "id": "IDOR-04",
+      "attack": "B altera/apaga setlist e música de A",
+      "expected": "403/404 e nada muda",
+      "observed": "put=404 del=404 delSong=403 nomeAinda=Privada de A",
+      "pass": true
+    },
+    {
+      "id": "MA-02",
+      "attack": "dono tenta trocar ownerId do setlist por corpo",
+      "expected": "ownerId ignorado",
+      "observed": "put=200 aindaAcessivelPorA=200",
+      "pass": true
+    },
+    {
+      "id": "AUTHZ",
+      "attack": "GET /api/account/export anônimo e usuário comum",
+      "expected": "401/403",
+      "observed": "anon=401 user=200",
+      "pass": true
+    },
+    {
+      "id": "AUTHZ",
+      "attack": "GET /api/admin/metrics anônimo e usuário comum",
+      "expected": "401/403",
+      "observed": "anon=403 user=403",
+      "pass": true
+    },
+    {
+      "id": "AUTHZ",
+      "attack": "GET /api/admin/audit anônimo e usuário comum",
+      "expected": "401/403",
+      "observed": "anon=403 user=403",
+      "pass": true
+    },
+    {
+      "id": "AUTHZ",
+      "attack": "POST /api/admin/users/x/role anônimo e usuário comum",
+      "expected": "401/403",
+      "observed": "anon=403 user=403",
+      "pass": true
+    },
+    {
+      "id": "AUTHZ-BOOT",
+      "attack": "bootstrap de owner com chave chutada",
+      "expected": "401/503",
+      "observed": "status=503",
+      "pass": true
+    },
+    {
+      "id": "AUTH-01",
+      "attack": "token forjado",
+      "expected": "401",
+      "observed": "status=401",
+      "pass": true
+    },
+    {
+      "id": "UP-01",
+      "attack": "HTML disfarçado de .mp3",
+      "expected": "400",
+      "observed": "status=400 SIGNATURE_MISMATCH",
+      "pass": true
+    },
+    {
+      "id": "PATH-01",
+      "attack": "travessia: /api/media/audio/..%2F..%2Fdata%2Fontabs-store.json",
+      "expected": "400/404 sem conteúdo",
+      "observed": "status=400 len=44",
+      "pass": true
+    },
+    {
+      "id": "PATH-01",
+      "attack": "travessia: /api/media/audio/%2e%2e%2fpackage.json",
+      "expected": "400/404 sem conteúdo",
+      "observed": "status=400 len=44",
+      "pass": true
+    },
+    {
+      "id": "PATH-01",
+      "attack": "travessia: /api/media/audio/song_1797285315426_45bf989246669922%00.mp3",
+      "expected": "400/404 sem conteúdo",
+      "observed": "status=404 len=56",
+      "pass": true
+    },
+    {
+      "id": "STATIC-01",
+      "attack": "arquivo fora do build: /..%2F..%2Fpackage.json",
+      "expected": "nunca o arquivo",
+      "observed": "status=200 ct=text/html; charset=utf-8",
+      "pass": true
+    },
+    {
+      "id": "STATIC-01",
+      "attack": "arquivo fora do build: /%2e%2e/%2e%2e/src/server/db.ts",
+      "expected": "nunca o arquivo",
+      "observed": "status=200 ct=text/html; charset=utf-8",
+      "pass": true
+    },
+    {
+      "id": "STATIC-01",
+      "attack": "arquivo fora do build: /data/ontabs-store.json",
+      "expected": "nunca o arquivo",
+      "observed": "status=200 ct=text/html; charset=utf-8",
+      "pass": true
+    },
+    {
+      "id": "STATIC-01",
+      "attack": "arquivo fora do build: /uploads/audio/",
+      "expected": "nunca o arquivo",
+      "observed": "status=200 ct=text/html; charset=utf-8",
+      "pass": true
+    },
+    {
+      "id": "STATIC-01",
+      "attack": "arquivo fora do build: /.env",
+      "expected": "nunca o arquivo",
+      "observed": "status=200 ct=text/html; charset=utf-8",
+      "pass": true
+    },
+    {
+      "id": "STATIC-01",
+      "attack": "arquivo fora do build: /src/server/routes.ts",
+      "expected": "nunca o arquivo",
+      "observed": "status=200 ct=text/html; charset=utf-8",
+      "pass": true
+    },
+    {
+      "id": "INFO-01",
+      "attack": "mapa de código-fonte do bundle",
+      "expected": "404 e sem sourceMappingURL",
+      "observed": "map=404 ref=false",
+      "pass": true
+    },
+    {
+      "id": "SIZE-01",
+      "attack": "login com corpo de 70 KB",
+      "expected": "413",
+      "observed": "status=413",
+      "pass": true
+    },
+    {
+      "id": "SIZE-02",
+      "attack": "setlist com corpo de 11 MB",
+      "expected": "413 (resposta recebida)",
+      "observed": "status=413",
+      "pass": true
+    },
+    {
+      "id": "INFO-02",
+      "attack": "JSON malformado",
+      "expected": "4xx sem stack trace",
+      "observed": "status=400",
+      "pass": true
+    },
+    {
+      "id": "HDR-01",
+      "attack": "cabeçalhos de segurança em /",
+      "expected": "CSP sem unsafe-inline em script-src, nosniff, DENY",
+      "observed": "csp=ok ok=true",
+      "pass": true
+    },
+    {
+      "id": "HDR-01",
+      "attack": "cabeçalhos de segurança em /api/health",
+      "expected": "CSP sem unsafe-inline em script-src, nosniff, DENY",
+      "observed": "csp=ok ok=true",
+      "pass": true
+    },
+    {
+      "id": "HDR-01",
+      "attack": "cabeçalhos de segurança em /library",
+      "expected": "CSP sem unsafe-inline em script-src, nosniff, DENY",
+      "observed": "csp=ok ok=true",
+      "pass": true
+    },
+    {
+      "id": "CORS-01",
+      "attack": "preflight de origem maliciosa",
+      "expected": "não reflete a origem",
+      "observed": "ACAO=http://localhost:5173",
+      "pass": true
+    },
+    {
+      "id": "SESS-01",
+      "attack": "token após logout",
+      "expected": "401",
+      "observed": "logout=200 me=401",
+      "pass": true
+    },
+    {
+      "id": "RATE-01",
+      "attack": "força bruta no login",
+      "expected": "429 antes de 40 tentativas",
+      "observed": "429 na tentativa 11",
+      "pass": true
+    }
+  ]
+}

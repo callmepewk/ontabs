@@ -6,6 +6,10 @@ import { useNavigate, Link } from 'react-router-dom';
 import { CONVERSION_PIPELINE_STEPS, conversionService, ConversionStage } from '@/services/conversionService';
 import { authService, EntitlementInfo } from '@/services/authService';
 import { Instrument } from '@/types/domain';
+import { tabService } from '@/services/tabService';
+import { parseMidi, midiToTab, MidiParseError } from '@/engine/midiImport';
+import { parseAsciiTab, AsciiTabParseError } from '@/engine/asciiTabImport';
+import { parseMusicXml, MusicXmlParseError } from '@/engine/musicXmlCodec';
 import { Button, Card, Skeleton } from '@/components/ui';
 
 const INSTRUMENTS: { key: Instrument; label: string; icon: string }[] = [
@@ -63,7 +67,94 @@ export function ConverterPage() {
     }
   }
 
+  /**
+   * Importação simbólica de MIDI (.mid/.midi): não passa pela transcrição de áudio.
+   * As alturas e tempos vêm do arquivo; corda/casa vêm do otimizador de digitação.
+   */
+  async function processMidiFile(file: File) {
+    setError(null);
+    setConverting(true);
+    try {
+      if (file.size > 8 * 1024 * 1024) throw new Error('Arquivo MIDI maior que 8 MB.');
+      const parsed = parseMidi(new Uint8Array(await file.arrayBuffer()));
+      if (parsed.notes.length === 0) throw new Error('O arquivo MIDI não contém notas.');
+      const title = file.name.replace(/\.(mid|midi)$/i, '');
+      const { tab, warnings } = midiToTab(parsed, {
+        id: `tab_midi_${Date.now()}`,
+        title,
+        instrument,
+      });
+      if (tab.notes.length === 0) throw new Error(`Nenhuma nota do MIDI cabe em ${instrument}. ${warnings.join(' ')}`);
+      const saved = await tabService.save(tab);
+      if (warnings.length) console.warn('[OnTabs] Importação MIDI:', warnings);
+      navigate(`/tab/${saved.id}`);
+    } catch (err: unknown) {
+      const msg = err instanceof MidiParseError
+        ? `Arquivo MIDI inválido: ${err.message}`
+        : err instanceof Error ? err.message : 'Falha ao importar MIDI.';
+      setError(msg);
+    } finally {
+      setConverting(false);
+    }
+  }
+
+  /** Importação de tablatura ASCII (.txt/.tab). Ritmo exato só no formato OnTabs; genérico é aproximado e avisado. */
+  async function processAsciiFile(file: File) {
+    setError(null);
+    setConverting(true);
+    try {
+      if (file.size > 2 * 1024 * 1024) throw new Error('Arquivo de tablatura maior que 2 MB.');
+      const { tab, warnings } = parseAsciiTab(await file.text(), {
+        id: `tab_ascii_${Date.now()}`,
+        title: file.name.replace(/\.(txt|tab)$/i, ''),
+        instrument,
+      });
+      const saved = await tabService.save(tab);
+      if (warnings.length) console.warn('[OnTabs] Importação ASCII:', warnings);
+      navigate(`/tab/${saved.id}`);
+    } catch (err: unknown) {
+      setError(err instanceof AsciiTabParseError
+        ? `Tablatura inválida: ${err.message}`
+        : err instanceof Error ? err.message : 'Falha ao importar tablatura.');
+    } finally {
+      setConverting(false);
+    }
+  }
+
+  /** Importação MusicXML (.musicxml/.xml, não compactado). Diretiva 006. */
+  async function processMusicXmlFile(file: File) {
+    setError(null);
+    setConverting(true);
+    try {
+      if (file.size > 5 * 1024 * 1024) throw new Error('Arquivo MusicXML maior que 5 MB.');
+      const { tab, warnings } = parseMusicXml(await file.text(), { id: `tab_mxml_${Date.now()}`, instrument });
+      if (tab.notes.length === 0) throw new Error(`Nenhuma nota do MusicXML cabe em ${instrument}. ${warnings.join(' ')}`);
+      const saved = await tabService.save(tab);
+      if (warnings.length) console.warn('[OnTabs] Importação MusicXML:', warnings);
+      navigate(`/tab/${saved.id}`);
+    } catch (err: unknown) {
+      setError(err instanceof MusicXmlParseError
+        ? `MusicXML inválido: ${err.message}`
+        : err instanceof Error ? err.message : 'Falha ao importar MusicXML.');
+    } finally {
+      setConverting(false);
+    }
+  }
+
   async function processFile(file: File) {
+    // V-06: .mxl (MusicXML compactado) não é suportado pelo leitor; antes o seletor aceitava e falhava depois
+    if (/\.mxl$/i.test(file.name)) {
+      setError('Arquivos .mxl (MusicXML compactado) não são suportados. Exporte como .musicxml ou .xml sem compactação.');
+      return;
+    }
+    // V-06: importar tablatura salva na conta; visitante recebia um 401 sem explicação
+    if (/\.(musicxml|xml|mid|midi|txt|tab)$/i.test(file.name) && !authService.hasSession()) {
+      setError('Para importar MIDI, MusicXML ou tablatura em texto, entre na sua conta (a tablatura é salva na sua biblioteca).');
+      return;
+    }
+    if (/\.(musicxml|xml)$/i.test(file.name)) return processMusicXmlFile(file);
+    if (/\.(mid|midi)$/i.test(file.name)) return processMidiFile(file);
+    if (/\.(txt|tab)$/i.test(file.name)) return processAsciiFile(file);
     setError(null);
     setConverting(true);
 
@@ -78,7 +169,7 @@ export function ConverterPage() {
       const valRes = await fetch('/api/media/validate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ filename: file.name, dataBase64: base64Data }),
+        body: JSON.stringify({ filename: file.name, dataBase64: base64Data, sampleOnly: file.size > sampleChunk.byteLength }),
       });
       const val = await valRes.json();
       if (!valRes.ok || !val.isValid) {
@@ -125,47 +216,6 @@ export function ConverterPage() {
     }
   }
 
-  async function handleVerifiedSampleSubmit(title: string, artist: string) {
-    setError(null);
-    setConverting(true);
-
-    try {
-      const job = await conversionService.startConversion(`${title} — ${artist}`, instrument, (stage, p) => {
-        setCurrentStage(stage);
-        setProgress(p);
-      });
-
-      if (job.resultTabId) {
-        navigate(`/tab/${job.resultTabId}`);
-      }
-    } catch (err: any) {
-      setError(err?.message || 'Falha ao processar obra verificada.');
-      authService.getEntitlementStatus().then(setEntitlement).catch(() => null);
-    } finally {
-      setConverting(false);
-    }
-  }
-
-  async function handleDemoSubmit() {
-    setError(null);
-    setConverting(true);
-
-    try {
-      const job = await conversionService.startConversion('Música Exemplo Studio', instrument, (stage, p) => {
-        setCurrentStage(stage);
-        setProgress(p);
-      });
-
-      if (job.resultTabId) {
-        navigate(`/tab/${job.resultTabId}`);
-      }
-    } catch (err: any) {
-      setError(err?.message || 'Falha ao processar conversão.');
-      authService.getEntitlementStatus().then(setEntitlement).catch(() => null);
-    } finally {
-      setConverting(false);
-    }
-  }
 
   const isUploadDisabled = Boolean(converting || (entitlement && !entitlement.isAuthorized));
 
@@ -295,7 +345,7 @@ export function ConverterPage() {
               📁 Selecionar Arquivo do Computador
               <input
                 type="file"
-                accept="audio/*,video/mp4"
+                accept="audio/*,video/mp4,.mid,.midi,audio/midi,.txt,.tab,.musicxml,.xml"
                 disabled={isUploadDisabled}
                 onChange={handleUpload}
                 style={{ display: 'none' }}
@@ -304,21 +354,16 @@ export function ConverterPage() {
           </div>
         </Card>
 
-        {/* Demonstração Instantânea */}
+        {/* Demonstração: antes chamava a conversão SEM áudio nem notas (tab vazia, consumia a cota). Agora abre a demo real do Play. */}
         <Card elevation={1} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
           <div>
             <strong style={{ fontSize: 15, color: 'var(--text-primary)' }}>Demonstração Instantânea</strong>
             <p style={{ color: 'var(--text-secondary)', fontSize: 13, margin: '8px 0 16px', lineHeight: 1.5 }}>
-              Experimente o pipeline do motor musical gerando uma tablatura de demonstração calibrada em estúdio.
+              Experimente o OnTabs Play com uma demonstração pronta (padrão rítmico com áudio sintetizado). Não consome análises.
             </p>
           </div>
-          <Button
-            variant="secondary"
-            disabled={isUploadDisabled}
-            onClick={handleDemoSubmit}
-            style={{ width: '100%' }}
-          >
-            Gerar Tab de Demonstração
+          <Button variant="secondary" onClick={() => navigate('/play')} style={{ width: '100%' }}>
+            Abrir demonstração no Play
           </Button>
         </Card>
 
@@ -326,7 +371,7 @@ export function ConverterPage() {
         <Card elevation={1} style={{ gridColumn: 'span 2' }}>
           <strong style={{ fontSize: 15, color: 'var(--text-primary)' }}>Importar por Link (YouTube / Spotify)</strong>
           <p style={{ color: 'var(--text-secondary)', fontSize: 13, margin: '8px 0 14px', lineHeight: 1.5 }}>
-            Valide links públicos para associar metadados oficiais e estruturar a transcrição com conformidade técnica.
+            Reconhece links do YouTube ou Spotify e guarda a referência. O OnTabs não baixa nem transcreve o áudio desses serviços (os termos de uso não permitem).
           </p>
 
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
@@ -402,74 +447,7 @@ export function ConverterPage() {
           )}
         </Card>
 
-        {/* Catálogo Verificado para Teste Rápido */}
-        <Card
-          elevation={1}
-          style={{
-            gridColumn: 'span 2',
-            background: 'var(--surface-elevated)',
-            border: '1px solid var(--border-subtle)',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: 8,
-              marginBottom: 8,
-            }}
-          >
-            <strong style={{ color: 'var(--text-primary)', fontSize: 14 }}>
-              Obras Auditadas de Domínio Público (Teste Instantâneo)
-            </strong>
-            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Gravações históricas & licenças livres auditadas</span>
-          </div>
-          <p style={{ color: 'var(--text-secondary)', fontSize: 13, margin: '0 0 14px 0', lineHeight: 1.5 }}>
-            Selecione uma obra clássica com direitos verificados para analisar ritmo, acordes e dedilhados sem precisar subir arquivos locais:
-          </p>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            {[
-              { title: 'Odeon (Tango Brasileiro)', artist: 'Ernesto Nazareth (1912)', badge: 'Domínio Público BR' },
-              { title: 'Atraente (Choro Histórico)', artist: 'Chiquinha Gonzaga (1907)', badge: 'Domínio Público BR' },
-              { title: 'Sinfonia Nº 5 em Dó menor', artist: 'Beethoven / Musopen', badge: 'CC0 Domínio Público' },
-              { title: 'Acoustic Solo Excerpt', artist: 'GuitarSet Dataset', badge: 'CC BY 4.0' },
-            ].map((sample) => (
-              <button
-                key={sample.title}
-                disabled={isUploadDisabled}
-                onClick={() => handleVerifiedSampleSubmit(sample.title, sample.artist)}
-                className="btn secondary"
-                style={{
-                  fontSize: 12,
-                  padding: '8px 14px',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  border: '1px solid var(--border-default)',
-                  borderRadius: 'var(--radius-md)',
-                  cursor: isUploadDisabled ? 'not-allowed' : 'pointer',
-                  opacity: isUploadDisabled ? 0.5 : 1,
-                }}
-              >
-                <span>{sample.title}</span>
-                <span
-                  style={{
-                    fontSize: 10,
-                    padding: '2px 6px',
-                    borderRadius: 'var(--radius-sm)',
-                    background: 'var(--surface-overlay)',
-                    color: 'var(--text-secondary)',
-                    fontWeight: 600,
-                  }}
-                >
-                  {sample.badge}
-                </span>
-              </button>
-            ))}
-          </div>
-        </Card>
+        {/* Diretiva Mestre (V-02): o "Catálogo Verificado para Teste Rápido" convertia só o TÍTULO da obra (sem áudio): tab vazia que consumia a cota. Retirado. */}
       </div>
 
       {/* Visualização de Progresso do Pipeline */}
@@ -500,7 +478,7 @@ export function ConverterPage() {
               style={{
                 width: `${progress}%`,
                 height: '100%',
-                background: 'var(--accent-primary)',
+                background: 'var(--accent-strong)',
                 transition: 'width 0.3s ease',
               }}
             />
@@ -533,7 +511,7 @@ export function ConverterPage() {
             </span>
           ))}
           <span className="pipeline-step" style={{ padding: '6px 12px', borderRadius: 'var(--radius-md)', fontSize: 12 }}>
-            Validação Física
+            Verificação da tablatura
           </span>
           <span className="pipeline-step" style={{ padding: '6px 12px', borderRadius: 'var(--radius-md)', fontSize: 12 }}>
             OnTabs Play

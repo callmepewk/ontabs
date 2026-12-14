@@ -63,9 +63,9 @@ export const PLAN_CATALOG: Record<PlanCode, PlanLimits> = {
     maxInstruments: 4,
     maxDifficulties: 4,
     features: [
-      'Biblioteca ilimitada (5.000 músicas)',
+      'Biblioteca de até 5.000 músicas',
       '500 análises por mês',
-      'Exportação MIDI e MusicXML',
+      'Exportação MIDI e MusicXML (disponível em todos os planos)',
       'Suporte prioritário e acesso antecipado',
     ],
   },
@@ -85,6 +85,27 @@ export interface UserAccessRecord {
   subscriptionStatus: 'none' | 'active' | 'past_due' | 'canceled';
   planCode: PlanCode;
   analysesThisMonth: number;
+  /** Mês (AAAA-MM, UTC) a que analysesThisMonth se refere. Ausente em contas antigas: conta como o mês atual. */
+  analysesMonth?: string;
+}
+
+/** Mês corrente em UTC (AAAA-MM). */
+export function currentAnalysesMonth(now: Date = new Date()): string {
+  return now.toISOString().slice(0, 7);
+}
+
+/**
+ * V-04 (verificação separada): antes, analysesThisMonth nunca voltava a zero. Agora a contagem só vale para o
+ * mês registrado; virou o mês, a cota recomeça.
+ */
+export function effectiveAnalysesThisMonth(user: Pick<UserAccessRecord, 'analysesThisMonth' | 'analysesMonth'>, now: Date = new Date()): number {
+  if (user.analysesMonth && user.analysesMonth !== currentAnalysesMonth(now)) return 0;
+  return user.analysesThisMonth || 0;
+}
+
+/** Valores a gravar quando uma análise é consumida (reinicia a contagem na virada do mês). */
+export function nextAnalysesCount(user: Pick<UserAccessRecord, 'analysesThisMonth' | 'analysesMonth'>, now: Date = new Date()): { analysesThisMonth: number; analysesMonth: string } {
+  return { analysesThisMonth: effectiveAnalysesThisMonth(user, now) + 1, analysesMonth: currentAnalysesMonth(now) };
 }
 
 export interface EntitlementCheckResult {
@@ -208,7 +229,7 @@ export function authorizeProtectedOperation(
   // 3. Assinatura Ativa
   if (state === 'SUBSCRIPTION_ACTIVE') {
     const plan = PLAN_CATALOG[user.planCode] || PLAN_CATALOG.free;
-    if (user.analysesThisMonth >= plan.analysesPerMonth) {
+    if (effectiveAnalysesThisMonth(user, nowProvider()) >= plan.analysesPerMonth) {
       return {
         state: 'SUBSCRIPTION_ACTIVE',
         isAuthorized: false,
@@ -239,27 +260,42 @@ export function authorizeProtectedOperation(
     const remainingMs = Math.max(0, ends - now);
     const remainingHours = Math.ceil(remainingMs / (1000 * 60 * 60));
 
+    // V-04: durante o trial vale a cota do Pro (anunciada: 60/mês); antes não havia limite nenhum
+    const proPlan = PLAN_CATALOG.pro;
+    if (effectiveAnalysesThisMonth(user, nowProvider()) >= proPlan.analysesPerMonth) {
+      return {
+        state: 'TRIAL_ACTIVE',
+        isAuthorized: false,
+        remainingTrialHours: remainingHours,
+        reason: `Você atingiu o limite mensal de análises do período de teste (${proPlan.analysesPerMonth}/mês).`,
+        plan: proPlan,
+      };
+    }
     return {
       state: 'TRIAL_ACTIVE',
       isAuthorized: true,
       remainingTrialHours: remainingHours,
-      plan: PLAN_CATALOG.pro, // Durante o trial, liberam-se os recursos Pro
+      plan: proPlan, // Durante o trial, liberam-se os recursos Pro
     };
   }
 
-  // 6. Trial Expirado
+  // 6. Trial Expirado → plano Gratuito com a cota anunciada (V-04: antes bloqueava tudo, e o único plano
+  //    escolhível, o Gratuito, não destravava nada)
+  const freePlan = PLAN_CATALOG.free;
   if (state === 'TRIAL_EXPIRED') {
+    if (effectiveAnalysesThisMonth(user, nowProvider()) < freePlan.analysesPerMonth) {
+      return { state: 'TRIAL_EXPIRED', isAuthorized: true, plan: freePlan };
+    }
     return {
       state: 'TRIAL_EXPIRED',
       isAuthorized: false,
-      reason: 'Seu período de teste de 7 dias expirou. Escolha um plano para continuar criando e analisando músicas.',
-      plan: PLAN_CATALOG.free,
+      reason: `Seu teste de 7 dias terminou e você usou as ${freePlan.analysesPerMonth} análises gratuitas deste mês. A cota renova no próximo mês.`,
+      plan: freePlan,
     };
   }
 
   // 7. Apenas registrado mas sem trial (ou plano free básico)
-  const freePlan = PLAN_CATALOG.free;
-  if (user.analysesThisMonth < freePlan.analysesPerMonth) {
+  if (effectiveAnalysesThisMonth(user, nowProvider()) < freePlan.analysesPerMonth) {
     return {
       state: 'REGISTERED',
       isAuthorized: true,

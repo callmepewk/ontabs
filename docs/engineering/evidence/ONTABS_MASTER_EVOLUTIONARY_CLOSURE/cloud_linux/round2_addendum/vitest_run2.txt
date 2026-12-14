@@ -1,0 +1,179 @@
+
+ RUN  v2.1.9 /home/claude/local/ontabs
+
+ ✓ src/server/__tests__/serverIntegration.test.ts (27 tests) 734ms
+ ✓ src/server/__tests__/bffDirective006.test.ts (18 tests) 2930ms
+   ✓ Diretiva 006 — P0 residual e LGPD > Promover a owner exige e-mail verificado do alvo + senha do ator; admin nunca promove 340ms
+   ✓ Diretiva 006 — P0 residual e LGPD > X-Forwarded-For só é considerado de proxy explicitamente confiável 446ms
+   ✓ Diretiva 006 — P0 residual e LGPD > A7 · atacante (outro IP, via proxy confiável) esgota suas tentativas e a vítima ainda entra 521ms
+   ✓ Diretiva 006 — P0 residual e LGPD > A11 · login de conta inexistente custa o mesmo que senha errada (sem oráculo de tempo grosseiro) 604ms
+ ✓ src/server/__tests__/bffAdversarial005.test.ts (22 tests) 1251ms
+   ✓ BFF adversarial (Diretiva 005) > login: força bruta na mesma conta é limitada (429) 401ms
+ ✓ src/features/play/__tests__/playEngine.test.ts (15 tests) 13ms
+ ✓ src/engine/__tests__/directive007MusicalCorrectness.test.ts (50 tests) 861ms
+   ✓ Detector de altura (NCCF) e faixa do afinador > ruído branco não vira nota (antes, com a normalização errada, a "clareza" era inflada) 327ms
+   ✓ Detector de altura (NCCF) e faixa do afinador > com piso de 27 Hz, ruído continua sem nota falsa (isola o defeito de normalização: antes, ~29% dos quadros viravam nota) 329ms
+ ✓ src/services/__tests__/settingsService.test.ts (20 tests) 12ms
+ ✓ src/server/__tests__/adminAuthorization.test.ts (11 tests) 267ms
+ ✓ src/engine/__tests__/transcriptionBenchmark.test.ts (5 tests) 114ms
+ ✓ src/engine/__tests__/exportFidelity.test.ts (5 tests) 14ms
+ ✓ src/engine/__tests__/harmonicSieve.test.ts (11 tests) 79ms
+ ✓ src/engine/__tests__/musicXmlRoundTrip.test.ts (9 tests) 22ms
+ ✓ src/engine/notation/__tests__/alphaTexAdapter.test.ts (5 tests) 38ms
+ ✓ src/engine/__tests__/musicEngine.test.ts (18 tests) 94ms
+ ✓ src/engine/__tests__/pcmAudioValidation.test.ts (4 tests) 40ms
+ ✓ src/engine/__tests__/groundTruthComparative.test.ts (4 tests) 193ms
+ ✓ src/engine/__tests__/audioAnalysisIntegration.test.ts (12 tests) 150ms
+ ✓ src/server/__tests__/masterClosureRegressions.test.ts (9 tests) 829ms
+   ✓ Diretiva Mestre — regressões da validação nativa > M-11 · envios grandes simultâneos acima do limite recebem 503 + Retry-After (sem RST) e a vaga é liberada 620ms
+ ✓ src/engine/__tests__/realAudioConversionE2E.test.ts (4 tests) 169ms
+ ✓ src/engine/__tests__/techniquesAndEvents.test.ts (13 tests) 22ms
+ ✓ src/engine/__tests__/deepMusicalIntelligenceAndFidelity.test.ts (13 tests) 13ms
+ ✓ src/engine/__tests__/collectiveArrangement.test.ts (13 tests) 8ms
+ ✓ src/engine/__tests__/universalLibraryValidation.test.ts (4 tests) 67185ms
+   ✓ ONTABS MANDATE 2.2 — Universal Music Engine & Library-Wide Audio Validation > 4. Renderiza arranjo multi-track sem Math.sin buzzer para todas as 26 músicas com áudio limpo (Sem Clipping) 67137ms
+ ✓ src/engine/__tests__/tabExportAndEditor.test.ts (14 tests) 21ms
+ ✓ src/engine/__tests__/mathAndDijkstra.test.ts (19 tests) 95ms
+ ✓ src/features/play/__tests__/gameplayExperienceE2E.test.ts (4 tests) 4ms
+ ✓ src/engine/__tests__/electricBass.test.ts (8 tests) 6ms
+ ✓ src/engine/__tests__/strummingAndAntithesis.test.ts (11 tests) 7ms
+ ✓ src/engine/__tests__/instrumentArrangementAndCompliance.test.ts (5 tests) 186ms
+ ✓ src/engine/__tests__/summerSunMandateRegression.test.ts (9 tests) 81ms
+ ✓ src/engine/__tests__/realInstrumentGroundTruth.test.ts (2 tests) 108ms
+ ✓ src/engine/__tests__/scientificRegistry.test.ts (8 tests) 23ms
+ ✓ src/features/play/__tests__/highwayInteractiveFidelity.test.ts (3 tests) 9ms
+ ✓ src/server/__tests__/referentialIntegrity.test.ts (8 tests) 78ms
+ ✓ src/pages/__tests__/LibraryPage.test.tsx (7 tests) 40ms
+ ✓ src/engine/__tests__/admissionGate.test.ts (9 tests) 7ms
+ ✓ src/engine/__tests__/instrumentPipelines.test.ts (4 tests | 1 skipped) 190ms
+ ✓ src/server/__tests__/mediaValidator.test.ts (9 tests) 16ms
+ ✓ src/engine/__tests__/audioAndBand.test.ts (12 tests) 7ms
+ ✓ src/engine/__tests__/asciiRoundTrip.test.ts (11 tests) 11ms
+ ✓ src/engine/__tests__/midiRoundTrip.test.ts (10 tests) 10ms
+ ✓ src/server/__tests__/accessStateMachine.test.ts (8 tests) 4ms
+ ✓ src/engine/__tests__/instrumentRealismAndHighway.test.ts (7 tests) 9ms
+ ✓ src/engine/__tests__/activeListenerEvolution.test.ts (3 tests) 17ms
+ ✓ src/engine/__tests__/f0StressAndAcoustics.test.ts (6 tests) 55ms
+ ✓ src/server/__tests__/redTeamDirective007.test.ts (11 tests) 57ms
+ ✓ src/server/__tests__/securityHardening.test.ts (5 tests) 153ms
+ ✓ src/engine/__tests__/instrumentFidelityAndHighwayPitch.test.ts (4 tests) 8ms
+ ✓ src/pages/__tests__/SettingsPage.test.tsx (7 tests) 24ms
+ ✓ src/engine/__tests__/metronomeEngine.test.ts (7 tests) 9ms
+stdout | src/engine/__tests__/audioRealityRunner.test.ts > Ontabs Audio Reality Runner & Regulatory Compliance (Gate 0 & 1) > Executa o Audio Reality Runner de ponta a ponta em modo isolado (writeFiles: false) e aprova com status PASS
+================================================================
+   ONTABS OPERATIONAL AUDIO REALITY RUNNER (GATE 0 & GATE 1)
+   Conformidade de Termos, Separação de Stems e Arranjo de Banda
+================================================================
+
+[+] TRACK A: Executando Resolução de Referência Externa...
+    - Provedor: SPOTIFY
+    - ID da Faixa: 1hIQPCM3oWXrpnXmgTDaKG
+    - Título Resolvido: Can't You Hear Me Knocking
+    - Artista: The Rolling Stones
+    - Álbum: Sticky Fingers (1971)
+    - Duração Oficial: 435 segundos
+    - Modo de Acesso: METADATA_ONLY
+    - Áudio Stream Disponível: false
+    - Declaração TOS: O link do Spotify vincula os metadados oficiais da faixa. O áudio do Spotify é protegido por DR...
+
+[+] TRACK B: Executando Pipeline de Áudio Real Autorizado...
+    - Amostras Decodificadas: 352800 (8s @ 44100Hz)
+    - RMS: 0.2057 | Pico: 0.9500 | Clipping: NÃO
+    - BPM Estimado: 60 (Confiança: 100.0%)
+    - Provedor Demucs Local: BLOQUEADO
+      * Motivo: Ambiente de execução local não possui runtime Python com modelo Demucs v4 instalado ou GPU dedicada.
+    - Separação de Stems Multi-Track: PASS
+      * Stems: drums, bass, vocals, other
+      * Alinhamento Temporal: ALINHADO
+      * Distinção "Other" como Acompanhamento: VERIFICADA
+    - Transcrição Contrabaixo Elétrico (4 Cordas Standard EADG):
+      * Total de Notas: 8
+      * Casa Média no Braço: 1.4
+      * Técnicas: Pluck (8), Ghost Notes (0)
+    - Transcrição Guitarra Solo (Dijkstra Fret Optimizer):
+      * Total de Notas Posicionadas: 7
+      * Custo Ergonômico Mínimo Calculado: 3.25
+    - Inteligência de Duas Guitarras (Double Guitar Roles):
+      * Guitarra A: lead | Guitarra B: rhythm
+      * Confiança: 82.0% (Guitarra A possui registro médio mais agudo e maior densidade melódica que a Guitarra B.)
+    - Relações Polifônicas Identificadas: 2 segmentos
+    - Arrangement Map Gerado:
+      * Pistas de Banda Ativas: 3
+      * Transições de Seção Detectadas: 1
+
+[i] Modo isolado ativo: gravação de relatórios em disco suprimida (writeFiles: false).
+
+================================================================
+   EXECUÇÃO CONCLUÍDA: STATUS GERAL PASS
+================================================================
+
+
+stdout | src/engine/__tests__/audioRealityRunner.test.ts > Ontabs Audio Reality Runner & Regulatory Compliance (Gate 0 & 1) > Permite direcionar persistência de relatórios para diretório isolado customizado
+================================================================
+   ONTABS OPERATIONAL AUDIO REALITY RUNNER (GATE 0 & GATE 1)
+   Conformidade de Termos, Separação de Stems e Arranjo de Banda
+================================================================
+
+[+] TRACK A: Executando Resolução de Referência Externa...
+    - Provedor: SPOTIFY
+    - ID da Faixa: 1hIQPCM3oWXrpnXmgTDaKG
+    - Título Resolvido: Can't You Hear Me Knocking
+    - Artista: The Rolling Stones
+    - Álbum: Sticky Fingers (1971)
+    - Duração Oficial: 435 segundos
+    - Modo de Acesso: METADATA_ONLY
+    - Áudio Stream Disponível: false
+    - Declaração TOS: O link do Spotify vincula os metadados oficiais da faixa. O áudio do Spotify é protegido por DR...
+
+[+] TRACK B: Executando Pipeline de Áudio Real Autorizado...
+    - Amostras Decodificadas: 352800 (8s @ 44100Hz)
+    - RMS: 0.2057 | Pico: 0.9500 | Clipping: NÃO
+    - BPM Estimado: 60 (Confiança: 100.0%)
+    - Provedor Demucs Local: BLOQUEADO
+      * Motivo: Ambiente de execução local não possui runtime Python com modelo Demucs v4 instalado ou GPU dedicada.
+    - Separação de Stems Multi-Track: PASS
+      * Stems: drums, bass, vocals, other
+      * Alinhamento Temporal: ALINHADO
+      * Distinção "Other" como Acompanhamento: VERIFICADA
+    - Transcrição Contrabaixo Elétrico (4 Cordas Standard EADG):
+      * Total de Notas: 8
+      * Casa Média no Braço: 1.4
+      * Técnicas: Pluck (8), Ghost Notes (0)
+    - Transcrição Guitarra Solo (Dijkstra Fret Optimizer):
+      * Total de Notas Posicionadas: 7
+      * Custo Ergonômico Mínimo Calculado: 3.25
+    - Inteligência de Duas Guitarras (Double Guitar Roles):
+      * Guitarra A: lead | Guitarra B: rhythm
+      * Confiança: 82.0% (Guitarra A possui registro médio mais agudo e maior densidade melódica que a Guitarra B.)
+    - Relações Polifônicas Identificadas: 2 segmentos
+    - Arrangement Map Gerado:
+      * Pistas de Banda Ativas: 3
+      * Transições de Seção Detectadas: 1
+
+[✓] Relatório JSON gravado em: /tmp/ontabs-reality-test-6nUQu3/reality_run_report.json
+[✓] Relatório Markdown gravado em: /tmp/ontabs-reality-test-6nUQu3/ONTABS_AUDIO_REALITY_REPORT.md
+
+================================================================
+   EXECUÇÃO CONCLUÍDA: STATUS GERAL PASS
+================================================================
+
+
+ ✓ src/engine/__tests__/audioRealityRunner.test.ts (3 tests) 238ms
+ ✓ src/components/__tests__/SynchronizedTabPlayer.test.tsx (6 tests) 60ms
+ ✓ src/engine/__tests__/directive004Regressions.test.ts (9 tests) 34ms
+ ✓ src/engine/__tests__/strummingDerivation.test.ts (5 tests) 6ms
+ ✓ src/pages/__tests__/productClaims.test.ts (12 tests) 54ms
+ ✓ src/engine/__tests__/connectors.test.ts (7 tests) 9ms
+ ✓ src/engine/__tests__/sessionClockAndSolo.test.ts (2 tests) 5ms
+ ✓ src/components/__tests__/AlphaTabViewer.test.tsx (2 tests) 12ms
+ ✓ src/engine/__tests__/musicTheoryEngine.test.ts (3 tests) 7ms
+ ✓ src/engine/harmony/__tests__/dualChordEngine.test.ts (5 tests) 9ms
+ ✓ src/server/__tests__/dbConcurrency.test.ts (1 test) 28ms
+ ✓ src/features/play/__tests__/audioSourcePill.test.ts (3 tests) 5ms
+ ✓ src/components/ui/__tests__/primitives.test.ts (2 tests) 4ms
+
+ Test Files  62 passed (62)
+      Tests  562 passed | 1 skipped (563)
+   Start at  12:25:01
+   Duration  93.81s (transform 1.66s, setup 0ms, collect 4.66s, tests 76.74s, environment 13ms, prepare 3.45s)
+

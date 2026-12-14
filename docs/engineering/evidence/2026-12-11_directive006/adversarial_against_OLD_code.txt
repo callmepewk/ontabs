@@ -1,0 +1,37 @@
+   × Diretiva 006 — P0 residual e LGPD > E-mail de ONTABS_ADMIN_EMAILS NÃO vira owner no cadastro; só após verificar o e-mail (antes: imediato) 71ms
+   × Diretiva 006 — P0 residual e LGPD > Sem modo dev, o token de verificação nunca vai na resposta (entrega NOT_CONFIGURED) 42ms
+   × Diretiva 006 — P0 residual e LGPD > A10 · terceiro não consegue mais queimar o uso gratuito de outro visitante (antes: 200 e vítima bloqueada) 5ms
+   × Diretiva 006 — P0 residual e LGPD > A14 · poliglota ID3+HTML é rejeitado (antes: aceito como MP3 e gravado em uploads/) 47ms
+   × Diretiva 006 — P0 residual e LGPD > A14 · variações: HTML após quadros válidos, ID3 sem quadros, WAV sem fmt, SVG em WAV — todas rejeitadas 1ms
+   × Diretiva 006 — P0 residual e LGPD > A14 · pré-checagem com amostra de 32 KB aceita MP3 com capa grande; arquivo completo continua estrito 1ms
+   × Diretiva 006 — P0 residual e LGPD > A14 · nenhum diretório é criado em uploads/ por /api/media/validate (antes: 1 pasta por visitante) 3ms
+   × Diretiva 006 — P0 residual e LGPD > Owner só rebaixa outro owner com senha atual; sessões do rebaixado são revogadas; tudo auditado 77ms
+   × Diretiva 006 — P0 residual e LGPD > Promover a owner exige e-mail verificado do alvo + senha do ator; admin nunca promove 152ms
+   × Diretiva 006 — P0 residual e LGPD > O último owner nunca é removido (regra pura + bootstrap) 7ms
+   × Diretiva 006 — P0 residual e LGPD > Trilha de auditoria é encadeada por hash: adulterar o arquivo é detectado 0ms
+   ✓ Diretiva 006 — P0 residual e LGPD > X-Forwarded-For só é considerado de proxy explicitamente confiável 342ms
+   × Diretiva 006 — P0 residual e LGPD > A7 · atacante (outro IP, via proxy confiável) esgota suas tentativas e a vítima ainda entra 388ms
+   × Diretiva 006 — P0 residual e LGPD > A9 · /api/media/validate anônimo é limitado por IP (30/h) 36ms
+   × Diretiva 006 — P0 residual e LGPD > A11 · login de conta inexistente custa o mesmo que senha errada (sem oráculo de tempo grosseiro) 215ms
+   × Diretiva 006 — P0 residual e LGPD > Exclusão de conta apaga registros, sessões e arquivos privados; nada fica acessível nem órfão 37ms
+   × Diretiva 006 — P0 residual e LGPD > Único owner não pode excluir a conta sem transferir o papel 38ms
+   × Diretiva 006 — P0 residual e LGPD > logout-all revoga todas as sessões; tokens ficam em SHA-256 no store (vazamento do arquivo não vaza sessão) 54ms
+⎯⎯⎯⎯⎯⎯ Failed Tests 17 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected 'owner' to be 'user' // Object.is equality
+AssertionError: expected undefined to deeply equal { status: 'PENDING', …(1) }
+AssertionError: expected 200 to be 410 // Object.is equality
+AssertionError: expected 200 to be 400 // Object.is equality
+AssertionError: expected 'ACCEPTED_SAFE' to be 'EMBEDDED_MARKUP_DETECTED' // Object.is equality
+AssertionError: expected 'ACCEPTED_SAFE' to be 'STRUCTURE_INVALID' // Object.is equality
+AssertionError: expected true to be false // Object.is equality
+AssertionError: expected undefined to be 'STEP_UP_REQUIRED' // Object.is equality
+AssertionError: expected undefined to be 'EMAIL_NOT_VERIFIED' // Object.is equality
+AssertionError: expected 200 to be 409 // Object.is equality
+TypeError: db.verifyAuditChain is not a function
+AssertionError: expected 429 to be 200 // Object.is equality
+AssertionError: expected false to be true // Object.is equality
+AssertionError: expected 34.54546952903147 to be less than 2
+AssertionError: expected 429 to be 200 // Object.is equality
+AssertionError: expected 404 to be 409 // Object.is equality
+AssertionError: expected '{\n  "version": 1,\n  "users": [\n   …' not to contain '955f7e374defc9960a1537f0f71d24223bcb0…'
+      Tests  17 failed | 1 passed (18)

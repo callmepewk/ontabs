@@ -1,0 +1,18 @@
+# Copie este arquivo para "ontabs.config.local" (fica fora do Git) e ajuste.
+# O INICIAR_ONTABS.bat lê as linhas ONTABS_*=valor ao iniciar. Os valores nunca são exibidos nem registrados.
+#
+# Contas novas (Diretiva 008, HD-10):
+#   Com o Quick Tunnel (padrão), contas novas SÓ com o código de convite abaixo (mínimo 8 caracteres).
+#   Sem um código válido, o cadastro pelo link fica fechado; quem já tem conta entra normalmente.
+#   ONTABS_REGISTRATION_MODE=closed fecha o cadastro mesmo com código. Sem túnel (-LocalOnly) o padrão é aberto.
+ONTABS_INVITE_CODE=troque-por-um-codigo-longo
+#
+# Backup automático (HD-09): ao abrir, no máximo 1 por dia, antes de o servidor abrir o banco.
+# Recomendado: uma pasta FORA do OneDrive (ex.: um disco externo). Sem esta linha, vai para backups\ no projeto.
+# ONTABS_BACKUP_DIR=D:\Backups\OnTabs
+# Quantos backups manter (os mais antigos criados pelo OnTabs são apagados; nada mais na pasta é tocado):
+ONTABS_BACKUP_KEEP=7
+# ONTABS_BACKUP_DISABLED=1   desliga o backup automático
+#
+# Envios grandes (> 1 MB) processados ao mesmo tempo (cada upload de 30 MB usa ~200 MB de RAM)
+ONTABS_MAX_CONCURRENT_UPLOADS=2

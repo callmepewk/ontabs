@@ -93,7 +93,7 @@ export const OfficialRecordingModal: React.FC<OfficialRecordingModalProps> = ({
             style={{
               background: 'transparent',
               border: 'none',
-              color: '#71717a',
+              color: '#a1a1aa',
               fontSize: 18,
               cursor: 'pointer',
               padding: 4,
@@ -128,29 +128,32 @@ export const OfficialRecordingModal: React.FC<OfficialRecordingModalProps> = ({
           )}
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
+            {/* V-01: só o que veio de metadado real (antes: "ISRC-BR-BMG-1964", "Gravação Original de Estúdio" e álbum fixos) */}
+            {details.album && (
+              <div>
+                <span style={{ color: '#a1a1aa' }}>Álbum: </span>
+                <span style={{ color: '#e4e4e7', fontWeight: 600 }}>{details.album}</span>
+              </div>
+            )}
+            {details.isrc && (
+              <div>
+                <span style={{ color: '#a1a1aa' }}>Código ISRC: </span>
+                <code style={{ color: '#3ddc97', background: 'rgba(61, 220, 151, 0.1)', padding: '1px 6px', borderRadius: 4 }}>{details.isrc}</code>
+              </div>
+            )}
+            {details.versionType && (
+              <div>
+                <span style={{ color: '#a1a1aa' }}>Versão: </span>
+                <span style={{ color: '#f59e0b', fontWeight: 600 }}>{details.versionType === 'REMASTER' ? 'Remaster' : 'Gravação original'}</span>
+              </div>
+            )}
             <div>
-              <span style={{ color: '#71717a' }}>Álbum Oficial: </span>
-              <span style={{ color: '#e4e4e7', fontWeight: 600 }}>{details.album || 'Gravação Single'}</span>
-            </div>
-            <div>
-              <span style={{ color: '#71717a' }}>Código ISRC: </span>
-              <code style={{ color: '#3ddc97', background: 'rgba(61, 220, 151, 0.1)', padding: '1px 6px', borderRadius: 4 }}>
-                {details.isrc || 'ISRC-BR-BMG-1964'}
-              </code>
-            </div>
-            <div>
-              <span style={{ color: '#71717a' }}>Versão Registrada: </span>
-              <span style={{ color: '#f59e0b', fontWeight: 600 }}>
-                {details.versionType === 'REMASTER' ? 'Remaster Oficial SACD' : 'Gravação Original de Estúdio'}
-              </span>
-            </div>
-            <div>
-              <span style={{ color: '#71717a' }}>Duração Oficial: </span>
+              <span style={{ color: '#a1a1aa' }}>Duração Oficial: </span>
               <span style={{ color: '#e4e4e7', fontWeight: 700 }}>
-                {formatSeconds(details.officialDurationSeconds || 230)}
+                {details.officialDurationSeconds ? formatSeconds(details.officialDurationSeconds) : 'não informada'}
               </span>
               {details.practiceDurationSeconds && (
-                <span style={{ color: '#71717a', fontSize: 11 }}>
+                <span style={{ color: '#a1a1aa', fontSize: 11 }}>
                   {' '}(Arranjo de Prática: {formatSeconds(details.practiceDurationSeconds)})
                 </span>
               )}

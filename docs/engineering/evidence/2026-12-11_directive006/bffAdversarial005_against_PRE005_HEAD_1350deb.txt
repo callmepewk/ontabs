@@ -1,0 +1,24 @@
+   × S15 · cadastro com e-mail "administrativo" NÃO vira owner (antes: lista padrão embutida) 84ms
+   × login: força bruta na mesma conta é limitada (429) 24ms
+   × S8 · áudio enviado por A não é servido para B nem para anônimo (antes: sem autorização) 84ms
+   × S9 · mídia sem nome de arquivo é recusada (antes: gravada sem validação); extensão vem dos magic bytes 41ms
+   × S10 · confiança não é fabricada: sem clareza medida → UNMEASURED; estabilidade temporal não inventada 41ms
+   × convert: entrada inválida é rejeitada ANTES de consumir a cota 5000ms
+   × S11 · tab não pode ser vinculada à música de outro usuário; userId/proveniência do cliente são ignorados 93ms
+   × S17 · PUT /api/setlists não aceita userId (mass assignment) 49ms
+   × S14 · admin não se promove a owner nem altera owners; ninguém altera o próprio papel 4ms
+   × S12 · prática sem acurácia medida é recusada (antes: virava 100%) 47ms
+   × S1 · corpo acima de 10 MB recebe 413 em vez de pendurar a requisição 43ms
+   × A1 · conversão anônima: trocar/omitir X-Visitor-Id não contorna o teto por IP 11ms
+   × A3 · segredo M2M só resolve para o id configurado, nunca por e-mail cadastrável 49ms
+   × A2 · bootstrap: o limite é por IP, trocar X-Visitor-Id não ajuda 14ms
+   × A4 · ONTABS_ADMIN_EMAILS só concede owner se ainda não houver nenhum owner 45ms
+   × A5 · Content-Length acima do teto é recusado antes de ler o corpo (auth: 64 KB) 2ms
+   × A6 · conta suspensa: login 403 e token existente deixa de autenticar 44ms
+   × A8 · tab com id igual ao de uma música é recusada (sombreava a resolução tab↔song) 48ms
+   × A12 · nota e campos fora do contrato são recusados ou descartados 43ms
+   × A13 · entrada malformada vira 400, não 500 5002ms
+   × cadastro: limite por endereço de origem (429) é aplicado 42ms
+   × cadastro: senha curta e e-mail inválido recusados 39ms
+⎯⎯⎯⎯⎯⎯ Failed Tests 22 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  22 failed (22)

@@ -15,7 +15,13 @@ import { UniversalMusicEngine } from '../universalMusicEngine';
 import { InstrumentArrangementEngine } from '../instrumentArrangementEngine';
 import { Song, Tab } from '@/types/domain';
 
-describe('ONTABS MANDATE 2.2 — Universal Music Engine & Library-Wide Audio Validation', () => {
+// Diretiva 008: valida o CONTEÚDO da biblioteca local do CTO (data/ontabs-store.json, dado do usuário, fora do Git).
+// Só leitura. Num checkout limpo (sem essa biblioteca) a suíte é pulada com o motivo, em vez de falhar ou de criar o arquivo.
+const CURATED_STORE = path.resolve(process.cwd(), 'data', 'ontabs-store.json');
+const hasCuratedStore = (() => {
+  try { return (JSON.parse(fs.readFileSync(CURATED_STORE, 'utf8')).songs || []).some((s: { id: string }) => s.id === 'song_common_saints_summer_sun'); } catch { return false; }
+})();
+describe.skipIf(!hasCuratedStore)('ONTABS MANDATE 2.2 — Universal Music Engine & Library-Wide Audio Validation (requer a biblioteca local do CTO)', () => {
   let songs: Song[] = [];
   let tablatures: Tab[] = [];
   let universalEngine: UniversalMusicEngine;
