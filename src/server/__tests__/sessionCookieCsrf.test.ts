@@ -251,6 +251,46 @@ describe('Diretiva 008 — sessão HttpOnly, CSRF, limite de músicas e convite'
     expect(JSON.stringify(r.json)).not.toContain('convite-nao-vaza-123');
     expect(fs.readFileSync(path.join(dir, 'store.json'), 'utf8')).not.toContain('convite-nao-vaza-123');
   });
+
+  // ── Correções do Red Team D008 (reteste) ──
+  it('RT-01 · login traz do visitante só o que cabe no plano e conta como análise; o excedente fica com o visitante', async () => {
+    seedUser('usr_rt01', { plan: 'free', trialExpired: true });
+    const vis = `vis_${crypto.randomUUID().replace(/-/g, '')}`;
+    const now = Date.now();
+    for (let i = 0; i < 4; i++) {
+      db.createSong({ id: `song_rt01_${i}`, userId: vis, title: `V${i}`, artist: 'x', durationSeconds: 1, bpm: 100, songKey: 'C', tuning: [], instrument: 'guitar', status: 'ready', createdAt: new Date(now + i).toISOString(), updatedAt: new Date(now + i).toISOString() } as never);
+    }
+    const r = await call('POST', '/api/auth/login', { email: 'usr_rt01@example.com', password: PASSWORD }, { 'X-Visitor-Id': vis });
+    expect(r.status).toBe(200);
+    expect(db.countSongsByUser('usr_rt01')).toBe(1); // plano Free: 1 música
+    expect(r.json.visitorContent).toEqual({ songs: 1, keptWithVisitor: 3 });
+    expect(db.getSong('song_rt01_0')!.userId).toBe('usr_rt01'); // a mais antiga
+    expect(db.getSong('song_rt01_3')!.userId).toBe(vis); // nada apagado
+    expect(db.findUserById('usr_rt01')!.analysesThisMonth).toBe(1); // contou como análise
+    // novo login com a conta cheia não traz mais nada
+    const again = await call('POST', '/api/auth/login', { email: 'usr_rt01@example.com', password: PASSWORD }, { 'X-Visitor-Id': vis });
+    expect(again.json.visitorContent).toEqual({ songs: 0, keptWithVisitor: 3 });
+    expect(db.countSongsByUser('usr_rt01')).toBe(1);
+  });
+
+  it('RT-02 · depois de 10 códigos de convite errados, nem o código CERTO passa (bloqueio antes da comparação)', async () => {
+    process.env.ONTABS_REGISTRATION_MODE = 'invite';
+    process.env.ONTABS_INVITE_CODE = 'convite-rt02-correto';
+    const email = `rt02_${Date.now()}@example.com`;
+    let last = 0;
+    for (let i = 0; i < 12; i++) last = (await call('POST', '/api/auth/register', { email, password: PASSWORD, inviteCode: `errado-${i}-xxxx` })).status;
+    expect(last).toBe(429);
+    const right = await call('POST', '/api/auth/register', { email, password: PASSWORD, inviteCode: 'convite-rt02-correto' });
+    expect(right.status).toBe(429);
+    expect(db.findUserByEmail(email)).toBeNull();
+  });
+
+  it('RT-10 · bootstrap administrativo recusa segredo curto (< 16), como o caminho M2M', async () => {
+    process.env.ONTABS_ADMIN_SECRET = 'abc';
+    const r = await call('POST', '/api/admin/bootstrap', { email: 'x@example.com', role: 'owner' }, { 'X-Ontabs-Admin-Key': 'abc' });
+    expect(r.status).toBe(503);
+    delete process.env.ONTABS_ADMIN_SECRET;
+  });
 });
 
 

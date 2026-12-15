@@ -1,0 +1,13 @@
+== after
+/tmp/ontabs-test-FOREIGN-B:
+total 28
+drwxr-xr-x   2 root root  4096 Dec 14 22:12 .
+drwxrwxrwt 261 root root 20480 Dec 14 22:12 ..
+-rw-r--r--   1 root root    19 Dec 14 22:12 store.json
+
+/tmp/ontabs-test-PREEXISTING-B:
+total 32
+drwxr-xr-x   2 root root  4096 Dec 14 22:12 .
+drwxrwxrwt 261 root root 20480 Dec 14 22:12 ..
+-rw-r--r--   1 root root    10 Dec 11 22:12 data.txt
+-rw-r--r--   1 root root     8 Dec 14 22:12 new.txt

@@ -1,0 +1,20 @@
+== before
+total 28
+drwxr-xr-x   2 root root  4096 2026-12-11 22:12:12.724709317 -0300 .
+drwxrwxrwt 261 root root 20480 2026-12-14 22:12:12.716776895 -0300 ..
+-rw-r--r--   1 root root    10 2026-12-11 22:12:12.724709317 -0300 data.txt
+foreign created + preexisting touched at 22:12:15.733142341; vitest still running: no
+vitest_exit=0
+== after
+/tmp/ontabs-test-FOREIGN-C:
+total 28
+drwxr-xr-x   2 root root  4096 Dec 14 22:12 .
+drwxrwxrwt 262 root root 20480 Dec 14 22:12 ..
+-rw-r--r--   1 root root    19 Dec 14 22:12 store.json
+
+/tmp/ontabs-test-PREEXISTING-C:
+total 32
+drwxr-xr-x   2 root root  4096 Dec 14 22:12 .
+drwxrwxrwt 262 root root 20480 Dec 14 22:12 ..
+-rw-r--r--   1 root root    10 Dec 11 22:12 data.txt
+-rw-r--r--   1 root root     8 Dec 14 22:12 new.txt

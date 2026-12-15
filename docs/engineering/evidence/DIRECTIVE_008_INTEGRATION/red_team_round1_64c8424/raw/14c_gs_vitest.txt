@@ -1,0 +1,11 @@
+
+ RUN  v2.1.9 /home/claude/redteam_out/work
+
+ ✓ src/server/__tests__/serverIntegration.test.ts (27 tests) 612ms
+ ✓ src/server/__tests__/dbConcurrency.test.ts (1 test) 9ms
+
+ Test Files  2 passed (2)
+      Tests  28 passed (28)
+   Start at  22:12:13
+   Duration  1.36s (transform 261ms, setup 0ms, collect 347ms, tests 621ms, environment 1ms, prepare 97ms)
+

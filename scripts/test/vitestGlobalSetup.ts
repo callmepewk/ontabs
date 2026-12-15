@@ -1,21 +1,22 @@
-// Diretiva 009: os testes usam bancos e pastas de envio temporários (os.tmpdir()). Ao fim da rodada, remove só o
-// que ESTA rodada criou (prefixos dos testes do OnTabs + data de modificação a partir do início da rodada).
+// Diretiva 009 + RT-05 (Red Team D008): cada rodada do Vitest usa UMA pasta temporária própria. Antes de os
+// workers subirem, TMPDIR/TEMP/TMP apontam para ela (os.tmpdir() dos testes, dos workers e dos processos filhos
+// cai lá); no fim a pasta inteira é removida. Antes, a limpeza apagava por prefixo + data de modificação e podia
+// levar arquivos de OUTRO processo — e ainda deixava ~14 pastas para trás por rodada.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-
-const PREFIXES = ['ontabs-test-', 'ontabs-vitest-'];
+import crypto from 'node:crypto';
 
 export default function setup(): () => void {
-  const startedAt = Date.now() - 1000;
+  const saved = { TMPDIR: process.env.TMPDIR, TEMP: process.env.TEMP, TMP: process.env.TMP };
+  const runDir = fs.mkdtempSync(path.join(os.tmpdir(), `ontabs-vitest-run-${crypto.randomBytes(3).toString('hex')}-`));
+  process.env.TMPDIR = runDir;
+  process.env.TEMP = runDir;
+  process.env.TMP = runDir;
+  process.env.ONTABS_VITEST_RUN_DIR = runDir;
   return () => {
-    const tmp = os.tmpdir();
-    for (const name of fs.readdirSync(tmp)) {
-      if (!PREFIXES.some((p) => name.startsWith(p))) continue;
-      const full = path.join(tmp, name);
-      try {
-        if (fs.statSync(full).mtimeMs >= startedAt) fs.rmSync(full, { recursive: true, force: true });
-      } catch { /* outro processo pode estar usando; fica para o sistema limpar */ }
-    }
+    for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    delete process.env.ONTABS_VITEST_RUN_DIR;
+    try { fs.rmSync(runDir, { recursive: true, force: true, maxRetries: 3 }); } catch { /* fica para o sistema limpar */ }
   };
 }

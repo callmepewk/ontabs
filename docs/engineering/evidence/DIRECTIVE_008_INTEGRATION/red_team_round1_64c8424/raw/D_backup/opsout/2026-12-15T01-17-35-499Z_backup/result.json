@@ -1,0 +1,13 @@
+{
+  "id": "WF-06",
+  "workflow": "backup",
+  "status": "SKIPPED_RECENT",
+  "startedAt": "2026-12-15T01:17:35.499Z",
+  "seconds": 0,
+  "details": {
+    "dest": "/tmp/rt-ops-Aw5o/dest3",
+    "latest": "ontabs-backup-2999-01-01T00-00-00-000Z",
+    "recentHours": 24
+  },
+  "evidenceDir": "../raw/D_backup/opsout/2026-12-15T01-17-35-499Z_backup"
+}

@@ -92,6 +92,16 @@ function checkEndpointRateLimit(key: string, maxRequests = 120, windowMs = 60_00
   return true;
 }
 
+/** Só consulta o balde (sem contar): o bloqueio vale para a próxima tentativa, inclusive a com o código certo. */
+function isRateLimited(key: string, maxRequests: number): boolean {
+  const cur = rateBuckets.get(key);
+  return Boolean(cur && cur.resetAt > Date.now() && cur.count >= maxRequests);
+}
+
+/** RT-02 (Red Team D008): limites de tentativas erradas de código de convite. */
+const INVITE_FAILS_PER_IP_PER_HOUR = 10;
+const INVITE_FAILS_GLOBAL_PER_HOUR = 100;
+
 function sendJson(res: http.ServerResponse, statusCode: number, data: any): void {
   const json = JSON.stringify(data);
   res.writeHead(statusCode, {
@@ -232,6 +242,23 @@ export function songLimitExceeded(db: Database, user: UserRecord, visitorConsume
   return count >= limit ? { limit, count } : null;
 }
 
+/**
+ * RT-01 (Red Team D008): ao entrar/cadastrar, o conteúdo do visitante só vem para a conta dentro do limite de
+ * músicas do plano E da cota mensal de análises; cada música trazida conta como uma análise do mês.
+ * Antes: tudo era transferido sem limite (uma conta Free chegou a 4 músicas) e sem contar análises.
+ */
+function adoptVisitorContent(db: Database, visitorId: string, user: UserRecord): { songs: number; keptWithVisitor: number } {
+  const plan = authorizeProtectedOperation(user, false, 'save_tab').plan;
+  const songRoom = Math.max(0, plan.maxSongs - db.countSongsByUser(user.id));
+  const analysesRoom = Math.max(0, plan.analysesPerMonth - effectiveAnalysesThisMonth(user));
+  const moved = db.reassignVisitorContent(visitorId, user.id, Math.min(songRoom, analysesRoom));
+  if (moved.songs > 0) {
+    const base = nextAnalysesCount(user);
+    db.updateUser(user.id, { analysesThisMonth: base.analysesThisMonth - 1 + moved.songs, analysesMonth: base.analysesMonth });
+  }
+  return { songs: moved.songs, keptWithVisitor: moved.keptWithVisitor };
+}
+
 function songLimitMessage(l: { limit: number; count: number }): Record<string, unknown> {
   return {
     error: `Seu plano permite até ${l.limit} ${l.limit === 1 ? 'música' : 'músicas'} na biblioteca (você tem ${l.count}). Apague uma música ou mude de plano para adicionar outra.`,
@@ -311,6 +338,10 @@ const STATIC_MIME_TYPES: Record<string, string> = {
   '.map': 'application/json',
 };
 
+function decodeURIComponentSafe(v: string): string {
+  try { return decodeURIComponent(v); } catch { return v; }
+}
+
 function tryServeStatic(req: http.IncomingMessage, res: http.ServerResponse, pathname: string): boolean {
   if (req.method !== 'GET' && req.method !== 'HEAD') return false;
   if (pathname.startsWith('/api')) return false;
@@ -319,7 +350,12 @@ function tryServeStatic(req: http.IncomingMessage, res: http.ServerResponse, pat
   if (!fs.existsSync(distDir)) return false;
 
   // Mapas de código-fonte nunca são servidos (expunham o código-fonte inteiro pelo túnel público).
-  if (pathname.toLowerCase().endsWith('.map')) {
+  // RT-04 (Red Team D008): no Windows, "x.js.map." e "x.js.map::$DATA" abriam o mesmo arquivo e escapavam do
+  // endsWith('.map'). Agora: só caminhos com caracteres seguros, nenhum segmento terminado em ponto ou espaço,
+  // sem ":" nem "\\", e nenhum nome que contenha ".map".
+  const segments = pathname.split('/').filter(Boolean);
+  const unsafePath = /[^A-Za-z0-9._\-/]/.test(pathname) || segments.some((seg) => /[. ]$/.test(seg));
+  if (/\.map(\b|$)/i.test(pathname) || (unsafePath && /\.map/i.test(decodeURIComponentSafe(pathname)))) {
     sendJson(res, 404, { error: 'Endpoint não encontrado.' });
     return true;
   }
@@ -327,7 +363,8 @@ function tryServeStatic(req: http.IncomingMessage, res: http.ServerResponse, pat
   // 1. Arquivo exato requisitado (ex: /assets/index-xxx.js)
   const normalized = path.normalize(pathname).replace(/^(\.\.[/\\])+/, '');
   const filePath = path.join(distDir, normalized);
-  const insideDist = filePath === distDir || filePath.startsWith(distDir + path.sep);
+  // caminho com caractere inseguro nunca vira leitura de arquivo (cai no fallback do SPA)
+  const insideDist = !unsafePath && (filePath === distDir || filePath.startsWith(distDir + path.sep));
 
   if (insideDist && fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
     const ext = path.extname(filePath).toLowerCase();
@@ -570,11 +607,19 @@ async function dispatchApiRequestInner(
     if (regMode === 'closed') {
       return sendJson(res, 403, { error: 'O cadastro de novas contas está fechado nesta instalação.', reasonCode: 'REGISTRATION_CLOSED' });
     }
-    if (regMode === 'invite' && !timingSafeSecretEqual(typeof body.inviteCode === 'string' ? body.inviteCode : undefined, process.env.ONTABS_INVITE_CODE as string)) {
-      if (!checkEndpointRateLimit(`invite:${clientKey(req)}`, 10, 60 * 60_000)) {
-        return sendJson(res, 429, { error: 'Muitas tentativas de convite. Tente mais tarde.' });
+    if (regMode === 'invite') {
+      // RT-02 (Red Team D008): o bloqueio é verificado ANTES de comparar o código. Antes, o 429 só trocava a
+      // resposta do erro e o código certo continuava aceito depois de tentativas ilimitadas. Também há um teto
+      // global de erros por hora (vários IPs), que fecha o convite para todos até a janela virar.
+      const ipKey = `invite-fail:${clientKey(req)}`;
+      if (isRateLimited(ipKey, INVITE_FAILS_PER_IP_PER_HOUR) || isRateLimited('invite-fail:*', INVITE_FAILS_GLOBAL_PER_HOUR)) {
+        return sendJson(res, 429, { error: 'Muitas tentativas de convite. Tente mais tarde.', reasonCode: 'INVITE_RATE_LIMITED' });
       }
-      return sendJson(res, 403, { error: 'Código de convite inválido.', reasonCode: 'INVITE_REQUIRED' });
+      if (!timingSafeSecretEqual(typeof body.inviteCode === 'string' ? body.inviteCode : undefined, process.env.ONTABS_INVITE_CODE as string)) {
+        checkEndpointRateLimit(ipKey, INVITE_FAILS_PER_IP_PER_HOUR, 60 * 60_000);
+        checkEndpointRateLimit('invite-fail:*', INVITE_FAILS_GLOBAL_PER_HOUR, 60 * 60_000);
+        return sendJson(res, 403, { error: 'Código de convite inválido.', reasonCode: 'INVITE_REQUIRED' });
+      }
     }
     if (!email || !password || typeof email !== 'string' || typeof password !== 'string') {
       return sendJson(res, 400, { error: 'E-mail e senha são obrigatórios.' });
@@ -625,7 +670,7 @@ async function dispatchApiRequestInner(
     };
 
     db.createUser(newUser);
-    db.reassignVisitorContent(visitorId, newUser.id); // V-07
+    const visitorContent = adoptVisitorContent(db, visitorId, newUser); // V-07 + RT-01
     const session = createSessionForUser(db, newUser.id);
     res.setHeader('Set-Cookie', sessionCookies(session.token, session.csrfToken, session.expiresAt, secureCookies));
     const verificationToken = db.createEmailVerification(newUser.id);
@@ -641,6 +686,7 @@ async function dispatchApiRequestInner(
         emailVerified: false,
       },
       csrfToken: session.csrfToken,
+      visitorContent,
       emailVerification: verificationDelivery(verificationToken),
     });
   }
@@ -677,7 +723,7 @@ async function dispatchApiRequestInner(
       return sendJson(res, 403, { error: 'Conta suspensa.' });
     }
 
-    db.reassignVisitorContent(visitorId, existing.id); // V-07
+    const visitorContent = adoptVisitorContent(db, visitorId, existing); // V-07 + RT-01
     // RT-06: uma sessão anterior deste navegador é encerrada (sem fixação de sessão)
     if (authCtx.via === 'cookie' && authCtx.token) db.deleteSession(authCtx.token);
     const session = createSessionForUser(db, existing.id);
@@ -692,6 +738,7 @@ async function dispatchApiRequestInner(
         trialEndsAt: existing.trialEndsAt,
       },
       csrfToken: session.csrfToken,
+      visitorContent,
     });
   }
 
@@ -1529,9 +1576,10 @@ async function dispatchApiRequestInner(
 
   if (pathname === '/api/admin/bootstrap' && method === 'POST') {
     const configuredSecret = process.env.ONTABS_ADMIN_SECRET;
-    if (!configuredSecret || configuredSecret.trim().length === 0) {
+    // RT-10 (Red Team D008): o mesmo mínimo de 16 caracteres do caminho M2M (antes aceitava segredo de 3)
+    if (!configuredSecret || configuredSecret.trim().length < 16) {
       return sendJson(res, 503, {
-        error: 'Endpoint de bootstrap administrativo desabilitado. Configure ONTABS_ADMIN_SECRET no ambiente.',
+        error: 'Endpoint de bootstrap administrativo desabilitado. Configure ONTABS_ADMIN_SECRET (16+ caracteres) no ambiente.',
       });
     }
 

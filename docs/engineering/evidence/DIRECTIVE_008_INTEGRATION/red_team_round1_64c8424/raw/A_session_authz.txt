@@ -1,0 +1,66 @@
+PASS(held) S01 register returns 201 and sets ontabs_session + ontabs_csrf
+PASS(held) S02 session cookie is HttpOnly; SameSite=Strict; Path=/
+PASS(held) S03 csrf cookie is NOT HttpOnly (readable by page) and SameSite=Strict
+PASS(held) S04 session Max-Age ~= 7 days
+PASS(held) S05 register body does not contain session token
+PASS(held) S06 no Secure attribute on plain http without trusted proxy (expected)
+PASS(held) S07 Authorization: Bearer <session> is rejected (401)
+PASS(held) S08 cookie session works for /api/auth/me
+PASS(held) C01 cookie-auth POST without X-CSRF-Token -> 403
+PASS(held) C02 wrong CSRF token -> 403
+PASS(held) C03 another user's valid CSRF token is not accepted for Alice's session
+PASS(held) C04 text/plain (HTML form style) JSON body without token -> 403
+PASS(held) C05 form-urlencoded without token -> 403
+PASS(held) C06 valid token but foreign Origin -> 403
+PASS(held) C07 Origin: null -> 403
+PASS(held) C08 X-HTTP-Method-Override is ignored (GET stays read-only, nothing created)
+PASS(held) C09 DELETE without token -> 403
+PASS(held) C10 PUT without token -> 403
+PASS(held) C11 PATCH (unknown method) without token is rejected before routing
+PASS(held) C12 forced logout (logout CSRF) without token is rejected; session stays valid
+PASS(held) C13 account delete without token -> 403
+PASS(held) C14 duplicate X-CSRF-Token headers (bad, good) are not accepted
+NOTE C15 duplicate ontabs_session cookies: first one wins (an attacker able to toss a cookie that sorts first controls the identity; no __Host- prefix)
+PASS(held) L01 login CSRF from foreign Origin -> 403 (no cookie set)
+PASS(held) L02 register CSRF from foreign Origin -> 403
+PASS(held) L03 login rotates token and kills the previous session of this browser
+PASS(held) L04 login response body has csrfToken but not the session token
+PASS(held) L05 session fixation: pre-set cookie value is not adopted at login
+PASS(held) L06 login brute force is throttled per account+IP (correct password also blocked after limit)
+PASS(held) O01 logout invalidates session server-side and clears cookies
+PASS(held) I00 Alice converts a song with audio
+PASS(held) I01 other user cannot read song (403)
+PASS(held) I02 other user cannot read tab (403)
+PASS(held) I03 other user cannot resolve song via tabId (403)
+PASS(held) I04 other user cannot stream private audio (404)
+PASS(held) I05 anonymous cannot stream private audio (404)
+PASS(held) I06 other user cannot delete song
+PASS(held) I07 other user cannot overwrite Alice's tab
+PASS(held) I08 other user cannot link a tab to Alice's song
+PASS(held) I09 listing does not leak Alice's songs to Mallory
+PASS(held) I10 audio by filename-with-extension does not bypass ownership
+PASS(held) I11 visitor header mimicking a user id cannot read user content
+PASS(held) I12 owner can stream own audio with Range (206)
+PASS(held) I13 setlist read/update/delete by other user denied
+PASS(held) I14 setlist update cannot reassign userId (mass assignment)
+PASS(held) P01 user -> admin metrics 403
+PASS(held) P02 user cannot change roles (others or self)
+PASS(held) P03 user cannot read audit
+PASS(held) P04 bootstrap with wrong key -> 401
+PASS(held) P05 correct M2M secret without ONTABS_M2M_USER_ID grants nothing
+PASS(held) P06 register ignores client-supplied role
+PASS(held) P07 paid plan selection without payment -> 402
+PASS(held) P08 __proto__ planCode does not change plan
+PASS(held) P09 user cannot overwrite system (catalog) tab
+PASS(held) F01 source maps / data / uploads / dotfiles / sources are not served on Linux (paths tried in evidence)
+PASS(held) F02 index.html served with CSP, X-Frame-Options, nosniff
+PASS(held) U01 HTML disguised as .mp3 rejected
+PASS(held) U02 WAV+HTML polyglot with traversal filename: stored under uploads/audio/<songId>.wav only, served as audio/wav + nosniff
+PASS(held) U03 oversized auth body rejected 413
+PASS(held) U04 media/validate does not disclose absolute paths
+PASS(held) E01 malformed input produces no stack trace
+PASS(held) E02 health exposes no secrets/config
+PASS(held) E03 raw session and CSRF tokens are not stored in the DB (hashes only)
+PASS(held) E04 server log does not contain session/CSRF tokens or passwords
+PASS(held) D01 account delete removes songs/tabs/sessions/setlists and audio files
+PASS(held) D02 deleted account session is dead

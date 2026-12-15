@@ -31,6 +31,12 @@ export function moduleUrl(absPath: string, windows = process.platform === 'win32
   return pathToFileURL(absPath, { windows }).href;
 }
 
+/** Caminho relativo de manifesto aceitável: sem absoluto, unidade, "..", nem barra invertida. */
+export function isSafeRelative(rel: string): boolean {
+  if (typeof rel !== 'string' || !rel || rel.includes('\0') || rel.includes('\\') || /^[A-Za-z]:/.test(rel) || path.isAbsolute(rel)) return false;
+  return rel.split('/').every((seg) => seg !== '' && seg !== '.' && seg !== '..');
+}
+
 /** Backups completos (com manifesto ONTABS_BACKUP) em ordem cronológica. Ignora qualquer outra pasta. */
 function listBackups(dest: string): { dir: string; createdAt: number }[] {
   if (!fs.existsSync(dest)) return [];
@@ -39,7 +45,9 @@ function listBackups(dest: string): { dir: string; createdAt: number }[] {
     if (!/^ontabs-backup-[0-9TZ-]+$/.test(d)) continue;
     try {
       const man = JSON.parse(fs.readFileSync(path.join(dest, d, 'backup-manifest.json'), 'utf8')) as { kind?: string; createdAt?: string };
-      if (man.kind === 'ONTABS_BACKUP' && man.createdAt) out.push({ dir: d, createdAt: new Date(man.createdAt).getTime() });
+      // RT-08 (Red Team D008): data no futuro (ou inválida) não conta — senão "--skip-if-recent-hours" pularia para sempre
+      const t = man.createdAt ? new Date(man.createdAt).getTime() : NaN;
+      if (man.kind === 'ONTABS_BACKUP' && Number.isFinite(t) && t <= Date.now() + 5 * 60_000) out.push({ dir: d, createdAt: t });
     } catch { /* sem manifesto: não é um backup deste workflow */ }
   }
   return out.sort((a, b) => a.createdAt - b.createdAt);
@@ -224,6 +232,9 @@ export const WORKFLOWS: Workflow[] = [
       const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), 'ontabs-restore-'));
       try {
         const bad: string[] = [];
+        // RT-07 (Red Team D008): o manifesto não pode apontar para fora do backup nem da pasta isolada ("../", absoluto)
+        const unsafe = Object.keys(man.files).filter((rel) => !isSafeRelative(rel));
+        if (unsafe.length) return { status: 'FAIL', details: { from, reason: 'manifesto com caminho fora do backup', unsafePaths: unsafe } };
         for (const [rel, hash] of Object.entries(man.files)) {
           const dst = path.join(sandbox, rel); fs.mkdirSync(path.dirname(dst), { recursive: true });
           fs.copyFileSync(path.join(from, rel), dst);
@@ -231,8 +242,20 @@ export const WORKFLOWS: Workflow[] = [
         }
         // O banco restaurado precisa abrir com o código atual (não só "os bytes batem")
         const store = path.join(sandbox, 'data', 'ontabs-store.json');
-        let db: Record<string, number> | string = 'sem data/ontabs-store.json no backup';
-        if (fs.existsSync(store)) {
+        // RT-03 (Red Team D008): backup sem banco, ou com banco ilegível, REPROVA. Antes, o db.ts engolia o erro de
+        // leitura, abria um banco vazio e o resultado era PASS com 0 usuários.
+        if (!fs.existsSync(store)) return { status: 'FAIL', details: { from, reason: 'o backup não contém data/ontabs-store.json', hashMismatches: bad } };
+        let raw: Record<string, unknown>;
+        try {
+          raw = JSON.parse(fs.readFileSync(store, 'utf8')) as Record<string, unknown>;
+        } catch (e) {
+          return { status: 'FAIL', details: { from, reason: `banco restaurado ilegível: ${(e as Error).message}`, hashMismatches: bad } };
+        }
+        if (!raw || !Array.isArray(raw.users) || !Array.isArray(raw.songs)) {
+          return { status: 'FAIL', details: { from, reason: 'banco restaurado sem as coleções users/songs', hashMismatches: bad } };
+        }
+        let db: Record<string, number> | string = '';
+        {
           // Diretiva 009: no Windows o import() ESM exige URL file:// (antes: "C:\\..." → "Received protocol 'c:'").
           // ONTABS_DB_PATH aponta para a cópia restaurada ANTES do import: a instância padrão do db.ts também
           // abre só a cópia, nunca o banco real do usuário.
@@ -247,6 +270,10 @@ export const WORKFLOWS: Workflow[] = [
           const restored = new Database(store) as { listAllSongIdsForAudit?: unknown; data: Record<string, unknown[]> };
           const data = (restored as unknown as { data: Record<string, unknown[] | undefined> }).data;
           db = { users: data.users?.length ?? 0, songs: data.songs?.length ?? 0, tablatures: data.tablatures?.length ?? 0, setlists: data.setlists?.length ?? 0 };
+          // o código atual precisa enxergar o mesmo conteúdo que está no arquivo (não um banco vazio de recuperação)
+          if (db.users !== (raw.users as unknown[]).length || db.songs !== (raw.songs as unknown[]).length) {
+            return { status: 'FAIL', details: { from, reason: 'o código atual abriu um banco diferente do arquivo restaurado', restoredDatabase: db, hashMismatches: bad } };
+          }
         }
         return { status: bad.length ? 'FAIL' : 'PASS', details: { from, files: Object.keys(man.files).length, hashMismatches: bad, restoredDatabase: db } };
       } finally { fs.rmSync(sandbox, { recursive: true, force: true }); }

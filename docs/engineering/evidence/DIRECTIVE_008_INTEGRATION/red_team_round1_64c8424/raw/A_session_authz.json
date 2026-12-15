@@ -1,0 +1,707 @@
+[
+  {
+    "id": "S01",
+    "desc": "register returns 201 and sets ontabs_session + ontabs_csrf",
+    "pass": true,
+    "evidence": {
+      "status": 201,
+      "setCookies": [
+        "ontabs_session=55422cae03ca30607ef002f697ad88967664e0de184234ecf14b0f623b4948ab; Path=/; Max-Age=604800; SameSite=Strict; HttpOnly",
+        "ontabs_csrf=2bddbfeec444b4eeef4aadbab4a227c048e1a076c4e098a61f86fafa2c07e269; Path=/; Max-Age=604800; SameSite=Strict"
+      ]
+    }
+  },
+  {
+    "id": "S02",
+    "desc": "session cookie is HttpOnly; SameSite=Strict; Path=/",
+    "pass": true,
+    "evidence": "ontabs_session=55422cae03ca30607ef002f697ad88967664e0de184234ecf14b0f623b4948ab; Path=/; Max-Age=604800; SameSite=Strict; HttpOnly | ontabs_csrf=2bddbfeec444b4eeef4aadbab4a227c048e1a076c4e098a61f86fafa2c07e269; Path=/; Max-Age=604800; SameSite=Strict"
+  },
+  {
+    "id": "S03",
+    "desc": "csrf cookie is NOT HttpOnly (readable by page) and SameSite=Strict",
+    "pass": true,
+    "evidence": "ontabs_session=55422cae03ca30607ef002f697ad88967664e0de184234ecf14b0f623b4948ab; Path=/; Max-Age=604800; SameSite=Strict; HttpOnly | ontabs_csrf=2bddbfeec444b4eeef4aadbab4a227c048e1a076c4e098a61f86fafa2c07e269; Path=/; Max-Age=604800; SameSite=Strict"
+  },
+  {
+    "id": "S04",
+    "desc": "session Max-Age ~= 7 days",
+    "pass": true,
+    "evidence": {
+      "maxAge": 604800
+    }
+  },
+  {
+    "id": "S05",
+    "desc": "register body does not contain session token",
+    "pass": true,
+    "evidence": {
+      "bodyKeys": [
+        "user",
+        "csrfToken",
+        "emailVerification"
+      ]
+    }
+  },
+  {
+    "id": "S06",
+    "desc": "no Secure attribute on plain http without trusted proxy (expected)",
+    "pass": true,
+    "evidence": "ontabs_session=55422cae03ca30607ef002f697ad88967664e0de184234ecf14b0f623b4948ab; Path=/; Max-Age=604800; SameSite=Strict; HttpOnly | ontabs_csrf=2bddbfeec444b4eeef4aadbab4a227c048e1a076c4e098a61f86fafa2c07e269; Path=/; Max-Age=604800; SameSite=Strict"
+  },
+  {
+    "id": "S07",
+    "desc": "Authorization: Bearer <session> is rejected (401)",
+    "pass": true,
+    "evidence": {
+      "status": 401
+    }
+  },
+  {
+    "id": "S08",
+    "desc": "cookie session works for /api/auth/me",
+    "pass": true,
+    "evidence": {
+      "status": 200
+    }
+  },
+  {
+    "id": "C01",
+    "desc": "cookie-auth POST without X-CSRF-Token -> 403",
+    "pass": true,
+    "evidence": {
+      "status": 403,
+      "body": {
+        "error": "Token anti-CSRF ausente ou inválido. Recarregue a página."
+      }
+    }
+  },
+  {
+    "id": "C02",
+    "desc": "wrong CSRF token -> 403",
+    "pass": true,
+    "evidence": {
+      "status": 403
+    }
+  },
+  {
+    "id": "C03",
+    "desc": "another user's valid CSRF token is not accepted for Alice's session",
+    "pass": true,
+    "evidence": {
+      "status": 403
+    }
+  },
+  {
+    "id": "C04",
+    "desc": "text/plain (HTML form style) JSON body without token -> 403",
+    "pass": true,
+    "evidence": {
+      "status": 403
+    }
+  },
+  {
+    "id": "C05",
+    "desc": "form-urlencoded without token -> 403",
+    "pass": true,
+    "evidence": {
+      "status": 403
+    }
+  },
+  {
+    "id": "C06",
+    "desc": "valid token but foreign Origin -> 403",
+    "pass": true,
+    "evidence": {
+      "status": 403
+    }
+  },
+  {
+    "id": "C07",
+    "desc": "Origin: null -> 403",
+    "pass": true,
+    "evidence": {
+      "status": 403
+    }
+  },
+  {
+    "id": "C08",
+    "desc": "X-HTTP-Method-Override is ignored (GET stays read-only, nothing created)",
+    "pass": true,
+    "evidence": {
+      "status": 200,
+      "len": 0
+    }
+  },
+  {
+    "id": "C09",
+    "desc": "DELETE without token -> 403",
+    "pass": true,
+    "evidence": {
+      "status": 403
+    }
+  },
+  {
+    "id": "C10",
+    "desc": "PUT without token -> 403",
+    "pass": true,
+    "evidence": {
+      "status": 403
+    }
+  },
+  {
+    "id": "C11",
+    "desc": "PATCH (unknown method) without token is rejected before routing",
+    "pass": true,
+    "evidence": {
+      "status": 403
+    }
+  },
+  {
+    "id": "C12",
+    "desc": "forced logout (logout CSRF) without token is rejected; session stays valid",
+    "pass": true,
+    "evidence": {
+      "logout": 403,
+      "me": 200
+    }
+  },
+  {
+    "id": "C13",
+    "desc": "account delete without token -> 403",
+    "pass": true,
+    "evidence": {
+      "status": 403
+    }
+  },
+  {
+    "id": "C14",
+    "desc": "duplicate X-CSRF-Token headers (bad, good) are not accepted",
+    "pass": true,
+    "evidence": {
+      "status": 403
+    }
+  },
+  {
+    "id": "C15",
+    "desc": "duplicate ontabs_session cookies: first one wins (an attacker able to toss a cookie that sorts first controls the identity; no __Host- prefix)",
+    "pass": null,
+    "evidence": {
+      "status": 200,
+      "user": "bob@rt.test"
+    }
+  },
+  {
+    "id": "L01",
+    "desc": "login CSRF from foreign Origin -> 403 (no cookie set)",
+    "pass": true,
+    "evidence": {
+      "status": 403,
+      "setCookies": []
+    }
+  },
+  {
+    "id": "L02",
+    "desc": "register CSRF from foreign Origin -> 403",
+    "pass": true,
+    "evidence": {
+      "status": 403
+    }
+  },
+  {
+    "id": "L03",
+    "desc": "login rotates token and kills the previous session of this browser",
+    "pass": true,
+    "evidence": {
+      "relog": 200,
+      "oldSessionStatus": 401
+    }
+  },
+  {
+    "id": "L04",
+    "desc": "login response body has csrfToken but not the session token",
+    "pass": true,
+    "evidence": {
+      "keys": [
+        "user",
+        "csrfToken"
+      ]
+    }
+  },
+  {
+    "id": "L05",
+    "desc": "session fixation: pre-set cookie value is not adopted at login",
+    "pass": true,
+    "evidence": {
+      "fixUse": 401
+    }
+  },
+  {
+    "id": "L06",
+    "desc": "login brute force is throttled per account+IP (correct password also blocked after limit)",
+    "pass": true,
+    "evidence": {
+      "last": 429,
+      "afterBrute": 429
+    }
+  },
+  {
+    "id": "O01",
+    "desc": "logout invalidates session server-side and clears cookies",
+    "pass": true,
+    "evidence": {
+      "lo": 200,
+      "after": 401,
+      "sc": [
+        "ontabs_session=; Path=/; Max-Age=0; SameSite=Strict; HttpOnly",
+        "ontabs_csrf=; Path=/; Max-Age=0; SameSite=Strict"
+      ]
+    }
+  },
+  {
+    "id": "I00",
+    "desc": "Alice converts a song with audio",
+    "pass": true,
+    "evidence": {
+      "status": 200
+    }
+  },
+  {
+    "id": "I01",
+    "desc": "other user cannot read song (403)",
+    "pass": true,
+    "evidence": 403
+  },
+  {
+    "id": "I02",
+    "desc": "other user cannot read tab (403)",
+    "pass": true,
+    "evidence": 403
+  },
+  {
+    "id": "I03",
+    "desc": "other user cannot resolve song via tabId (403)",
+    "pass": true,
+    "evidence": 403
+  },
+  {
+    "id": "I04",
+    "desc": "other user cannot stream private audio (404)",
+    "pass": true,
+    "evidence": 404
+  },
+  {
+    "id": "I05",
+    "desc": "anonymous cannot stream private audio (404)",
+    "pass": true,
+    "evidence": 404
+  },
+  {
+    "id": "I06",
+    "desc": "other user cannot delete song",
+    "pass": true,
+    "evidence": 403
+  },
+  {
+    "id": "I07",
+    "desc": "other user cannot overwrite Alice's tab",
+    "pass": true,
+    "evidence": 403
+  },
+  {
+    "id": "I08",
+    "desc": "other user cannot link a tab to Alice's song",
+    "pass": true,
+    "evidence": 403
+  },
+  {
+    "id": "I09",
+    "desc": "listing does not leak Alice's songs to Mallory",
+    "pass": true,
+    "evidence": {
+      "total": 0
+    }
+  },
+  {
+    "id": "I10",
+    "desc": "audio by filename-with-extension does not bypass ownership",
+    "pass": true,
+    "evidence": 404
+  },
+  {
+    "id": "I11",
+    "desc": "visitor header mimicking a user id cannot read user content",
+    "pass": true,
+    "evidence": 403
+  },
+  {
+    "id": "I12",
+    "desc": "owner can stream own audio with Range (206)",
+    "pass": true,
+    "evidence": 206
+  },
+  {
+    "id": "I13",
+    "desc": "setlist read/update/delete by other user denied",
+    "pass": true,
+    "evidence": [
+      403,
+      404,
+      404
+    ]
+  },
+  {
+    "id": "I14",
+    "desc": "setlist update cannot reassign userId (mass assignment)",
+    "pass": true,
+    "evidence": {
+      "userId": "usr_1797297271847_7ce0d433340ffd49"
+    }
+  },
+  {
+    "id": "P01",
+    "desc": "user -> admin metrics 403",
+    "pass": true,
+    "evidence": 403
+  },
+  {
+    "id": "P02",
+    "desc": "user cannot change roles (others or self)",
+    "pass": true,
+    "evidence": [
+      403,
+      403
+    ]
+  },
+  {
+    "id": "P03",
+    "desc": "user cannot read audit",
+    "pass": true,
+    "evidence": 403
+  },
+  {
+    "id": "P04",
+    "desc": "bootstrap with wrong key -> 401",
+    "pass": true,
+    "evidence": 401
+  },
+  {
+    "id": "P05",
+    "desc": "correct M2M secret without ONTABS_M2M_USER_ID grants nothing",
+    "pass": true,
+    "evidence": 403
+  },
+  {
+    "id": "P06",
+    "desc": "register ignores client-supplied role",
+    "pass": true,
+    "evidence": "user"
+  },
+  {
+    "id": "P07",
+    "desc": "paid plan selection without payment -> 402",
+    "pass": true,
+    "evidence": 402
+  },
+  {
+    "id": "P08",
+    "desc": "__proto__ planCode does not change plan",
+    "pass": true,
+    "evidence": {
+      "status": 402,
+      "body": {
+        "error": "Ambiente de pagamento em homologação (Stripe/Pix não configurado para cobrança real). Utilize o período de Trial Pro de 7 dias para testar todas as funcionalidades do OnTabs.",
+        "code": "PAYMENT_GATEWAY_NOT_CONFIGURED"
+      }
+    }
+  },
+  {
+    "id": "P09",
+    "desc": "user cannot overwrite system (catalog) tab",
+    "pass": true,
+    "evidence": 403
+  },
+  {
+    "id": "F01",
+    "desc": "source maps / data / uploads / dotfiles / sources are not served on Linux (paths tried in evidence)",
+    "pass": true,
+    "evidence": {
+      "/assets/AlphaTabViewer-DDUiC1w-.js.map": {
+        "status": 404,
+        "ct": "application/json",
+        "looksLikeMap": false,
+        "looksLikeStore": false,
+        "isIndex": false
+      },
+      "/assets/ALPHATABVIEWER-DDUIC1W-.JS.MAP": {
+        "status": 404,
+        "ct": "application/json",
+        "looksLikeMap": false,
+        "looksLikeStore": false,
+        "isIndex": false
+      },
+      "/assets/AlphaTabViewer-DDUiC1w-.js.map/": {
+        "status": 200,
+        "ct": "text/html; charset=utf-8",
+        "looksLikeMap": false,
+        "looksLikeStore": false,
+        "isIndex": true
+      },
+      "/assets/AlphaTabViewer-DDUiC1w-.js.map%00": {
+        "status": 200,
+        "ct": "text/html; charset=utf-8",
+        "looksLikeMap": false,
+        "looksLikeStore": false,
+        "isIndex": true
+      },
+      "/assets/AlphaTabViewer-DDUiC1w-.js.ma%70": {
+        "status": 200,
+        "ct": "text/html; charset=utf-8",
+        "looksLikeMap": false,
+        "looksLikeStore": false,
+        "isIndex": true
+      },
+      "/data/ontabs-store.json": {
+        "status": 200,
+        "ct": "text/html; charset=utf-8",
+        "looksLikeMap": false,
+        "looksLikeStore": false,
+        "isIndex": true
+      },
+      "/uploads/audio/x": {
+        "status": 200,
+        "ct": "text/html; charset=utf-8",
+        "looksLikeMap": false,
+        "looksLikeStore": false,
+        "isIndex": true
+      },
+      "/../data/ontabs-store.json": {
+        "status": 200,
+        "ct": "text/html; charset=utf-8",
+        "looksLikeMap": false,
+        "looksLikeStore": false,
+        "isIndex": true
+      },
+      "/%2e%2e/data/ontabs-store.json": {
+        "status": 200,
+        "ct": "text/html; charset=utf-8",
+        "looksLikeMap": false,
+        "looksLikeStore": false,
+        "isIndex": true
+      },
+      "/%2e%2e%2fdata%2fontabs-store.json": {
+        "status": 200,
+        "ct": "text/html; charset=utf-8",
+        "looksLikeMap": false,
+        "looksLikeStore": false,
+        "isIndex": true
+      },
+      "/..%2f..%2fetc%2fpasswd": {
+        "status": 200,
+        "ct": "text/html; charset=utf-8",
+        "looksLikeMap": false,
+        "looksLikeStore": false,
+        "isIndex": true
+      },
+      "/.env": {
+        "status": 200,
+        "ct": "text/html; charset=utf-8",
+        "looksLikeMap": false,
+        "looksLikeStore": false,
+        "isIndex": true
+      },
+      "/.git/config": {
+        "status": 200,
+        "ct": "text/html; charset=utf-8",
+        "looksLikeMap": false,
+        "looksLikeStore": false,
+        "isIndex": true
+      },
+      "/package.json": {
+        "status": 200,
+        "ct": "text/html; charset=utf-8",
+        "looksLikeMap": false,
+        "looksLikeStore": false,
+        "isIndex": true
+      },
+      "/src/server/routes.ts": {
+        "status": 200,
+        "ct": "text/html; charset=utf-8",
+        "looksLikeMap": false,
+        "looksLikeStore": false,
+        "isIndex": true
+      },
+      "/api/media/audio/..%2f..%2fdata%2fontabs-store.json": {
+        "status": 400,
+        "ct": "application/json",
+        "looksLikeMap": false,
+        "looksLikeStore": false,
+        "isIndex": false
+      },
+      "/api/media/audio/%2e%2e": {
+        "status": 404,
+        "ct": "application/json",
+        "looksLikeMap": false,
+        "looksLikeStore": false,
+        "isIndex": false
+      },
+      "/api/media/audio/x%00": {
+        "status": 404,
+        "ct": "application/json",
+        "looksLikeMap": false,
+        "looksLikeStore": false,
+        "isIndex": false
+      }
+    }
+  },
+  {
+    "id": "F02",
+    "desc": "index.html served with CSP, X-Frame-Options, nosniff",
+    "pass": true,
+    "evidence": {
+      "csp": "default-src 'self'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+    }
+  },
+  {
+    "id": "U01",
+    "desc": "HTML disguised as .mp3 rejected",
+    "pass": true,
+    "evidence": {
+      "status": 400,
+      "body": {
+        "error": "Assinatura binária do arquivo não corresponde a nenhum codec de áudio suportado (MP3, MP4, WAV, OGG). Arquivo possivelmente corrompido ou mascarado.",
+        "reasonCode": "SIGNATURE_MISMATCH",
+        "detectedFormat": "unknown"
+      }
+    }
+  },
+  {
+    "id": "U02",
+    "desc": "WAV+HTML polyglot with traversal filename: stored under uploads/audio/<songId>.wav only, served as audio/wav + nosniff",
+    "pass": true,
+    "evidence": {
+      "status": 400,
+      "listing": [
+        "audio",
+        "audio/song_1797297272469_c7a543524c8a29ca.wav"
+      ]
+    }
+  },
+  {
+    "id": "U03",
+    "desc": "oversized auth body rejected 413",
+    "pass": true,
+    "evidence": 413
+  },
+  {
+    "id": "U04",
+    "desc": "media/validate does not disclose absolute paths",
+    "pass": true,
+    "evidence": {
+      "body": {
+        "isValid": true,
+        "detectedFormat": "wav",
+        "mimeType": "audio/wav",
+        "sizeBytes": 24044,
+        "reasonCode": "ACCEPTED_SAFE",
+        "sanitizedFilename": "passwd.wav",
+        "isolatedPath": "passwd.wav"
+      }
+    }
+  },
+  {
+    "id": "E01",
+    "desc": "malformed input produces no stack trace",
+    "pass": true,
+    "evidence": {
+      "status": 400,
+      "body": "{\"error\":\"Campo \\\"notes[0].timestamp\\\" deve ser um número entre 0 e 10800.\"}"
+    }
+  },
+  {
+    "id": "E02",
+    "desc": "health exposes no secrets/config",
+    "pass": true,
+    "evidence": {
+      "status": "healthy",
+      "service": "ontabs-independent-runtime",
+      "timestamp": "2026-12-15T01:14:32.628Z",
+      "uptimeSeconds": 1
+    }
+  },
+  {
+    "id": "E03",
+    "desc": "raw session and CSRF tokens are not stored in the DB (hashes only)",
+    "pass": true,
+    "evidence": {
+      "leakedCount": 0
+    }
+  },
+  {
+    "id": "E04",
+    "desc": "server log does not contain session/CSRF tokens or passwords",
+    "pass": true,
+    "evidence": {
+      "logBytes": 68
+    }
+  },
+  {
+    "id": "D01",
+    "desc": "account delete removes songs/tabs/sessions/setlists and audio files",
+    "pass": true,
+    "evidence": {
+      "delAcct": {
+        "success": true,
+        "deleted": {
+          "users": 1,
+          "sessions": 1,
+          "songs": 1,
+          "tablatures": 1,
+          "setlists": 1,
+          "practiceSessions": 0,
+          "idempotencyRecords": 0,
+          "emailVerifications": 1,
+          "filesDeleted": 1,
+          "dirsDeleted": 0
+        },
+        "filesRemaining": []
+      },
+      "beforeFiles": [
+        "song_1797297272469_c7a543524c8a29ca.wav"
+      ],
+      "afterFiles": [],
+      "remainingRefs": [
+        [
+          "songs",
+          0
+        ],
+        [
+          "tablatures",
+          0
+        ],
+        [
+          "sessions",
+          0
+        ],
+        [
+          "setlists",
+          0
+        ],
+        [
+          "practiceSessions",
+          0
+        ],
+        [
+          "idempotencyRecords",
+          0
+        ]
+      ]
+    }
+  },
+  {
+    "id": "D02",
+    "desc": "deleted account session is dead",
+    "pass": true,
+    "evidence": 401
+  }
+]

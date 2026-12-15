@@ -1,0 +1,50 @@
+[
+  {
+    "id": "G01",
+    "desc": "song delete removes song, its tab and its audio file",
+    "pass": true,
+    "evidence": {
+      "before": [
+        "song_1797297537050_a0aae98291da0289.wav"
+      ],
+      "after": [],
+      "resp": {
+        "success": true,
+        "filesDeleted": 1
+      }
+    }
+  },
+  {
+    "id": "H03",
+    "desc": "6 concurrent ~7 MB uploads: excess gets 503 Retry-After (bounded), server stays healthy, DB valid",
+    "pass": true,
+    "evidence": {
+      "statuses": [
+        200,
+        200,
+        503,
+        503,
+        503,
+        503
+      ]
+    }
+  },
+  {
+    "id": "H04",
+    "desc": "43 MB body to convert -> 413 and server alive",
+    "pass": true,
+    "evidence": 413
+  },
+  {
+    "id": "G02",
+    "desc": "server start with corrupt store: original bytes preserved as .corrupt.<ts>, but the live store is replaced by an EMPTY database and the server serves normally (fail-open; no alert besides a log line)",
+    "pass": null,
+    "evidence": {
+      "corruptCopies": [
+        "db.json.corrupt.1797297537923"
+      ],
+      "liveUsers": 0,
+      "liveSongs": 0
+    }
+  }
+]

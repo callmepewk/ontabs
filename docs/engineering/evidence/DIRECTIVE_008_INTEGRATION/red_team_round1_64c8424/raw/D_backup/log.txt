@@ -1,0 +1,244 @@
+fixture ok
+### 1. backup valid fixture
+### CMD: node /home/claude/redteam_out/work/node_modules/tsx/dist/cli.mjs /home/claude/redteam_out/work/scripts/ops/ontabs-ops.mts backup --root /tmp/rt-ops-Aw5o/root --dest /tmp/rt-ops-Aw5o/dest --keep 2
+{
+  "id": "WF-06",
+  "workflow": "backup",
+  "status": "PASS",
+  "startedAt": "2026-12-15T01:17:30.383Z",
+  "seconds": 0,
+  "details": {
+    "target": "/tmp/rt-ops-Aw5o/dest/ontabs-backup-2026-12-15T01-17-30-384Z",
+    "files": 2,
+    "totalBytes": 2419,
+    "keep": 2,
+    "removedByRetention": [],
+    "insideOneDrive": false
+  },
+  "evidenceDir": "../raw/D_backup/opsout/2026-12-15T01-17-30-383Z_backup"
+}
+exit=0
+### 2. restore-verify latest
+### CMD: node /home/claude/redteam_out/work/node_modules/tsx/dist/cli.mjs /home/claude/redteam_out/work/scripts/ops/ontabs-ops.mts restore-verify --dest /tmp/rt-ops-Aw5o/dest
+{
+  "id": "WF-07",
+  "workflow": "restore-verify",
+  "status": "PASS",
+  "startedAt": "2026-12-15T01:17:30.656Z",
+  "seconds": 0,
+  "details": {
+    "from": "/tmp/rt-ops-Aw5o/dest/ontabs-backup-2026-12-15T01-17-30-384Z",
+    "files": 2,
+    "hashMismatches": [],
+    "restoredDatabase": {
+      "users": 1,
+      "songs": 1,
+      "tablatures": 1,
+      "setlists": 0
+    }
+  },
+  "evidenceDir": "../raw/D_backup/opsout/2026-12-15T01-17-30-656Z_restore-verify"
+}
+exit=0
+### 2b. test-* fixture excluded from backup:
+/tmp/rt-ops-Aw5o/dest/ontabs-backup-2026-12-15T01-17-30-384Z:
+backup-manifest.json
+data
+uploads
+
+/tmp/rt-ops-Aw5o/dest/ontabs-backup-2026-12-15T01-17-30-384Z/data:
+ontabs-store.json
+
+/tmp/rt-ops-Aw5o/dest/ontabs-backup-2026-12-15T01-17-30-384Z/uploads:
+audio
+
+/tmp/rt-ops-Aw5o/dest/ontabs-backup-2026-12-15T01-17-30-384Z/uploads/audio:
+song_fx.wav
+### 3. tamper a file in the backup -> must FAIL
+### CMD: node /home/claude/redteam_out/work/node_modules/tsx/dist/cli.mjs /home/claude/redteam_out/work/scripts/ops/ontabs-ops.mts restore-verify --from /tmp/rt-ops-Aw5o/tampered
+{
+  "id": "WF-07",
+  "workflow": "restore-verify",
+  "status": "FAIL",
+  "startedAt": "2026-12-15T01:17:30.924Z",
+  "seconds": 0,
+  "details": {
+    "from": "/tmp/rt-ops-Aw5o/tampered",
+    "files": 2,
+    "hashMismatches": [
+      "uploads/audio/song_fx.wav"
+    ],
+    "restoredDatabase": {
+      "users": 1,
+      "songs": 1,
+      "tablatures": 1,
+      "setlists": 0
+    }
+  },
+  "evidenceDir": "../raw/D_backup/opsout/2026-12-15T01-17-30-924Z_restore-verify"
+}
+exit=1
+### 4. backup of an INVALID (corrupt) store with a consistent manifest -> should FAIL
+### CMD: node /home/claude/redteam_out/work/node_modules/tsx/dist/cli.mjs /home/claude/redteam_out/work/scripts/ops/ontabs-ops.mts backup --root /tmp/rt-ops-Aw5o/root2 --dest /tmp/rt-ops-Aw5o/dest2
+{
+  "id": "WF-06",
+  "workflow": "backup",
+  "status": "PASS",
+  "startedAt": "2026-12-15T01:17:31.169Z",
+  "seconds": 0,
+  "details": {
+    "target": "/tmp/rt-ops-Aw5o/dest2/ontabs-backup-2026-12-15T01-17-31-170Z",
+    "files": 1,
+    "totalBytes": 20,
+    "keep": "sem retenção",
+    "removedByRetention": [],
+    "insideOneDrive": false
+  },
+  "evidenceDir": "../raw/D_backup/opsout/2026-12-15T01-17-31-169Z_backup"
+}
+exit=0
+### CMD: node /home/claude/redteam_out/work/node_modules/tsx/dist/cli.mjs /home/claude/redteam_out/work/scripts/ops/ontabs-ops.mts restore-verify --dest /tmp/rt-ops-Aw5o/dest2
+Erro ao ler banco de dados. Salvando backup .corrupt antes de restaurar. SyntaxError: Expected ',' or '}' after property value in JSON at position 20 (line 1 column 21)
+    at JSON.parse (<anonymous>)
+    at Database.init (/home/claude/redteam_out/work/src/server/db.ts:205:26)
+    at new Database (/home/claude/redteam_out/work/src/server/db.ts:193:10)
+    at <anonymous> (/home/claude/redteam_out/work/src/server/db.ts:731:19)
+    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+    at async Object.run (/home/claude/redteam_out/work/scripts/ops/ontabs-ops.mts:243:29)
+    at async runWorkflow (/home/claude/redteam_out/work/scripts/ops/ontabs-ops.mts:293:28)
+{
+  "id": "WF-07",
+  "workflow": "restore-verify",
+  "status": "PASS",
+  "startedAt": "2026-12-15T01:17:31.414Z",
+  "seconds": 0,
+  "details": {
+    "from": "/tmp/rt-ops-Aw5o/dest2/ontabs-backup-2026-12-15T01-17-31-170Z",
+    "files": 1,
+    "hashMismatches": [],
+    "restoredDatabase": {
+      "users": 0,
+      "songs": 0,
+      "tablatures": 0,
+      "setlists": 0
+    }
+  },
+  "evidenceDir": "../raw/D_backup/opsout/2026-12-15T01-17-31-414Z_restore-verify"
+}
+exit=0
+### 5. retention: foreign folders, partial backup, folder without manifest
+### CMD: node /home/claude/redteam_out/work/node_modules/tsx/dist/cli.mjs /home/claude/redteam_out/work/scripts/ops/ontabs-ops.mts backup --root /tmp/rt-ops-Aw5o/root --dest /tmp/rt-ops-Aw5o/dest --keep 2
+{
+  "id": "WF-06",
+  "workflow": "backup",
+  "status": "PASS",
+  "startedAt": "2026-12-15T01:17:32.675Z",
+  "seconds": 0,
+  "details": {
+    "target": "/tmp/rt-ops-Aw5o/dest/ontabs-backup-2026-12-15T01-17-32-676Z",
+    "files": 2,
+    "totalBytes": 2419,
+    "keep": 2,
+    "removedByRetention": [],
+    "insideOneDrive": false
+  },
+  "evidenceDir": "../raw/D_backup/opsout/2026-12-15T01-17-32-675Z_backup"
+}
+exit=0
+### CMD: node /home/claude/redteam_out/work/node_modules/tsx/dist/cli.mjs /home/claude/redteam_out/work/scripts/ops/ontabs-ops.mts backup --root /tmp/rt-ops-Aw5o/root --dest /tmp/rt-ops-Aw5o/dest --keep 2
+{
+  "id": "WF-06",
+  "workflow": "backup",
+  "status": "PASS",
+  "startedAt": "2026-12-15T01:17:33.903Z",
+  "seconds": 0,
+  "details": {
+    "target": "/tmp/rt-ops-Aw5o/dest/ontabs-backup-2026-12-15T01-17-33-904Z",
+    "files": 2,
+    "totalBytes": 2419,
+    "keep": 2,
+    "removedByRetention": [
+      "ontabs-backup-2026-12-15T01-17-30-384Z"
+    ],
+    "insideOneDrive": false
+  },
+  "evidenceDir": "../raw/D_backup/opsout/2026-12-15T01-17-33-903Z_backup"
+}
+exit=0
+### CMD: node /home/claude/redteam_out/work/node_modules/tsx/dist/cli.mjs /home/claude/redteam_out/work/scripts/ops/ontabs-ops.mts backup --root /tmp/rt-ops-Aw5o/root --dest /tmp/rt-ops-Aw5o/dest --keep 2
+{
+  "id": "WF-06",
+  "workflow": "backup",
+  "status": "PASS",
+  "startedAt": "2026-12-15T01:17:35.191Z",
+  "seconds": 0,
+  "details": {
+    "target": "/tmp/rt-ops-Aw5o/dest/ontabs-backup-2026-12-15T01-17-35-192Z",
+    "files": 2,
+    "totalBytes": 2419,
+    "keep": 2,
+    "removedByRetention": [
+      "ontabs-backup-2026-12-15T01-17-32-676Z"
+    ],
+    "insideOneDrive": false
+  },
+  "evidenceDir": "../raw/D_backup/opsout/2026-12-15T01-17-35-191Z_backup"
+}
+exit=0
+### dest listing after 4 backups with keep=2:
+total 28
+drwxr-xr-x 7 root root 4096 Dec 14 22:17 .
+drwx------ 7 root root 4096 Dec 14 22:17 ..
+drwxr-xr-x 2 root root 4096 Dec 14 22:17 mydocs
+drwxr-xr-x 2 root root 4096 Dec 14 22:17 ontabs-backup-2020-01-01T00-00-00-000Z
+drwxr-xr-x 2 root root 4096 Dec 14 22:17 ontabs-backup-2021-01-01T00-00-00-000Z.partial
+drwxr-xr-x 4 root root 4096 Dec 14 22:17 ontabs-backup-2026-12-15T01-17-33-904Z
+drwxr-xr-x 4 root root 4096 Dec 14 22:17 ontabs-backup-2026-12-15T01-17-35-192Z
+### foreign files still present?
+/tmp/rt-ops-Aw5o/dest/mydocs/file.txt
+/tmp/rt-ops-Aw5o/dest/ontabs-backup-2020-01-01T00-00-00-000Z/file.txt
+/tmp/rt-ops-Aw5o/dest/ontabs-backup-2021-01-01T00-00-00-000Z.partial/file.txt
+foreign_check_exit=0
+### 6. future-dated manifest -> skip-if-recent forever
+### CMD: node /home/claude/redteam_out/work/node_modules/tsx/dist/cli.mjs /home/claude/redteam_out/work/scripts/ops/ontabs-ops.mts backup --root /tmp/rt-ops-Aw5o/root --dest /tmp/rt-ops-Aw5o/dest3 --skip-if-recent-hours 24
+{
+  "id": "WF-06",
+  "workflow": "backup",
+  "status": "SKIPPED_RECENT",
+  "startedAt": "2026-12-15T01:17:35.499Z",
+  "seconds": 0,
+  "details": {
+    "dest": "/tmp/rt-ops-Aw5o/dest3",
+    "latest": "ontabs-backup-2999-01-01T00-00-00-000Z",
+    "recentHours": 24
+  },
+  "evidenceDir": "../raw/D_backup/opsout/2026-12-15T01-17-35-499Z_backup"
+}
+exit=0
+### 7. manifest path traversal on restore-verify (malicious backup folder)
+### CMD: node /home/claude/redteam_out/work/node_modules/tsx/dist/cli.mjs /home/claude/redteam_out/work/scripts/ops/ontabs-ops.mts restore-verify --from /tmp/rt-ops-Aw5o/evil2
+{
+  "id": "WF-07",
+  "workflow": "restore-verify",
+  "status": "PASS",
+  "startedAt": "2026-12-15T01:17:35.788Z",
+  "seconds": 0,
+  "details": {
+    "from": "/tmp/rt-ops-Aw5o/evil2",
+    "files": 1,
+    "hashMismatches": [],
+    "restoredDatabase": "sem data/ontabs-store.json no backup"
+  },
+  "evidenceDir": "../raw/D_backup/opsout/2026-12-15T01-17-35-788Z_restore-verify"
+}
+exit=0
+### file written outside the restore sandbox (expected in os.tmpdir() root):
+-rw-r--r-- 1 root root 7 Dec 14 22:17 /tmp/escape_NEW_file_written_outside_sandbox.txt
+escape_exit=0
+### 8. sentinel (work copy real-data paths) unchanged?
+/home/claude/redteam_out/work/data/ontabs-store.json: OK
+/home/claude/redteam_out/work/uploads/audio/SENTINEL.mp3: OK
+sentinel_exit=0
+artifacts_dir_exists_exit=2
+TMP=/tmp/rt-ops-Aw5o

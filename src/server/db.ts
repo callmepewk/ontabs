@@ -506,14 +506,22 @@ export class Database {
    * V-07 (verificação separada): músicas e tabs criadas como visitante passam para a conta no cadastro/login.
    * Antes ficavam com o dono "vis_*": sumiam da biblioteca, davam 403 e escapavam da exclusão de conta.
    */
-  public reassignVisitorContent(visitorId: string, userId: string): { songs: number; tablatures: number } {
-    if (!visitorId.startsWith('vis_') || !userId || visitorId === userId) return { songs: 0, tablatures: 0 };
-    let songs = 0;
+  /**
+   * V-07 + RT-01 (Red Team D008): move para a conta no máximo `maxSongs` músicas do visitante (as mais antigas
+   * primeiro) e as tablaturas delas. O que passar do limite continua do visitante — nada é apagado.
+   */
+  public reassignVisitorContent(visitorId: string, userId: string, maxSongs = Number.POSITIVE_INFINITY): { songs: number; tablatures: number; keptWithVisitor: number } {
+    if (!visitorId.startsWith('vis_') || !userId || visitorId === userId) return { songs: 0, tablatures: 0, keptWithVisitor: 0 };
+    const candidates = this.data.songs
+      .filter((s) => s.userId === visitorId)
+      .sort((a, b) => String(a.createdAt ?? '').localeCompare(String(b.createdAt ?? '')));
+    const moving = candidates.slice(0, Math.max(0, Math.floor(maxSongs)));
+    const movedIds = new Set(moving.map((s) => s.id));
+    for (const s of moving) s.userId = userId;
     let tablatures = 0;
-    for (const s of this.data.songs) if (s.userId === visitorId) { s.userId = userId; songs++; }
-    for (const t of this.data.tablatures) if (t.userId === visitorId) { t.userId = userId; tablatures++; }
-    if (songs || tablatures) this.save();
-    return { songs, tablatures };
+    for (const t of this.data.tablatures) if (t.userId === visitorId && t.songId && movedIds.has(t.songId)) { t.userId = userId; tablatures++; }
+    if (moving.length || tablatures) this.save();
+    return { songs: moving.length, tablatures, keptWithVisitor: candidates.length - moving.length };
   }
 
   public countAllSetlists(): number {

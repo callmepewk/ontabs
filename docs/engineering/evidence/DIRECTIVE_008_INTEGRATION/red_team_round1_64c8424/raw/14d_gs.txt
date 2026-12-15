@@ -1,0 +1,10 @@
+== before
+total 28
+drwxr-xr-x   2 root root  4096 2026-12-11 22:12:21.816011331 -0300 .
+drwxrwxrwt 261 root root 20480 2026-12-14 22:12:21.808777435 -0300 ..
+-rw-r--r--   1 root root    10 2026-12-11 22:12:21.816011331 -0300 data.txt
+foreign created + preexisting touched at 22:12:29.824973511; vitest still running: yes
+vitest_exit=0
+== after
+ls: cannot access '/tmp/ontabs-test-FOREIGN-D': No such file or directory
+ls: cannot access '/tmp/ontabs-test-PREEXISTING-D': No such file or directory

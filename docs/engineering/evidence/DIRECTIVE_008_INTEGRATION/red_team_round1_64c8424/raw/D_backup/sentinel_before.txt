@@ -1,0 +1,2 @@
+a1651b73365b1a7672a8ba994f2182b47fd4891789b3f22e22695fa4caa00fc4  /home/claude/redteam_out/work/data/ontabs-store.json
+b5f7e7d285029324d9b3acae19cc05099271454ac98bfc059a92b0581625cd51  /home/claude/redteam_out/work/uploads/audio/SENTINEL.mp3

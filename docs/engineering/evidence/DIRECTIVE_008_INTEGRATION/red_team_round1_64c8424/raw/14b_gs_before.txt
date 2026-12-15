@@ -1,0 +1,6 @@
+total 28
+drwxr-xr-x   2 root root  4096 2026-12-11 22:12:04.049207133 -0300 .
+drwxrwxrwt 260 root root 20480 2026-12-14 22:12:04.040776379 -0300 ..
+-rw-r--r--   1 root root    10 2026-12-11 22:12:04.049207133 -0300 data.txt
+foreign created at 22:12:06.061103296, preexisting touched by adding a file
+vitest_exit=0

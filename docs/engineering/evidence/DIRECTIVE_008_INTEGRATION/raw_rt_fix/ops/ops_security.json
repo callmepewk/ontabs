@@ -1,0 +1,13 @@
+{
+  "id": "WF-05",
+  "workflow": "security",
+  "status": "PASS",
+  "startedAt": "2026-12-15T01:27:08.641Z",
+  "seconds": 1.7,
+  "details": {
+    "target": "backend isolado",
+    "total": 37,
+    "failed": 0
+  },
+  "evidenceDir": "../../../tmp/rt/ops/2026-12-15T01-27-08-641Z_security"
+}

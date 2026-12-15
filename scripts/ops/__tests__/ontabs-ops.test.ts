@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { runWorkflow, WORKFLOWS, moduleUrl, REPO } from '../ontabs-ops.mts';
+import { runWorkflow, WORKFLOWS, moduleUrl, REPO, isSafeRelative } from '../ontabs-ops.mts';
 
 process.env.ONTABS_OPS_OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'ontabs-ops-out-'));
 
@@ -139,6 +139,49 @@ describe('ontabs-ops — camada única de automação', () => {
     expect(crypto.createHash('sha256').update(fs.readFileSync(realStore)).digest('hex')).toBe(realHash);
     expect(fs.readdirSync(path.join(repo, 'data'))).toEqual(['ontabs-store.json']); // nada criado ao lado do banco real
   }, 90_000);
+
+  // ── Correções do Red Team D008 ──
+  it('RT-03 · banco restaurado ilegível (ou ausente) REPROVA, mesmo com os hashes do manifesto batendo', async () => {
+    const root = fixtureRoot();
+    fs.writeFileSync(path.join(root, 'data', 'ontabs-store.json'), '{ isto não é json');
+    const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'ontabs-ops-dest-'));
+    const b = await runWorkflow('backup', ['--root', root, '--dest', dest]);
+    const r = await runWorkflow('restore-verify', ['--from', String(b.details.target)]);
+    expect(r.status).toBe('FAIL');
+    expect(String(r.details.reason)).toMatch(/ilegível/);
+    const root2 = fixtureRoot();
+    fs.rmSync(path.join(root2, 'data', 'ontabs-store.json'));
+    const b2 = await runWorkflow('backup', ['--root', root2, '--dest', dest]);
+    expect((await runWorkflow('restore-verify', ['--from', String(b2.details.target)])).status).toBe('FAIL');
+  });
+
+  it('RT-07 · manifesto com "../" ou caminho absoluto reprova sem gravar fora da pasta isolada', async () => {
+    for (const bad of ['../fora.txt', 'data/../../fora.txt', '/etc/x', 'C:\\x', 'C:/x', 'a\\..\\b', '']) expect(isSafeRelative(bad)).toBe(false);
+    expect(isSafeRelative('uploads/audio/song_1.wav')).toBe(true);
+    const root = fixtureRoot();
+    const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'ontabs-ops-dest-'));
+    const b = await runWorkflow('backup', ['--root', root, '--dest', dest]);
+    const target = String(b.details.target);
+    const manPath = path.join(target, 'backup-manifest.json');
+    const man = JSON.parse(fs.readFileSync(manPath, 'utf8'));
+    const marker = `ontabs-rt07-${Date.now()}.txt`;
+    fs.writeFileSync(path.join(target, 'x.txt'), 'x');
+    man.files[`../../${marker}`] = man.files['uploads/audio/song_1.wav'];
+    fs.writeFileSync(manPath, JSON.stringify(man));
+    const r = await runWorkflow('restore-verify', ['--from', target]);
+    expect(r.status).toBe('FAIL');
+    expect(fs.existsSync(path.join(os.tmpdir(), marker))).toBe(false);
+  });
+
+  it('RT-08 · backup com data no futuro não conta como recente (o backup automático não fica pulando para sempre)', async () => {
+    const root = fixtureRoot();
+    const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'ontabs-ops-dest-'));
+    const fake = path.join(dest, 'ontabs-backup-2099-01-01T00-00-00-000Z');
+    fs.mkdirSync(fake);
+    fs.writeFileSync(path.join(fake, 'backup-manifest.json'), JSON.stringify({ kind: 'ONTABS_BACKUP', createdAt: '2099-01-01T00:00:00.000Z', files: {} }));
+    const r = await runWorkflow('backup', ['--root', root, '--dest', dest, '--skip-if-recent-hours', '24']);
+    expect(r.status).toBe('PASS');
+  });
 
   it('restore-verify sem backup é ERRO de pré-condição (não PASS)', async () => {
     const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'ontabs-ops-empty-'));

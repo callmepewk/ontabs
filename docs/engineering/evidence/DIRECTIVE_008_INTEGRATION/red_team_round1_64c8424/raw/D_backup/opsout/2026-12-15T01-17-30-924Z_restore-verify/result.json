@@ -1,0 +1,21 @@
+{
+  "id": "WF-07",
+  "workflow": "restore-verify",
+  "status": "FAIL",
+  "startedAt": "2026-12-15T01:17:30.924Z",
+  "seconds": 0,
+  "details": {
+    "from": "/tmp/rt-ops-Aw5o/tampered",
+    "files": 2,
+    "hashMismatches": [
+      "uploads/audio/song_fx.wav"
+    ],
+    "restoredDatabase": {
+      "users": 1,
+      "songs": 1,
+      "tablatures": 1,
+      "setlists": 0
+    }
+  },
+  "evidenceDir": "../raw/D_backup/opsout/2026-12-15T01-17-30-924Z_restore-verify"
+}

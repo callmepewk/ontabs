@@ -1,0 +1,16 @@
+{
+  "id": "WF-06",
+  "workflow": "backup",
+  "status": "PASS",
+  "startedAt": "2026-12-15T01:27:10.759Z",
+  "seconds": 0,
+  "details": {
+    "target": "/tmp/rt/destino #AP7O/ontabs-backup-2026-12-15T01-27-10-760Z",
+    "files": 6,
+    "totalBytes": 5880978,
+    "keep": "sem retenção",
+    "removedByRetention": [],
+    "insideOneDrive": false
+  },
+  "evidenceDir": "../../../tmp/rt/ops/2026-12-15T01-27-10-759Z_backup"
+}

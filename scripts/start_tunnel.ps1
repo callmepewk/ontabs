@@ -391,7 +391,8 @@ try {
             $remoteOk = $remoteStatus -eq 'OK' -or $remoteStatus -eq 'OK_VIA_PUBLIC_DNS'
             if ($remoteStatus -eq 'OK') { Write-Ok "Acesso remoto confirmado ($publicUrl/api/health = 200)" }
             elseif ($remoteStatus -eq 'OK_VIA_PUBLIC_DNS') {
-                Write-WarnMsg "O link funciona pela internet (confirmado pelo DNS público), mas o DNS deste PC ainda guarda uma resposta antiga. Em outros aparelhos abre normalmente; aqui, use http://localhost:$Port."
+                # RT-06 (Red Team D008): isso prova que a Cloudflare entrega o OnTabs, não que o DNS de qualquer rede já conhece o nome
+                Write-WarnMsg "O link responde pela internet (confirmado pelo DNS público 1.1.1.1), mas o DNS deste PC ainda não conhece o nome. Outras redes podem levar alguns minutos para conhecê-lo; nesta máquina, use http://localhost:$Port."
             }
             else { Write-WarnMsg "Acesso remoto NÃO confirmado: $remoteStatus. $remoteDetail O OnTabs segue funcionando nesta máquina." }
             Write-Host "    REMOTE_HEALTH=$remoteStatus registrado=$registered" -ForegroundColor DarkGray

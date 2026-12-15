@@ -1,0 +1,4 @@
+PASS(held) G01 song delete removes song, its tab and its audio file
+PASS(held) H03 6 concurrent ~7 MB uploads: excess gets 503 Retry-After (bounded), server stays healthy, DB valid
+PASS(held) H04 43 MB body to convert -> 413 and server alive
+NOTE G02 server start with corrupt store: original bytes preserved as .corrupt.<ts>, but the live store is replaced by an EMPTY database and the server serves normally (fail-open; no alert besides a log line)

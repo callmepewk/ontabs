@@ -1,0 +1,14 @@
+{
+  "id": "WF-07",
+  "workflow": "restore-verify",
+  "status": "PASS",
+  "startedAt": "2026-12-15T01:17:35.788Z",
+  "seconds": 0,
+  "details": {
+    "from": "/tmp/rt-ops-Aw5o/evil2",
+    "files": 1,
+    "hashMismatches": [],
+    "restoredDatabase": "sem data/ontabs-store.json no backup"
+  },
+  "evidenceDir": "../raw/D_backup/opsout/2026-12-15T01-17-35-788Z_restore-verify"
+}
