@@ -27,6 +27,8 @@ export const DEMO_MAX_PRACTICE = 500;
 export const DEMO_MAX_NOTES_PER_TAB = 5000;
 /** Red Team D011 R3-01: total de notas da conta demo (o banco é um JSON gravado inteiro a cada escrita) */
 export const DEMO_MAX_TOTAL_NOTES = 20000;
+/** Red Team D011 R4-01: teto de BYTES de tudo que a conta demo guarda no banco (todas as rotas de escrita) */
+export const DEMO_MAX_BYTES = 6 * 1024 * 1024;
 /**
  * Red Team D011 F-11: o cadastro recusa e-mails que SE PARECEM com o da demo (ponto final, caracteres invisíveis,
  * largura total, letras cirílicas/gregas iguais às latinas) — evita alguém se passar pela conta de demonstração.

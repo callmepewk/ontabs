@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { Database } from '../db';
 import { dispatchApiRequest, isProtectedPagePath, isProtectedApiPath } from '../routes';
-import { ensureDemoAccount, resetDemoAccount, looksLikeDemoEmail, isDemoUser, DEMO_MAX_TABS, DEMO_MAX_SETLISTS, DEMO_MAX_NOTES_PER_TAB, DEMO_MAX_TOTAL_NOTES, DEMO_EMAIL, DEMO_PASSWORD, DEMO_USER_ID, DEMO_SAMPLES, DEMO_MAX_SONGS } from '../demoAccount';
+import { ensureDemoAccount, resetDemoAccount, looksLikeDemoEmail, isDemoUser, DEMO_MAX_TABS, DEMO_MAX_SETLISTS, DEMO_MAX_NOTES_PER_TAB, DEMO_MAX_TOTAL_NOTES, DEMO_MAX_BYTES, DEMO_EMAIL, DEMO_PASSWORD, DEMO_USER_ID, DEMO_SAMPLES, DEMO_MAX_SONGS } from '../demoAccount';
 import { hashPassword } from '../auth';
 import { authHeaders, sessionFromHeaders, sessionForUser, type TestSession } from './helpers/sessionAuth';
 
@@ -316,5 +316,37 @@ describe('Diretiva 011 — autenticação de verdade e conta demo', () => {
     expect(db.countNotesByUser(DEMO_USER_ID)).toBeLessThanOrEqual(DEMO_MAX_TOTAL_NOTES);
     void ok;
     resetDemoAccount(db);
+  });
+
+  it('RT-R4-01 · abuso por todas as rotas de escrita: o que a demo guarda fica abaixo do teto de bytes', async () => {
+    resetDemoAccount(db);
+    const s = await loginDemo();
+    const blob = 'x'.repeat(900_000);
+    const statuses: number[] = [];
+    for (let i = 0; i < 12; i++) {
+      statuses.push((await call('POST', '/api/tabs', { id: `tab_abuso_${i}`, title: 't', notes: [], lyrics: [{ time: 0, text: blob }], rhythm: { name: blob.slice(0, 200_000) } }, authHeaders(s))).status);
+    }
+    // sobrescrever um exemplo também conta
+    statuses.push((await call('POST', '/api/tabs', { ...db.getTab(DEMO_SAMPLES[0].tabId), lyrics: [{ time: 0, text: blob }], measures: [blob] }, authHeaders(s))).status);
+    for (let i = 0; i < 5; i++) {
+      statuses.push((await call('POST', '/api/setlists', { name: `r${i}`, description: blob.slice(0, 400_000) }, authHeaders(s))).status);
+    }
+    expect(statuses).toContain(413);
+    expect(db.footprintBytes(DEMO_USER_ID)).toBeLessThanOrEqual(DEMO_MAX_BYTES);
+    // conta comum não é afetada pelo teto da demo
+    const reg = await call('POST', '/api/auth/register', { email: `big${Date.now()}@example.com`, password: 'Senha-forte-123' });
+    const big = await call('POST', '/api/tabs', { id: `tab_big_${Date.now()}`, title: 't', notes: [], lyrics: [{ time: 0, text: blob }] }, authHeaders(reg.session!));
+    expect(big.status).toBe(200);
+    resetDemoAccount(db);
+  });
+
+  it('RT-R4-02 · registros de idempotência expiram e são limitados por conta', () => {
+    const old = new Date(Date.now() - 25 * 60 * 60_000).toISOString();
+    db.saveIdempotencyRecord({ key: 'velho', userId: 'u_x', payloadHash: 'h', responseData: { big: 'x'.repeat(1000) }, createdAt: old });
+    for (let i = 0; i < 60; i++) db.saveIdempotencyRecord({ key: `k${i}`, userId: 'u_x', payloadHash: 'h', responseData: {}, createdAt: new Date().toISOString() });
+    const recs = (db as unknown as { data: { idempotencyRecords: { key: string; userId: string }[] } }).data.idempotencyRecords.filter((r) => r.userId === 'u_x');
+    expect(recs.some((r) => r.key === 'velho')).toBe(false);
+    expect(recs.length).toBe(50);
+    expect(recs.some((r) => r.key === 'k59')).toBe(true);
   });
 });

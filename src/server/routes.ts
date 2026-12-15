@@ -14,7 +14,7 @@ import {
   sessionTokenFrom, sessionCookies, clearedSessionCookies, isHttpsRequest, csrfMatches, isSafeMethod, originAllowed, CSRF_HEADER,
 } from './sessionCookies';
 import type { SessionRecord } from './db';
-import { isDemoUser, DEMO_EMAIL, DEMO_MAX_SONGS, DEMO_MAX_ANALYSES_PER_HOUR, DEMO_MAX_TABS, DEMO_MAX_SETLISTS, DEMO_MAX_PRACTICE, DEMO_MAX_NOTES_PER_TAB, DEMO_MAX_TOTAL_NOTES, isReservedDemoId, looksLikeDemoEmail } from './demoAccount';
+import { isDemoUser, DEMO_EMAIL, DEMO_MAX_SONGS, DEMO_MAX_ANALYSES_PER_HOUR, DEMO_MAX_TABS, DEMO_MAX_SETLISTS, DEMO_MAX_PRACTICE, DEMO_MAX_NOTES_PER_TAB, DEMO_MAX_TOTAL_NOTES, DEMO_MAX_BYTES, isReservedDemoId, looksLikeDemoEmail } from './demoAccount';
 import {
   evaluateAccessState,
   authorizeProtectedOperation,
@@ -343,6 +343,16 @@ const STATIC_MIME_TYPES: Record<string, string> = {
 };
 
 /** Páginas do aplicativo (só com sessão). Públicas: /, /login, /register, /planos e arquivos estáticos. */
+/**
+ * Red Team D011 R4-01: a conta demo é pública — nada que ela grava pode fazer o banco (um JSON reescrito a cada
+ * escrita) crescer sem limite. `replacedBytes` = tamanho do registro que a escrita substitui; `addedBytes` = o novo.
+ */
+function demoOverBudget(db: Database, user: { id: string; email: string; isDemo?: boolean } | null | undefined, addedBytes: number, replacedBytes = 0): boolean {
+  if (!user || !isDemoUser(user)) return false;
+  return db.footprintBytes(user.id) - replacedBytes + addedBytes > DEMO_MAX_BYTES;
+}
+const DEMO_BUDGET_MSG = { error: 'A conta demo chegou ao limite de espaço. Apague algum conteúdo (ou peça um reset da demo) para continuar.', reasonCode: 'DEMO_LIMIT' };
+
 /** Junta acordes das notas e do áudio em ordem de tempo; onde se sobrepõem, vale a leitura do áudio (trecho polifônico). */
 function mergeChordSources<T extends { timestamp: number; duration?: number }>(fromNotes: T[], fromAudio: T[]): T[] {
   const overlaps = (a: T, b: T) => a.timestamp < b.timestamp + (b.duration ?? 0) && b.timestamp < a.timestamp + (a.duration ?? 0);
@@ -1307,6 +1317,9 @@ async function dispatchApiRequestInner(
         return sendJson(res, 413, { error: 'A conta demo chegou ao limite total de notas. Apague alguma música para converter outra.', reasonCode: 'DEMO_LIMIT' });
       }
     }
+    if (demoOverBudget(db, user, Buffer.byteLength(JSON.stringify(premappedNotes)) * 2 + 4096)) {
+      return sendJson(res, 413, DEMO_BUDGET_MSG);
+    }
     if (premappedNotes.length === 0 && convAudioChords.length === 0) {
       // nada a transcrever: não cria música vazia "pronta" e não consome análise
       return sendJson(res, 422, { error: 'Nenhuma nota pôde ser transcrita para este instrumento (silêncio, ruído, notas fora da extensão ou rápidas demais). Nada foi salvo e a análise não foi descontada.', reasonCode: 'NO_NOTES_DETECTED' });
@@ -1551,6 +1564,9 @@ async function dispatchApiRequestInner(
     if (!existingTab && !isDemoUser(user) && (isReservedDemoId(tab.id) || isReservedDemoId(tab.songId))) {
       return sendJson(res, 403, { error: 'Identificador reservado.', reasonCode: 'RESERVED_ID' });
     }
+    if (demoOverBudget(db, user, Buffer.byteLength(JSON.stringify(tab)), existingTab ? Buffer.byteLength(JSON.stringify(existingTab)) : 0)) {
+      return sendJson(res, 413, DEMO_BUDGET_MSG);
+    }
     if (isDemoUser(user)) {
       const prevNotes = existingTab && Array.isArray(existingTab.notes) ? existingTab.notes.length : 0;
       if (Array.isArray(tab.notes) && db.countNotesByUser(user.id) - prevNotes + tab.notes.length > DEMO_MAX_TOTAL_NOTES) {
@@ -1610,6 +1626,7 @@ async function dispatchApiRequestInner(
   // --- PRÁTICA E PROGRESSO ---
   const actorOwnerId = user?.id || visitorId;
   if (pathname === '/api/practice' && method === 'POST') {
+    if (demoOverBudget(db, user, Buffer.byteLength(JSON.stringify(body ?? {})))) return sendJson(res, 413, DEMO_BUDGET_MSG);
     if (user && isDemoUser(user) && db.listPractice(user.id).length >= DEMO_MAX_PRACTICE) {
       return sendJson(res, 403, { error: 'A conta demo chegou ao limite de registros de prática.', reasonCode: 'DEMO_LIMIT' });
     }
@@ -1656,6 +1673,7 @@ async function dispatchApiRequestInner(
       return sendJson(res, 403, { error: `A conta demo chegou ao limite de ${DEMO_MAX_SETLISTS} repertórios. Apague algum para criar outro.`, reasonCode: 'DEMO_LIMIT' });
     }
     const { name, description, items } = body;
+    if (demoOverBudget(db, user, Buffer.byteLength(JSON.stringify(body ?? {})))) return sendJson(res, 413, DEMO_BUDGET_MSG);
     if (!name || typeof name !== 'string') {
       return sendJson(res, 400, { error: 'O nome do setlist é obrigatório.' });
     }
@@ -1675,6 +1693,7 @@ async function dispatchApiRequestInner(
 
   if (pathname.startsWith('/api/setlists/') && method === 'PUT') {
     const id = pathname.replace('/api/setlists/', '');
+    if (demoOverBudget(db, user, Buffer.byteLength(JSON.stringify(body ?? {})), Buffer.byteLength(JSON.stringify(db.getSetlist(id) ?? {})))) return sendJson(res, 413, DEMO_BUDGET_MSG);
     const isAdmin = user?.role === 'admin' || user?.role === 'owner';
     // Só campos editáveis (antes: o corpo inteiro era mesclado, inclusive userId)
     const updated = db.updateSetlist(id, sanitizeSetlistUpdate(body) as Partial<SetlistRecord>, isAdmin ? 'admin' : actorOwnerId);

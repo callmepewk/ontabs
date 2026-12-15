@@ -141,6 +141,9 @@ export interface EmailVerificationRecord {
   expiresAt: string;
 }
 
+export const IDEMPOTENCY_TTL_MS = 24 * 60 * 60_000;
+export const IDEMPOTENCY_MAX_PER_USER = 50;
+
 export interface IdempotencyRecord {
   key: string;
   userId: string;
@@ -415,6 +418,15 @@ export class Database {
   }
 
   /** D011: teto da conta demo pública (tabs, inclusive as sem música) */
+  /** Red Team D011 R4-01: bytes que uma conta ocupa no banco (músicas, tabs, repertórios, prática, idempotência). */
+  public footprintBytes(userId: string): number {
+    const mine = <T extends { userId?: string }>(arr: T[] | undefined) => (arr ?? []).filter((x) => x.userId === userId);
+    return Buffer.byteLength(JSON.stringify([
+      mine(this.data.songs), mine(this.data.tablatures), mine(this.data.setlists),
+      mine(this.data.practiceSessions), mine(this.data.idempotencyRecords),
+    ]));
+  }
+
   public countNotesByUser(userId: string): number {
     return this.data.tablatures.reduce((n, t) => n + (t.userId === userId && Array.isArray(t.notes) ? t.notes.length : 0), 0);
   }
@@ -639,6 +651,15 @@ export class Database {
     } else {
       this.data.idempotencyRecords.push(record);
     }
+    // Red Team D011 R4-02: registros de idempotência guardavam a resposta inteira para sempre. Agora valem 24 h e
+    // cada conta guarda no máximo os 50 mais recentes (repetir a mesma requisição depois disso refaz a operação)
+    const cutoff = Date.now() - IDEMPOTENCY_TTL_MS;
+    const perUser = new Map<string, number>();
+    this.data.idempotencyRecords = this.data.idempotencyRecords
+      .filter((r) => { const t = Date.parse(r.createdAt); return !Number.isFinite(t) || t >= cutoff; })
+      .reverse()
+      .filter((r) => { const n = (perUser.get(r.userId) ?? 0) + 1; perUser.set(r.userId, n); return n <= IDEMPOTENCY_MAX_PER_USER; })
+      .reverse();
     this.save();
   }
 
