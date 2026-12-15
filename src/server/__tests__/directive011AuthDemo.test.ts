@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { Database } from '../db';
 import { dispatchApiRequest, isProtectedPagePath, isProtectedApiPath } from '../routes';
-import { ensureDemoAccount, resetDemoAccount, looksLikeDemoEmail, isDemoUser, DEMO_MAX_TABS, DEMO_MAX_SETLISTS, DEMO_EMAIL, DEMO_PASSWORD, DEMO_USER_ID, DEMO_SAMPLES, DEMO_MAX_SONGS } from '../demoAccount';
+import { ensureDemoAccount, resetDemoAccount, looksLikeDemoEmail, isDemoUser, DEMO_MAX_TABS, DEMO_MAX_SETLISTS, DEMO_MAX_NOTES_PER_TAB, DEMO_MAX_TOTAL_NOTES, DEMO_EMAIL, DEMO_PASSWORD, DEMO_USER_ID, DEMO_SAMPLES, DEMO_MAX_SONGS } from '../demoAccount';
 import { hashPassword } from '../auth';
 import { authHeaders, sessionFromHeaders, sessionForUser, type TestSession } from './helpers/sessionAuth';
 
@@ -227,7 +227,7 @@ describe('Diretiva 011 — autenticação de verdade e conta demo', () => {
   });
 
   it('RT-F11 · cadastro recusa e-mails que imitam o da demo', async () => {
-    for (const e of ['demo@ontabs.local.', 'de\u200Bmo@ontabs.local', 'ｄｅｍｏ@ontabs.local', 'dеmo@ontabs.local']) {
+    for (const e of ['demo@ontabs.local.', 'de\u200Bmo@ontabs.local', 'ｄｅｍｏ@ontabs.local', 'dеmo@ontabs.local', 'demօ@ontabs.local', 'demo@ontabs.local\u202C', '\u202Ademo@ontabs.local', 'demo@ontabs.local%00']) {
       expect(looksLikeDemoEmail(e), e).toBe(true);
       const r = await call('POST', '/api/auth/register', { email: e, password: 'Senha-forte-123' });
       expect(r.status, e).toBe(409);
@@ -298,5 +298,23 @@ describe('Diretiva 011 — autenticação de verdade e conta demo', () => {
     const tab = db.getTab(c.json.tab?.id ?? c.json.tabId)!;
     expect((tab.chords || []).map((x: { name: string }) => x.name)).toEqual(['C']);
     expect(tab.analysis).toMatchObject({ polyphonicSegments: 2, chordsFromAudio: 1, bpmEstimated: false, keyEstimated: false });
+  });
+
+  it('RT-R3-01 · conversão da demo respeita o teto de notas por tab e o total da conta', async () => {
+    resetDemoAccount(db);
+    const s = await loginDemo();
+    const many = (k: number) => Array.from({ length: k }, (_, i) => ({ timestamp: i * 0.1, midi: 52 + (i % 12), duration: 0.09 }));
+    const big = await call('POST', '/api/music/convert', { title: 'Grande', notes: many(DEMO_MAX_NOTES_PER_TAB + 1), instrument: 'guitar' }, authHeaders(s));
+    expect(big.status).toBe(413);
+    expect(big.json.reasonCode).toBe('DEMO_LIMIT');
+    let ok = 0; let blocked = 0;
+    for (let i = 0; i < Math.ceil(DEMO_MAX_TOTAL_NOTES / DEMO_MAX_NOTES_PER_TAB) + 2; i++) {
+      const r = await call('POST', '/api/music/convert', { title: `Lote ${i}`, notes: many(DEMO_MAX_NOTES_PER_TAB), instrument: 'guitar' }, authHeaders(s));
+      if (r.status === 200) ok++; else if (r.status === 413 || r.status === 429) blocked++;
+    }
+    expect(blocked).toBeGreaterThan(0);
+    expect(db.countNotesByUser(DEMO_USER_ID)).toBeLessThanOrEqual(DEMO_MAX_TOTAL_NOTES);
+    void ok;
+    resetDemoAccount(db);
   });
 });

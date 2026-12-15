@@ -25,6 +25,8 @@ export const DEMO_MAX_TABS = 40;
 export const DEMO_MAX_SETLISTS = 10;
 export const DEMO_MAX_PRACTICE = 500;
 export const DEMO_MAX_NOTES_PER_TAB = 5000;
+/** Red Team D011 R3-01: total de notas da conta demo (o banco é um JSON gravado inteiro a cada escrita) */
+export const DEMO_MAX_TOTAL_NOTES = 20000;
 /**
  * Red Team D011 F-11: o cadastro recusa e-mails que SE PARECEM com o da demo (ponto final, caracteres invisíveis,
  * largura total, letras cirílicas/gregas iguais às latinas) — evita alguém se passar pela conta de demonstração.
@@ -32,12 +34,13 @@ export const DEMO_MAX_NOTES_PER_TAB = 5000;
 const CONFUSABLES: Record<string, string> = {
   'а': 'a', 'е': 'e', 'о': 'o', 'с': 'c', 'р': 'p', 'х': 'x', 'і': 'i', 'ј': 'j', 'ԁ': 'd', 'ӏ': 'l', 'ɩ': 'l', 'һ': 'h',
   'ѕ': 's', 'ԛ': 'q', 'ս': 'u', 'м': 'm', 'т': 't', 'ο': 'o', 'α': 'a', 'ε': 'e', 'ι': 'i', 'κ': 'k', 'ν': 'v', 'ρ': 'p',
-  'τ': 't', 'υ': 'u', 'χ': 'x', '0': 'o', '1': 'l',
+  'τ': 't', 'υ': 'u', 'χ': 'x', '0': 'o', '1': 'l', 'օ': 'o', 'ց': 'g', 'ɑ': 'a', 'ⅾ': 'd', 'ｍ': 'm',
 };
 export function looksLikeDemoEmail(email: unknown): boolean {
   if (typeof email !== 'string') return false;
   const skeleton = (v: string) => v.normalize('NFKC').toLowerCase()
-    .replace(/[\u200B-\u200F\u2060-\u2064\uFEFF\u00AD\s]/g, '')
+    // eslint-disable-next-line no-control-regex -- remove caracteres de controle escondidos no e-mail
+    .replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF\u00AD\s\u0000-\u001F]/g, '').replace(/%00/g, '')
     .replace(/\.+$/, '')
     .split('').map((ch) => CONFUSABLES[ch] ?? ch).join('');
   return skeleton(email) === skeleton(DEMO_EMAIL);

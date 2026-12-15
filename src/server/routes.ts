@@ -14,7 +14,7 @@ import {
   sessionTokenFrom, sessionCookies, clearedSessionCookies, isHttpsRequest, csrfMatches, isSafeMethod, originAllowed, CSRF_HEADER,
 } from './sessionCookies';
 import type { SessionRecord } from './db';
-import { isDemoUser, DEMO_EMAIL, DEMO_MAX_SONGS, DEMO_MAX_ANALYSES_PER_HOUR, DEMO_MAX_TABS, DEMO_MAX_SETLISTS, DEMO_MAX_PRACTICE, DEMO_MAX_NOTES_PER_TAB, isReservedDemoId, looksLikeDemoEmail } from './demoAccount';
+import { isDemoUser, DEMO_EMAIL, DEMO_MAX_SONGS, DEMO_MAX_ANALYSES_PER_HOUR, DEMO_MAX_TABS, DEMO_MAX_SETLISTS, DEMO_MAX_PRACTICE, DEMO_MAX_NOTES_PER_TAB, DEMO_MAX_TOTAL_NOTES, isReservedDemoId, looksLikeDemoEmail } from './demoAccount';
 import {
   evaluateAccessState,
   authorizeProtectedOperation,
@@ -1297,6 +1297,16 @@ async function dispatchApiRequestInner(
     const convPolySegments = Math.max(0, Math.min(100000, Math.floor(Number(body.polyphonicSegments) || 0)));
     // Red Team D011 N-04: conta só o que cabe no instrumento (notas fora da extensão são descartadas no mapeamento)
     const premappedNotes = convNotes.length > 0 ? optimizeFretSequence(convNotes, convInstrument as Instrument) : [];
+    // Red Team D011 R3-01: o teto de notas da conta demo (pública) vale também para a conversão, por tab e no total
+    if (user && isDemoUser(user)) {
+      if (premappedNotes.length > DEMO_MAX_NOTES_PER_TAB) {
+        return sendJson(res, 413, { error: `A conta demo aceita até ${DEMO_MAX_NOTES_PER_TAB} notas por tablatura.`, reasonCode: 'DEMO_LIMIT' });
+      }
+      const demoTotal = db.countNotesByUser(user.id);
+      if (demoTotal + premappedNotes.length > DEMO_MAX_TOTAL_NOTES) {
+        return sendJson(res, 413, { error: 'A conta demo chegou ao limite total de notas. Apague alguma música para converter outra.', reasonCode: 'DEMO_LIMIT' });
+      }
+    }
     if (premappedNotes.length === 0 && convAudioChords.length === 0) {
       // nada a transcrever: não cria música vazia "pronta" e não consome análise
       return sendJson(res, 422, { error: 'Nenhuma nota pôde ser transcrita para este instrumento (silêncio, ruído, notas fora da extensão ou rápidas demais). Nada foi salvo e a análise não foi descontada.', reasonCode: 'NO_NOTES_DETECTED' });
@@ -1542,6 +1552,10 @@ async function dispatchApiRequestInner(
       return sendJson(res, 403, { error: 'Identificador reservado.', reasonCode: 'RESERVED_ID' });
     }
     if (isDemoUser(user)) {
+      const prevNotes = existingTab && Array.isArray(existingTab.notes) ? existingTab.notes.length : 0;
+      if (Array.isArray(tab.notes) && db.countNotesByUser(user.id) - prevNotes + tab.notes.length > DEMO_MAX_TOTAL_NOTES) {
+        return sendJson(res, 413, { error: 'A conta demo chegou ao limite total de notas.', reasonCode: 'DEMO_LIMIT' });
+      }
       if (Array.isArray(tab.notes) && tab.notes.length > DEMO_MAX_NOTES_PER_TAB) {
         return sendJson(res, 413, { error: `A conta demo aceita até ${DEMO_MAX_NOTES_PER_TAB} notas por tablatura.`, reasonCode: 'DEMO_LIMIT' });
       }

@@ -415,6 +415,10 @@ export class Database {
   }
 
   /** D011: teto da conta demo pública (tabs, inclusive as sem música) */
+  public countNotesByUser(userId: string): number {
+    return this.data.tablatures.reduce((n, t) => n + (t.userId === userId && Array.isArray(t.notes) ? t.notes.length : 0), 0);
+  }
+
   public countTabsByUser(userId: string): number {
     return this.data.tablatures.filter((t) => t.userId === userId).length;
   }

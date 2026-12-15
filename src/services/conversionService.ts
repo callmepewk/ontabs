@@ -180,7 +180,8 @@ class SovereignConversionService implements ConversionService {
         }
 
         // Determinação da Tonalidade Cognitiva Krumhansl-Schmuckler
-        if (detectedNotes.length > 0) {
+        // Red Team D011 (F-08): tom só com base mínima (≥ 3 classes de altura e ≥ 4 notas); senão "não identificado"
+        if (detectedNotes.length >= 4 && new Set(detectedNotes.map((n) => n.midi % 12)).size >= 3) {
           const keyResult = detectKeyFromNotes(detectedNotes);
           songKey = keyResult.key;
         }
