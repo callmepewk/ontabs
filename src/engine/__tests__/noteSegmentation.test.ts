@@ -74,3 +74,50 @@ describe('segmentação de notas por ataque', () => {
     expect(notes.map((n) => n.midi)).toEqual([28, 33]);
   });
 });
+
+// ── Red Team D011 (F-01/F-02): baixo a 44,1 kHz, acordes batidos e arpejo com cordas soando ──────────────
+import { transcribe } from '../noteSegmentation';
+const hzM = (m: number) => 440 * 2 ** ((m - 69) / 12);
+function render(sr: number, seconds: number, events: { m: number; t: number; dur: number; decay: number; amp: number }[]): Float32Array {
+  const x = new Float32Array(Math.round(seconds * sr));
+  for (const e of events) {
+    const s0 = Math.round(e.t * sr);
+    for (let i = 0; i < e.dur * sr && s0 + i < x.length; i++) {
+      const t = i / sr;
+      const env = Math.min(1, i / 60) * Math.exp(-t * e.decay);
+      let v = 0;
+      [1, 0.5, 0.3, 0.2].forEach((a, k) => (v += a * Math.sin(2 * Math.PI * hzM(e.m) * (k + 1) * t)));
+      x[s0 + i] += e.amp * env * v;
+    }
+  }
+  return x;
+}
+
+describe('transcrição: casos do Red Team', () => {
+  for (const sr of [22050, 44100, 48000]) {
+    it(`baixo E1 e A1 sustentados com harmônicos a ${sr} Hz: exatamente 2 notas (antes: 15–26 cada)`, () => {
+      const x = render(sr, 3.4, [{ m: 28, t: 0.1, dur: 1.5, decay: 1, amp: 0.3 }, { m: 33, t: 1.7, dur: 1.5, decay: 1, amp: 0.3 }]);
+      const r = transcribe(x, sr, { minFrequency: 38, maxMidi: 67 });
+      expect(r.notes.map((n) => n.midi)).toEqual([28, 33]);
+    });
+  }
+
+  it('acordes batidos (C, Am, G): nenhuma nota inventada; vira cifra lida do áudio e o trecho é contado como polifônico', () => {
+    const strum = (t0: number, ms: number[]) => ms.map((m, j) => ({ m, t: t0 + j * 0.015, dur: 1.9, decay: 1.5, amp: 0.12 }));
+    const x = render(44100, 6.2, [...strum(0.1, [48, 52, 55, 60, 64]), ...strum(2.1, [45, 52, 57, 60, 64]), ...strum(4.1, [43, 47, 50, 55, 59, 67])]);
+    const r = transcribe(x, 44100);
+    expect(r.notes).toEqual([]);
+    expect(r.chords.map((c) => c.name)).toEqual(['C', 'Am', 'G']);
+    expect(r.polyphonicSegments).toBeGreaterThanOrEqual(3);
+  });
+
+  it('arpejo com as cordas soando por cima ("let ring"): as 7 notas tocadas, sem subharmônico inventado', () => {
+    const x = render(44100, 3.6, [48, 52, 55, 60, 64, 55, 52].map((m, j) => ({ m, t: 0.1 + j * 0.35, dur: 2, decay: 2, amp: 0.2 })));
+    expect(transcribe(x, 44100).notes.map((n) => n.midi)).toEqual([48, 52, 55, 60, 64, 55, 52]);
+  });
+
+  it('silêncio: nenhum ataque, nenhuma nota, nenhum acorde', () => {
+    const r = transcribe(new Float32Array(44100 * 2), 44100);
+    expect(r).toEqual({ notes: [], chords: [], polyphonicSegments: 0, onsets: 0 });
+  });
+});

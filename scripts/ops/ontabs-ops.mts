@@ -312,12 +312,19 @@ export const WORKFLOWS: Workflow[] = [
         const songs = (data.songs ?? []).filter((x: { userId: string }) => x.userId === DEMO_USER_ID).map((x: { id: string }) => x.id);
         const missing = DEMO_SAMPLES.map((d: { songId: string }) => d.songId).filter((id: string) => !songs.includes(id));
         if (u && missing.length) problems.push('exemplos ausentes: ' + missing.join(', '));
+        // Red Team D011 F-06: exemplo sem tablatura também é problema (antes: PASS)
+        const tabs = new Set((data.tablatures ?? []).filter((t: { userId: string }) => t.userId === DEMO_USER_ID).map((t: { id: string }) => t.id));
+        const missingTabs = DEMO_SAMPLES.map((d: { tabId: string }) => d.tabId).filter((id: string) => !tabs.has(id));
+        if (u && missingTabs.length) problems.push('exemplos sem tablatura: ' + missingTabs.join(', '));
         return { exists: Boolean(u), role: u?.role, isDemo: u?.isDemo, demoSongs: songs.length, missingSamples: missing, problems };
       };
       if (mode === 'check') { const d = inspect(); return { status: d.problems.length ? 'FAIL' : 'PASS', details: { db: dbPath, ...d } }; }
       if (!args.includes('--yes')) return { status: 'ERROR', details: { error: 'reset altera o banco: confirme com --yes', db: dbPath } };
-      const h = await httpJson('http://127.0.0.1:3001/api/health');
-      if (h && !flag(args, '--db')) return { status: 'ERROR', details: { error: 'feche o OnTabs (porta 3001 em uso) antes do reset, para não haver duas escritas no banco' } };
+      // Red Team D011 F-10: confere a 3001 SEMPRE (antes: pulava com --db) e também a porta indicada em --port
+      for (const port of [3001, Number(flag(args, '--port')) || 0].filter((x) => x > 0)) {
+        const h = await httpJson(`http://127.0.0.1:${port}/api/health`);
+        if (h) return { status: 'ERROR', details: { error: `feche o OnTabs (porta ${port} respondendo) antes do reset, para não haver duas escritas no banco` } };
+      }
       // cópia do banco exatamente como estava, com hash, antes de qualquer escrita
       const bkDir = path.join(out, 'backup-antes-do-reset'); fs.mkdirSync(bkDir, { recursive: true });
       const bkFile = path.join(bkDir, path.basename(dbPath)); fs.copyFileSync(dbPath, bkFile);

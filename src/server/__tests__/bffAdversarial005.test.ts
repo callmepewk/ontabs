@@ -84,7 +84,7 @@ describe('BFF adversarial (Diretiva 005)', () => {
   it('S8 · áudio enviado por A não é servido para B nem para anônimo (antes: sem autorização)', async () => {
     const a = await register('audio_a');
     const b = await register('audio_b');
-    const conv = await api('POST', '/api/music/convert', { title: 'Privada', mediaBase64: wavBase64(), mediaFilename: 'minha.wav' }, a.token);
+    const conv = await api('POST', '/api/music/convert', { title: 'Privada', notes: [{ timestamp: 0, midi: 64, frequency: 329.63, duration: 0.5, clarity: 0.9 }], mediaBase64: wavBase64(), mediaFilename: 'minha.wav' }, a.token);
     expect(conv.status).toBe(200);
     const url: string = conv.json.song.audioUrl;
     expect(url).toMatch(/^\/api\/media\/audio\/song_\d+_[0-9a-f]{16}$/);

@@ -129,7 +129,7 @@ export function TabViewerPage() {
           </Link>
           <h1 className="page-title" style={{ marginTop: 4, marginBottom: 4 }}>{tab.title}</h1>
           <p className="page-subtitle" style={{ margin: 0 }}>
-            {tab.artist} · Tom: <strong style={{ color: '#10b981' }}>{song?.songKey || song?.key || '—'}</strong> · Instrumento: <strong style={{ color: 'var(--accent-primary)' }}>{currentInstrument.toUpperCase()}</strong> · BPM: {tab.bpm} · Afinação: <strong>{Array.isArray(tab.tuning) ? tab.tuning.join(' ') : 'E A D G B E'}</strong>
+            {tab.artist} · Tom: <strong style={{ color: '#10b981' }}>{song?.songKey || song?.key || 'não identificado'}</strong> · Instrumento: <strong style={{ color: 'var(--accent-primary)' }}>{currentInstrument.toUpperCase()}</strong> · BPM: {tab.analysis && !tab.analysis.bpmEstimated ? `${tab.bpm} (padrão — não identificado no áudio)` : tab.bpm} · Afinação: <strong>{Array.isArray(tab.tuning) ? tab.tuning.join(' ') : 'E A D G B E'}</strong>
           </p>
         </div>
 
@@ -141,6 +141,17 @@ export function TabViewerPage() {
           </Link>
         </div>
       </div>
+
+      {/* D011 (Red Team F-02): a transcrição é de uma nota por vez; trechos de acorde viram cifras, não notas */}
+      {tab.analysis && (
+        <div data-testid="transcription-notice" role="note" style={{ marginBottom: 14, padding: '10px 14px', borderRadius: 8, border: '1px solid rgba(245, 158, 11, 0.45)', background: 'rgba(245, 158, 11, 0.08)', fontSize: 13, color: 'var(--text-secondary)' }}>
+          <strong style={{ color: '#f59e0b' }}>Como esta tablatura foi gerada:</strong> a conversão transcreve <strong>uma nota por vez</strong> (melodias, riffs, arpejos, linhas de baixo).
+          {tab.analysis.polyphonicSegments > 0
+            ? <> Foram encontrados <strong>{tab.analysis.polyphonicSegments}</strong> trecho(s) com várias notas soando juntas (acordes batidos): eles <strong>não</strong> viraram notas na tablatura{tab.analysis.chordsFromAudio > 0 ? <>; viraram <strong>{tab.analysis.chordsFromAudio}</strong> cifra(s) lidas do áudio, na lista de acordes</> : <>; não foi possível ler um acorde claro neles</>}.</>
+            : <> Nenhum trecho com várias notas ao mesmo tempo foi encontrado.</>}
+          {' '}Revise e edite no modo editor.
+        </div>
+      )}
 
       {/* Seletor de Ferramenta / Aba */}
       <div role="tablist" aria-label="Ferramentas da tablatura" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 20, borderBottom: '1px solid var(--border)', paddingBottom: 12 }}>

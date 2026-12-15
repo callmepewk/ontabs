@@ -224,7 +224,12 @@ export function ConverterPage() {
       <header style={{ marginBottom: 28 }}>
         <h1 className="page-title">Converter Música em Tablatura</h1>
         <p className="page-subtitle" style={{ marginBottom: 20 }}>
-          Envie seu áudio e nosso motor musical analisa ritmo, BPM, tonalidade, acordes e dedilhados para gerar tablaturas reais.
+          Envie seu áudio: a análise roda no seu navegador e gera uma tablatura editável, com corda e casa para cada nota.
+        </p>
+        <p data-testid="converter-limits" style={{ fontSize: 13, color: 'var(--text-muted)', margin: '-8px 0 16px' }}>
+          Funciona melhor com <strong>uma nota por vez</strong> (melodia, riff, arpejo, linha de baixo) e um instrumento só.
+          Trechos de acorde batido não viram notas: viram cifras quando o acorde é claro. Tom e BPM aparecem como
+          "não identificados" quando o áudio não dá base para estimar.
         </p>
       </header>
 

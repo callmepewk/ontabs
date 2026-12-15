@@ -311,9 +311,9 @@ export function PlayPage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <span style={{ fontSize: 36 }}>🎸</span>
           <div>
-            <h1 className="page-title" style={{ margin: 0 }}>OnTabs Play — Highway Rítmica</h1>
+            <h1 className="page-title" style={{ margin: 0 }}>OnTabs Play — Pratique no braço do instrumento</h1>
             <p className="page-subtitle" style={{ margin: 0 }}>
-              Jogue na pista 5 lanes com áudio harmônico sincronizado, feedback visual de impacto e controles de teclado e gamepad.
+              Escolha uma música: as notas aparecem na corda e casa reais do braço, no tempo da música, com áudio sincronizado. O modo jogo (pistas com teclas do computador ou gamepad) continua disponível dentro de cada música.
             </p>
           </div>
         </div>
@@ -447,7 +447,7 @@ export function PlayPage() {
                     gap: 6,
                   }}
                 >
-                  ▶ Jogar na Highway
+                  ▶ Praticar no braço
                 </button>
 
                 {s.tabId && (
@@ -488,14 +488,14 @@ export function PlayPage() {
       <div style={{ marginTop: 32, padding: 20, background: 'rgba(255,255,255,0.02)', border: '1px dashed #ffd166', borderRadius: 12 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
           <h2 style={{ fontSize: 16, margin: 0, color: '#ffd166', display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span>⚙️</span> Treino Rápido (demonstração)
+            <span>🎮</span> Modo jogo — treino rápido (demonstração)
           </h2>
           <span className="otp-pill" style={{ background: 'rgba(255, 209, 102, 0.15)', color: '#ffd166', border: '1px solid #ffd166', fontSize: 11 }}>
             [DEMO SINTETIZADA]
           </span>
         </div>
         <p style={{ fontSize: 12, color: '#aaa', margin: '0 0 12px 0' }}>
-          Demonstração com áudio sintetizado para praticar o jogo. O atraso entre o som e as notas não é ajustável no OnTabs: se parecer atrasado, use fones com fio.
+          Pistas no estilo jogo, tocadas com as teclas do computador, sobre uma sequência sintetizada (não é uma música). O atraso entre o som e as notas não é ajustável no OnTabs: se parecer atrasado, use fones com fio.
         </p>
 
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>

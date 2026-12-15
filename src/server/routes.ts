@@ -14,7 +14,7 @@ import {
   sessionTokenFrom, sessionCookies, clearedSessionCookies, isHttpsRequest, csrfMatches, isSafeMethod, originAllowed, CSRF_HEADER,
 } from './sessionCookies';
 import type { SessionRecord } from './db';
-import { isDemoUser, DEMO_EMAIL, DEMO_MAX_SONGS, DEMO_MAX_ANALYSES_PER_HOUR } from './demoAccount';
+import { isDemoUser, DEMO_EMAIL, DEMO_MAX_SONGS, DEMO_MAX_ANALYSES_PER_HOUR, DEMO_MAX_TABS, DEMO_MAX_SETLISTS, DEMO_MAX_PRACTICE, DEMO_MAX_NOTES_PER_TAB, isReservedDemoId, looksLikeDemoEmail } from './demoAccount';
 import {
   evaluateAccessState,
   authorizeProtectedOperation,
@@ -343,9 +343,19 @@ const STATIC_MIME_TYPES: Record<string, string> = {
 };
 
 /** Páginas do aplicativo (só com sessão). Públicas: /, /login, /register, /planos e arquivos estáticos. */
+/** Junta acordes das notas e do áudio em ordem de tempo; onde se sobrepõem, vale a leitura do áudio (trecho polifônico). */
+function mergeChordSources<T extends { timestamp: number; duration?: number }>(fromNotes: T[], fromAudio: T[]): T[] {
+  const overlaps = (a: T, b: T) => a.timestamp < b.timestamp + (b.duration ?? 0) && b.timestamp < a.timestamp + (a.duration ?? 0);
+  return [...fromAudio, ...fromNotes.filter((n) => !fromAudio.some((a) => overlaps(n, a)))].sort((a, b) => a.timestamp - b.timestamp);
+}
+
 export function isProtectedPagePath(pathname: string): boolean {
-  const p = pathname.replace(/\/+$/, '') || '/';
-  return /^\/(converter|play|library|setlists|settings|configuracoes|tab|app)(\/|$)/.test(p);
+  // Red Team D011 F-04: normaliza variações que o roteador do front aceita (maiúsculas, %XX, barras repetidas,
+  // ponto/espaço no fim) — o servidor bloqueia igual
+  let p = pathname;
+  try { p = decodeURIComponent(p); } catch { /* %XX inválido: segue com o texto cru */ }
+  p = p.toLowerCase().replace(/\\/g, '/').replace(/\/{2,}/g, '/').replace(/[.\s]+$/, '').replace(/\/+$/, '') || '/';
+  return /^\/(converter|play|library|setlists|settings|configuracoes|tab|app)(\/|$|[.\s])/.test(p);
 }
 
 /** APIs do produto (dados, mídia, conversão): exigem usuário autenticado. */
@@ -635,7 +645,7 @@ async function dispatchApiRequestInner(
   if (pathname === '/api/auth/register' && method === 'POST') {
     const { email, password, name } = body;
     // Diretiva 011: o e-mail da conta demo é reservado (ninguém o cadastra como conta própria)
-    if (typeof email === 'string' && email.trim().toLowerCase() === DEMO_EMAIL) {
+    if (typeof email === 'string' && (email.trim().toLowerCase() === DEMO_EMAIL || looksLikeDemoEmail(email))) {
       return sendJson(res, 409, { error: 'Este e-mail é reservado para a conta de demonstração.', reasonCode: 'EMAIL_RESERVED' });
     }
     const regMode = registrationMode();
@@ -825,6 +835,8 @@ async function dispatchApiRequestInner(
   // --- Diretiva 006: revogação de todas as sessões ---
   if (pathname === '/api/auth/logout-all' && method === 'POST') {
     if (!user) return sendJson(res, 401, { error: 'Não autenticado.' });
+    // Red Team D011 F-07: a conta demo é compartilhada — "sair de todos os aparelhos" derrubaria quem está usando
+    if (isDemoUser(user)) return sendJson(res, 403, { error: 'Indisponível na conta demo (ela é compartilhada).', reasonCode: 'DEMO_RESTRICTED' });
     const revoked = db.revokeSessionsForUser(user.id);
     db.appendAudit({ action: 'SESSIONS_REVOKED', actorId: user.id, targetId: user.id, details: { revoked }, ip: clientKey(req) });
     return sendJson(res, 200, { success: true, revoked });
@@ -897,6 +909,10 @@ async function dispatchApiRequestInner(
   // --- ENTITLEMENT & TRIAL STATUS ---
   // Acesso ilimitado de proprietário/administrador é validado estritamente no servidor via identidade autenticada
   if (pathname === '/api/entitlement/status' && method === 'GET') {
+    // Red Team D011 F-09: sem sessão não há uso gratuito (o modo visitante acabou) — antes anunciava FREE_USE_AVAILABLE
+    if (!user) {
+      return sendJson(res, 200, { accessState: 'LOGIN_REQUIRED', isAuthorized: false, role: 'visitor', remainingTrialHours: 0, reason: 'Faça login para usar o OnTabs.', plan: null });
+    }
     const authResult = authorizeProtectedOperation(user, visitorConsumed, 'audio_analysis');
     return sendJson(res, 200, {
       accessState: authResult.state,
@@ -1230,7 +1246,7 @@ async function dispatchApiRequestInner(
     // V-02 (verificação separada): sem áudio e sem notas não há o que converter. Antes, gravava uma tab vazia
     // "pronta" e consumia a conversão gratuita do visitante ou uma análise do plano.
     const hasMedia = typeof body.mediaBase64 === 'string' && body.mediaBase64.length > 0;
-    const hasNotes = Array.isArray(body.notes) && body.notes.length > 0;
+    const hasNotes = (Array.isArray(body.notes) && body.notes.length > 0) || (Array.isArray(body.audioChords) && body.audioChords.length > 0);
     if (!hasMedia && !hasNotes) {
       return sendJson(res, 400, { error: 'Nada para converter: envie um arquivo de áudio ou notas detectadas.', reasonCode: 'NO_MUSICAL_CONTENT' });
     }
@@ -1266,8 +1282,23 @@ async function dispatchApiRequestInner(
     const convInstrument = validInstrument(body.instrument);
     const convNotes = validateConvertNotes(body.notes);
     const convDuration = boundedNumber(body.durationSeconds, 'durationSeconds', 0, LIMITS.maxDurationSeconds, 60);
+    // D011 (Red Team F-08): BPM/tom ausentes = não identificados (antes: 120 BPM e Dó "de padrão", sem aviso)
+    const bpmEstimated = body.bpm !== undefined && body.bpm !== null;
     const convBpm = boundedNumber(body.bpm, 'bpm', LIMITS.minBpm, LIMITS.maxBpm, 120);
-    const convKey = boundedString(body.songKey, 'songKey', 'C');
+    const convKey = boundedString(body.songKey, 'songKey', '');
+    // D011 (Red Team F-02): acordes lidos do áudio em trechos com várias notas soando juntas
+    const convAudioChords = (Array.isArray(body.audioChords) ? body.audioChords : []).slice(0, 500).flatMap((c: unknown) => {
+      const o = (c ?? {}) as { name?: unknown; timestamp?: unknown; duration?: unknown; confidence?: unknown };
+      const name = typeof o.name === 'string' ? o.name.trim() : '';
+      const ts = Number(o.timestamp); const du = Number(o.duration); const cf = Number(o.confidence);
+      if (!/^[A-G][#b]?[a-zA-Z0-9#+()/]{0,10}$/.test(name) || !Number.isFinite(ts) || ts < 0 || ts > LIMITS.maxDurationSeconds || !Number.isFinite(du) || du <= 0 || du > 120) return [];
+      return [{ name, timestamp: ts, duration: du, confidence: Number.isFinite(cf) ? Math.max(0, Math.min(1, cf)) : 0, source: 'IDENTIFIED_FROM_AUDIO' as const }];
+    });
+    const convPolySegments = Math.max(0, Math.min(100000, Math.floor(Number(body.polyphonicSegments) || 0)));
+    if (convNotes.length === 0 && convAudioChords.length === 0) {
+      // nada a transcrever: não cria música vazia "pronta" e não consome análise
+      return sendJson(res, 422, { error: 'Nenhuma nota foi detectada neste áudio. Nada foi salvo e a análise não foi descontada.', reasonCode: 'NO_NOTES_DETECTED' });
+    }
 
     // A1 (auditoria): o "uso gratuito único" do visitante dependia só do X-Visitor-Id, que o cliente
     // troca à vontade. Teto adicional por IP para anônimos (padrão 3/dia, configurável).
@@ -1377,8 +1408,19 @@ async function dispatchApiRequestInner(
       difficulty: 'medium',
       sections: [{ id: 'sec_1', name: 'Parte A', startTime: 0, endTime: durationSeconds }],
       notes: mappedNotes,
-      // D011: acordes lidos das notas transcritas (antes: a tab convertida não tinha nenhum acorde)
-      chords: identifyChordsFromNotes(mappedNotes, (INSTRUMENT_CONFIGS[instrument as FrettedInstrument] ?? INSTRUMENT_CONFIGS.guitar)!.defaultTuningMidi, { bpm: Number(bpm) }),
+      // D011: acordes lidos das notas transcritas + acordes lidos do áudio nos trechos polifônicos
+      // (antes: a tab convertida não tinha nenhum acorde)
+      chords: mergeChordSources(
+        identifyChordsFromNotes(mappedNotes, (INSTRUMENT_CONFIGS[instrument as FrettedInstrument] ?? INSTRUMENT_CONFIGS.guitar)!.defaultTuningMidi, { bpm: Number(bpm) }),
+        convAudioChords
+      ),
+      analysis: {
+        method: 'ONSET_MONOPHONIC',
+        polyphonicSegments: convPolySegments,
+        chordsFromAudio: convAudioChords.length,
+        bpmEstimated,
+        keyEstimated: Boolean(songKey),
+      },
       createdAt: now,
       updatedAt: now,
     };
@@ -1491,6 +1533,20 @@ async function dispatchApiRequestInner(
       if (song && song.userId !== user.id && !isPrivileged) {
         return sendJson(res, 403, { error: 'A música vinculada pertence a outro usuário.' });
       }
+      // Red Team D011 F-03: tab apontando para música inexistente quebrava a integridade referencial
+      if (!song) return sendJson(res, 404, { error: 'A música vinculada não existe.', reasonCode: 'SONG_NOT_FOUND' });
+    }
+    // IDs fixos dos exemplos da demo são reservados
+    if (!existingTab && !isDemoUser(user) && (isReservedDemoId(tab.id) || isReservedDemoId(tab.songId))) {
+      return sendJson(res, 403, { error: 'Identificador reservado.', reasonCode: 'RESERVED_ID' });
+    }
+    if (isDemoUser(user)) {
+      if (Array.isArray(tab.notes) && tab.notes.length > DEMO_MAX_NOTES_PER_TAB) {
+        return sendJson(res, 413, { error: `A conta demo aceita até ${DEMO_MAX_NOTES_PER_TAB} notas por tablatura.`, reasonCode: 'DEMO_LIMIT' });
+      }
+      if (!existingTab && db.countTabsByUser(user.id) >= DEMO_MAX_TABS) {
+        return sendJson(res, 403, { error: `A conta demo chegou ao limite de ${DEMO_MAX_TABS} tablaturas. Apague alguma para criar outra.`, reasonCode: 'DEMO_LIMIT' });
+      }
     }
     tab.userId = existingTab && isPrivileged ? existingTab.userId : user.id;
     const nowIso = new Date().toISOString();
@@ -1502,6 +1558,8 @@ async function dispatchApiRequestInner(
       recordedBy: user.id,
       recordedAt: nowIso,
     };
+    // D011: os limites da transcrição (análise) pertencem ao servidor: preservados ao salvar, nunca vindos do cliente
+    if (existingTab?.analysis) tab.analysis = existingTab.analysis; else delete (tab as { analysis?: unknown }).analysis;
     // V-06 (verificação separada): tab importada (MIDI, MusicXML, texto) sem música não aparecia na Biblioteca e o
     // Play respondia "não encontrada". Uma tab nova sem songId ganha uma música própria (sem áudio).
     if (!existingTab && !tab.songId) {
@@ -1537,6 +1595,9 @@ async function dispatchApiRequestInner(
   // --- PRÁTICA E PROGRESSO ---
   const actorOwnerId = user?.id || visitorId;
   if (pathname === '/api/practice' && method === 'POST') {
+    if (user && isDemoUser(user) && db.listPractice(user.id).length >= DEMO_MAX_PRACTICE) {
+      return sendJson(res, 403, { error: 'A conta demo chegou ao limite de registros de prática.', reasonCode: 'DEMO_LIMIT' });
+    }
     // Antes: acurácia ausente virava 100% (valor inventado). Agora é obrigatória e limitada a 0..100.
     const { songId, score, accuracy, maxCombo } = sanitizePractice(body);
     const practice = db.recordPractice({
@@ -1576,6 +1637,9 @@ async function dispatchApiRequestInner(
   }
 
   if (pathname === '/api/setlists' && method === 'POST') {
+    if (user && isDemoUser(user) && db.listSetlists(user.id).length >= DEMO_MAX_SETLISTS) {
+      return sendJson(res, 403, { error: `A conta demo chegou ao limite de ${DEMO_MAX_SETLISTS} repertórios. Apague algum para criar outro.`, reasonCode: 'DEMO_LIMIT' });
+    }
     const { name, description, items } = body;
     if (!name || typeof name !== 'string') {
       return sendJson(res, 400, { error: 'O nome do setlist é obrigatório.' });

@@ -11,10 +11,15 @@
       12 backup + restauração verificada (destino temporário)   13 passada adversarial isolada (banco temporário)
       06 npm run build
       07 E2E do fechamento (backend + build, Chrome)
+      07b Jornada real do produto com a conta demo (D011)   07c Cobertura de todas as rotas, visitante × demo (D011)
+      08 (D011) nos ciclos 1 e 2 a mesma jornada roda PELO TÚNEL, cada ciclo com uma URL nova
+      14 (D011) conta demo provisionada e íntegra no banco do teste
 
     O que altera: node_modules (npm ci), dist\ (build), data\test-*.json (fixtures dos testes) e a pasta de
     evidências. Abre e fecha um Quick Tunnel temporário nas etapas 08 e 11 (URL descartável).
     Não altera o Windows, serviços, firewall nem o AEGIS; não faz commit, push nem deploy.
+    D011: todas as etapas que sobem o servidor usam banco e uploads TEMPORÁRIOS (%TEMP%\ontabs-qa-<data>);
+    o banco real (data\) e os uploads reais não são abertos para escrita durante a validação.
 
     Uso (PowerShell, na pasta do ontabs-app):
         powershell -ExecutionPolicy Bypass -File .\scripts\validate_native_windows.ps1
@@ -111,19 +116,32 @@ if ($nodeMajor -lt 20) {
     }
     $env:ONTABS_URL = 'http://127.0.0.1:3001'
     $env:ONTABS_E2E_EVIDENCE_DIR = Join-Path $out '07_e2e'
-    if ($ok) { [void](Invoke-Step '07_e2e_closure' 'npx tsx scripts/verifyDirective007ClosureE2E.ts') }
+    if ($ok) {
+      [void](Invoke-Step '07_e2e_closure' 'npx tsx scripts/verifyDirective007ClosureE2E.ts')
+      # D011: jornada do produto como usuário (login demo → conversão → edição → áudio medido → salvar → refresh → exportar → sair)
+      [void](Invoke-Step '07b_product_journey' "node scripts\e2e\d011ProductJourney.mjs --base http://127.0.0.1:3001 --out `"$(Join-Path $out '07b_product_journey')`"")
+      [void](Invoke-Step '07c_route_coverage' "node scripts\e2e\d011RouteCoverage.mjs --base http://127.0.0.1:3001 --out `"$(Join-Path $out '07c_route_coverage')`"")
+    }
     else { Add-Result '07_e2e_closure' 'backend health' 1 0 '' 'backend não subiu' }
     & taskkill.exe /PID $srv.Id /T /F 2>$null | Out-Null
     Remove-Item Env:ONTABS_URL, Env:ONTABS_E2E_EVIDENCE_DIR, Env:ONTABS_DB_PATH, Env:ONTABS_UPLOADS_DIR -ErrorAction SilentlyContinue
     Start-Sleep -Seconds 1; Remove-Item -Recurse -Force $e2eSandbox -ErrorAction SilentlyContinue
   }
 
+  # D011: daqui em diante o inicializador sobe o servidor com banco/uploads TEMPORÁRIOS (herdados pelo processo filho)
+  $qaSandbox = Join-Path $env:TEMP "ontabs-qa-$stamp"
+  New-Item -ItemType Directory -Force -Path $qaSandbox | Out-Null
+  $env:ONTABS_DB_PATH = Join-Path $qaSandbox 'store.json'; $env:ONTABS_UPLOADS_DIR = Join-Path $qaSandbox 'uploads'
+
   # 08 — três ciclos completos do inicializador real
   $launchArgs = @('-TestOnly', '-NoBrowser', '-SkipBuild')
   if ($SkipTunnel) { $launchArgs += '-LocalOnly' }
   for ($c = 1; $c -le 3; $c++) {
     Write-Host "`n[+] 08_launcher_cycle$c ($($launchArgs -join ' '))" -ForegroundColor Cyan
+    # D011: nos ciclos 1 e 2 a jornada do produto roda pela URL pública do túnel (URLs diferentes a cada ciclo)
+    if (-not $SkipTunnel -and -not $SkipE2E -and $c -le 2) { $env:ONTABS_QA_E2E_OUT = Join-Path $out "08_tunnel_product_e2e_cycle$c" } else { Remove-Item Env:ONTABS_QA_E2E_OUT -ErrorAction SilentlyContinue }
     $r = Invoke-Launcher "08_launcher_cycle$c" $launchArgs
+    Remove-Item Env:ONTABS_QA_E2E_OUT -ErrorAction SilentlyContinue
     Start-Sleep -Seconds 2
     $left = Get-OnTabsProcesses
     $portFree = -not (Test-PortListening 3001)
@@ -131,7 +149,8 @@ if ($nodeMajor -lt 20) {
     $url = (Select-String -Path $r.log -Pattern 'https://[a-z0-9-]+\.trycloudflare\.com' -ErrorAction SilentlyContinue | Select-Object -First 1).Matches.Value
     # Diretiva 009: registra a categoria do acesso remoto (OK, OK_VIA_PUBLIC_DNS, FAILED_DNS_PUBLIC, FAILED_CONNECT, FAILED_TIMEOUT…)
     $remoteHealth = (Select-String -Path $r.log -Pattern 'REMOTE_HEALTH=(\S+)' -ErrorAction SilentlyContinue | Select-Object -First 1).Matches.Groups[1].Value
-    Add-Result "08_launcher_cycle$c" 'start_tunnel.ps1' $code $r.secs "08_launcher_cycle$c.log" "launcherExit=$($r.code) remoto=$remoteHealth portaLivreDepois=$portFree sobras=$($left.Count) url=$url"
+    $tunnelE2E = (Select-String -Path $r.log -Pattern 'TUNNEL_PRODUCT_E2E=(\S+)' -ErrorAction SilentlyContinue | Select-Object -First 1).Matches.Groups[1].Value
+    Add-Result "08_launcher_cycle$c" 'start_tunnel.ps1' $code $r.secs "08_launcher_cycle$c.log" "launcherExit=$($r.code) remoto=$remoteHealth produtoPeloTunel=$tunnelE2E portaLivreDepois=$portFree sobras=$($left.Count) url=$url"
   }
 
   # 09 — porta ocupada
@@ -164,6 +183,11 @@ if ($nodeMajor -lt 20) {
   $after = Get-OnTabsProcesses
   $code = if ($up -and $before -gt 0 -and $after.Count -eq 0 -and -not (Test-PortListening 3001)) { 0 } else { 1 }
   Add-Result '11_job_object_kill' 'Stop-Process -Force no inicializador' $code 0 '11_job_object_kill.log' "subiu=$up processosAntes=$before sobrasDepois=$($after.Count)"
+
+  # 14 (D011) — a conta demo foi provisionada pelo próprio servidor no banco do teste e está íntegra
+  [void](Invoke-Step '14_demo_account' "npx tsx scripts/ops/ontabs-ops.mts demo check --db `"$($env:ONTABS_DB_PATH)`"")
+  Remove-Item Env:ONTABS_DB_PATH, Env:ONTABS_UPLOADS_DIR -ErrorAction SilentlyContinue
+  Remove-Item -Recurse -Force $qaSandbox -ErrorAction SilentlyContinue
 
   # 12 — backup + restauração verificada (WF-06/WF-07), num destino temporário que é apagado ao fim
   Write-Host "`n[+] 12_backup_restore" -ForegroundColor Cyan

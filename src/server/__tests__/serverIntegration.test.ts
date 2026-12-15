@@ -73,15 +73,15 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
     expect(text).toContain('<!doctype html>');
   });
 
-  it('Visitante anônimo possui 1 uso gratuito disponível', async () => {
+  it('Diretiva 011 (Red Team F-09): visitante anônimo NÃO tem uso gratuito — o status pede login', async () => {
     const visitorId = `vis_${Date.now()}`;
     const res = await fetch(`${BASE_URL}/api/entitlement/status`, {
       headers: { 'X-Visitor-Id': visitorId },
     });
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.accessState).toBe('FREE_USE_AVAILABLE');
-    expect(body.isAuthorized).toBe(true);
+    expect(body.accessState).toBe('LOGIN_REQUIRED');
+    expect(body.isAuthorized).toBe(false);
   });
 
   it('Diretiva 011: sem conta não há conversão — nem a "única gratuita" do antigo modo visitante (401)', async () => {

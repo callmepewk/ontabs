@@ -15,7 +15,7 @@ const args = process.argv.slice(2);
 const arg = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const BASE = arg('--base', process.env.ONTABS_BASE || 'http://127.0.0.1:3000').replace(/\/$/, '');
 const OUT = path.resolve(arg('--out', 'artifacts/e2e/d011_routes'));
-const CHROME = arg('--chrome', process.env.ONTABS_E2E_CHROME || '');
+const CHROME = arg('--chrome', process.env.ONTABS_E2E_CHROME || process.env.CHROME_PATH || '');
 fs.mkdirSync(OUT, { recursive: true });
 const { chromium } = require('playwright');
 

@@ -20,9 +20,37 @@ export const DEMO_USER_ID = 'usr_demo_qa';
 /** Teto da conta pública: evita que a credencial conhecida vire depósito de arquivos. */
 export const DEMO_MAX_SONGS = 20;
 export const DEMO_MAX_ANALYSES_PER_HOUR = 10;
+// Red Team D011 F-03: a credencial pública não pode virar depósito — tetos também para tabs, repertórios e prática
+export const DEMO_MAX_TABS = 40;
+export const DEMO_MAX_SETLISTS = 10;
+export const DEMO_MAX_PRACTICE = 500;
+export const DEMO_MAX_NOTES_PER_TAB = 5000;
+/**
+ * Red Team D011 F-11: o cadastro recusa e-mails que SE PARECEM com o da demo (ponto final, caracteres invisíveis,
+ * largura total, letras cirílicas/gregas iguais às latinas) — evita alguém se passar pela conta de demonstração.
+ */
+const CONFUSABLES: Record<string, string> = {
+  'а': 'a', 'е': 'e', 'о': 'o', 'с': 'c', 'р': 'p', 'х': 'x', 'і': 'i', 'ј': 'j', 'ԁ': 'd', 'ӏ': 'l', 'ɩ': 'l', 'һ': 'h',
+  'ѕ': 's', 'ԛ': 'q', 'ս': 'u', 'м': 'm', 'т': 't', 'ο': 'o', 'α': 'a', 'ε': 'e', 'ι': 'i', 'κ': 'k', 'ν': 'v', 'ρ': 'p',
+  'τ': 't', 'υ': 'u', 'χ': 'x', '0': 'o', '1': 'l',
+};
+export function looksLikeDemoEmail(email: unknown): boolean {
+  if (typeof email !== 'string') return false;
+  const skeleton = (v: string) => v.normalize('NFKC').toLowerCase()
+    .replace(/[\u200B-\u200F\u2060-\u2064\uFEFF\u00AD\s]/g, '')
+    .replace(/\.+$/, '')
+    .split('').map((ch) => CONFUSABLES[ch] ?? ch).join('');
+  return skeleton(email) === skeleton(DEMO_EMAIL);
+}
+
+/** IDs fixos dos exemplos: ninguém além da conta demo pode criá-los (evita "ocupar" o lugar de um exemplo apagado). */
+export function isReservedDemoId(id: unknown): boolean {
+  return typeof id === 'string' && /^(song|tab|setlist)_demo_/.test(id);
+}
 
 export function isDemoUser(user: Pick<UserRecord, 'id' | 'email'> & { isDemo?: boolean } | null | undefined): boolean {
-  return Boolean(user && (user.isDemo || user.id === DEMO_USER_ID || user.email.toLowerCase() === DEMO_EMAIL));
+  // Red Team D011 F-05: só a conta marcada como demo (nunca por e-mail: uma conta REAL com esse e-mail não é a demo)
+  return Boolean(user && (user.isDemo === true || user.id === DEMO_USER_ID));
 }
 
 // ── Conteúdo musical de exemplo (exercícios originais) ──────────────────────────────────────────────────────────
@@ -167,14 +195,19 @@ export function ensureDemoAccount(db: Database, now: Date = new Date()): DemoPro
 
   const samplesCreated: string[] = [];
   for (const s of DEMO_SAMPLES) {
-    if (db.getSong(s.songId)) continue;
+    const existingSong = db.getSong(s.songId);
+    // Red Team D011 F-06: exemplo pela metade (música sem tab, ex.: inicialização interrompida) é completado
+    if (existingSong && existingSong.userId === userId && db.getTab(s.tabId)) continue;
+    if (existingSong && existingSong.userId !== userId) continue; // nunca toca em dados de outra conta
+    const existingTab = db.getTab(s.tabId);
+    if (existingTab && existingTab.userId !== userId) continue;
     const built = s.build();
     const song: SongRecord = {
       id: s.songId, userId, title: s.title, artist: ARTIST, durationSeconds: Math.ceil(built.duration), bpm: s.bpm,
       songKey: s.key, key: s.key, tuning: s.tuning, instrument: s.instrument, status: 'ready', tabId: s.tabId,
       difficulty: s.difficulty, createdAt: iso, updatedAt: iso,
     } as SongRecord;
-    db.createSong(song);
+    if (!existingSong) db.createSong(song);
     const tab: TabRecord = {
       id: s.tabId, songId: s.songId, userId, title: s.title, artist: ARTIST, instrument: s.instrument, tuning: s.tuning,
       bpm: s.bpm, durationSeconds: built.duration, difficulty: s.difficulty,
@@ -232,5 +265,8 @@ export function resetDemoAccount(db: Database, uploadsDir?: string, now: Date = 
       }
     }
   }
-  return { removed: counts, removedUploads, provision: ensureDemoAccount(db, now) };
+  const provision = ensureDemoAccount(db, now);
+  // Red Team D011 F-10: o reset fica na trilha de auditoria
+  db.appendAudit({ action: 'DEMO_RESET', actorId: 'system:ops', targetId: DEMO_USER_ID, details: { removedSongs: counts.songs ?? 0, removedTabs: counts.tablatures ?? 0, removedUploads: removedUploads.length, status: provision.status }, ip: 'local' });
+  return { removed: counts, removedUploads, provision };
 }

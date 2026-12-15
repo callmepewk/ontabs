@@ -107,6 +107,8 @@ export interface Tab {
   sections: TabSection[];
   notes: TabNoteEvent[];
   chords?: TabChordEvent[];
+  /** D011: como a tab convertida foi obtida (limites da transcrição) */
+  analysis?: { method: string; polyphonicSegments: number; chordsFromAudio: number; bpmEstimated: boolean; keyEstimated: boolean };
   rhythm?: TabRhythmInfo;
   createdAt: string;
   updatedAt: string;

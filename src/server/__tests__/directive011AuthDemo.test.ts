@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { Database } from '../db';
 import { dispatchApiRequest, isProtectedPagePath, isProtectedApiPath } from '../routes';
-import { ensureDemoAccount, resetDemoAccount, DEMO_EMAIL, DEMO_PASSWORD, DEMO_USER_ID, DEMO_SAMPLES, DEMO_MAX_SONGS } from '../demoAccount';
+import { ensureDemoAccount, resetDemoAccount, looksLikeDemoEmail, isDemoUser, DEMO_MAX_TABS, DEMO_MAX_SETLISTS, DEMO_EMAIL, DEMO_PASSWORD, DEMO_USER_ID, DEMO_SAMPLES, DEMO_MAX_SONGS } from '../demoAccount';
 import { hashPassword } from '../auth';
 import { authHeaders, sessionFromHeaders, sessionForUser, type TestSession } from './helpers/sessionAuth';
 
@@ -212,5 +212,91 @@ describe('Diretiva 011 — autenticação de verdade e conta demo', () => {
     const tab = db.getTab(tabId)!;
     expect((tab.chords || []).map((c: { name: string }) => c.name)).toEqual(['C']);
     expect((tab.chords as { source?: string }[])[0].source).toBe('IDENTIFIED_FROM_NOTES');
+  });
+
+  it('RT-F04 · variações de caminho também são bloqueadas no servidor', async () => {
+    for (const p of ['/Library', '//library', '/%6Cibrary', '/library.', '/LIBRARY', '/library%20', '/Tab/x']) {
+      expect((await call('GET', p)).status, p).toBe(302);
+    }
+  });
+
+  it('RT-F09 · status de acesso sem sessão pede login (sem "uso gratuito")', async () => {
+    const r = await call('GET', '/api/entitlement/status');
+    expect(r.json.accessState).toBe('LOGIN_REQUIRED');
+    expect(r.json.isAuthorized).toBe(false);
+  });
+
+  it('RT-F11 · cadastro recusa e-mails que imitam o da demo', async () => {
+    for (const e of ['demo@ontabs.local.', 'de\u200Bmo@ontabs.local', 'ｄｅｍｏ@ontabs.local', 'dеmo@ontabs.local']) {
+      expect(looksLikeDemoEmail(e), e).toBe(true);
+      const r = await call('POST', '/api/auth/register', { email: e, password: 'Senha-forte-123' });
+      expect(r.status, e).toBe(409);
+    }
+    expect(looksLikeDemoEmail('maria@ontabs.local')).toBe(false);
+  });
+
+  it('RT-F05 · conta REAL com o e-mail da demo não recebe as restrições da demo', () => {
+    expect(isDemoUser({ id: 'usr_real', email: DEMO_EMAIL })).toBe(false);
+    expect(isDemoUser({ id: 'usr_x', email: 'x@y', isDemo: true })).toBe(true);
+    expect(isDemoUser({ id: DEMO_USER_ID, email: DEMO_EMAIL })).toBe(true);
+  });
+
+  it('RT-F03 · tetos da demo: tab sem música existente é recusada; tabs, repertórios e IDs reservados têm limite', async () => {
+    resetDemoAccount(db);
+    const s = await loginDemo();
+    const orphan = await call('POST', '/api/tabs', { id: 'tab_orfa_1', songId: 'song_inexistente', title: 'x', notes: [] }, authHeaders(s));
+    expect(orphan.status).toBe(404);
+    for (let i = db.countTabsByUser(DEMO_USER_ID); i < DEMO_MAX_TABS; i++) {
+      db.saveTab({ id: `tab_fill_${i}`, songId: '', userId: DEMO_USER_ID, title: 'f', artist: 'x', instrument: 'guitar', tuning: [], bpm: 90, durationSeconds: 1, difficulty: 'easy', sections: [], notes: [], createdAt: '', updatedAt: '' } as never);
+    }
+    const over = await call('POST', '/api/tabs', { id: 'tab_extra', title: 'x', notes: [] }, authHeaders(s));
+    expect(over.status).toBe(403);
+    expect(over.json.reasonCode).toBe('DEMO_LIMIT');
+    for (let i = db.listSetlists(DEMO_USER_ID).length; i < DEMO_MAX_SETLISTS; i++) {
+      expect((await call('POST', '/api/setlists', { name: `l${i}` }, authHeaders(s))).status).toBe(201);
+    }
+    expect((await call('POST', '/api/setlists', { name: 'demais' }, authHeaders(s))).status).toBe(403);
+    // um usuário comum não ocupa os IDs fixos dos exemplos
+    const reg = await call('POST', '/api/auth/register', { email: `u${Date.now()}@example.com`, password: 'Senha-forte-123' });
+    const u = reg.session!;
+    const squat = await call('POST', '/api/tabs', { id: 'tab_demo_novo', title: 'x', notes: [] }, authHeaders(u));
+    expect(squat.status).toBe(403);
+    resetDemoAccount(db);
+  });
+
+  it('RT-F07 · "sair de todos os aparelhos" é bloqueado na demo compartilhada', async () => {
+    const s = await loginDemo();
+    const r = await call('POST', '/api/auth/logout-all', {}, authHeaders(s));
+    expect(r.status).toBe(403);
+  });
+
+  it('RT-F06 · exemplo pela metade (música sem tab) é completado na próxima inicialização', () => {
+    resetDemoAccount(db);
+    (db as unknown as { data: { tablatures: { id: string }[] } }).data.tablatures = (db as unknown as { data: { tablatures: { id: string }[] } }).data.tablatures.filter((t) => t.id !== DEMO_SAMPLES[1].tabId);
+    expect(db.getTab(DEMO_SAMPLES[1].tabId)).toBeNull();
+    const r = ensureDemoAccount(db);
+    expect(r.samplesCreated).toEqual([DEMO_SAMPLES[1].songId]);
+    expect(db.getTab(DEMO_SAMPLES[1].tabId)?.songId).toBe(DEMO_SAMPLES[1].songId);
+    expect(db.listSongs({ userId: DEMO_USER_ID, page: 1, pageSize: 100 }).items.filter((x: { id: string }) => x.id === DEMO_SAMPLES[1].songId)).toHaveLength(1);
+  });
+
+  it('RT-F08 · conversão sem nota nem acorde: 422, nada é criado e a análise não é descontada', async () => {
+    resetDemoAccount(db);
+    const s = await loginDemo();
+    const before = db.countSongsByUser(DEMO_USER_ID);
+    const pcm = Buffer.alloc(22050 * 2); const h = Buffer.alloc(44);
+    h.write('RIFF', 0); h.writeUInt32LE(36 + pcm.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22);
+    h.writeUInt32LE(22050, 24); h.writeUInt32LE(44100, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(pcm.length, 40);
+    const silenceWav = Buffer.concat([h, pcm]).toString('base64');
+    const r = await call('POST', '/api/music/convert', { title: 'Silêncio', notes: [], audioChords: [], mediaBase64: silenceWav, mediaFilename: 'silencio.wav' }, authHeaders(s));
+    expect(r.status, JSON.stringify(r.json)).toBe(422);
+    expect(r.json.reasonCode).toBe('NO_NOTES_DETECTED');
+    expect(db.countSongsByUser(DEMO_USER_ID)).toBe(before);
+    // só acordes lidos do áudio (trecho polifônico) também geram tab, com a análise registrada
+    const c = await call('POST', '/api/music/convert', { title: 'Batida', notes: [], audioChords: [{ name: 'C', timestamp: 0, duration: 2, confidence: 0.9 }, { name: '<script>', timestamp: 2, duration: 1 }], polyphonicSegments: 2, instrument: 'guitar' }, authHeaders(s));
+    expect(c.status).toBe(200);
+    const tab = db.getTab(c.json.tab?.id ?? c.json.tabId)!;
+    expect((tab.chords || []).map((x: { name: string }) => x.name)).toEqual(['C']);
+    expect(tab.analysis).toMatchObject({ polyphonicSegments: 2, chordsFromAudio: 1, bpmEstimated: false, keyEstimated: false });
   });
 });

@@ -22,7 +22,7 @@ const arg = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] :
 const BASE = (arg('--base', process.env.ONTABS_BASE || 'http://127.0.0.1:3000')).replace(/\/$/, '');
 const OUT = path.resolve(arg('--out', 'artifacts/e2e/d011_journey'));
 const HEADED = args.includes('--headed');
-const CHROME = arg('--chrome', process.env.ONTABS_E2E_CHROME || '');
+const CHROME = arg('--chrome', process.env.ONTABS_E2E_CHROME || process.env.CHROME_PATH || '');
 const DEMO = { email: 'demo@ontabs.local', password: '1234' };
 fs.mkdirSync(path.join(OUT, 'downloads'), { recursive: true });
 
@@ -72,6 +72,34 @@ function arpeggioWav() {
 const WAV = path.join(OUT, 'arpejo_C4_E4_G4_C5.wav');
 fs.writeFileSync(WAV, arpeggioWav());
 
+// Casos do Red Team (F-01/F-02/F-08), a 44,1 kHz: baixo grave, acordes batidos e silêncio
+function wavFromEvents(sr, seconds, events) {
+  const n = Math.round(sr * seconds);
+  const x = new Float32Array(n);
+  for (const e of events) {
+    const f = 440 * 2 ** ((e.m - 69) / 12); const s0 = Math.round(e.t * sr);
+    for (let i = 0; i < e.dur * sr && s0 + i < n; i++) {
+      const t = i / sr; const env = Math.min(1, i / 60) * Math.exp(-t * e.decay);
+      let v = 0; [1, 0.5, 0.3, 0.2].forEach((a, k) => (v += a * Math.sin(2 * Math.PI * f * (k + 1) * t)));
+      x[s0 + i] += e.amp * env * v;
+    }
+  }
+  const pcm = Buffer.alloc(n * 2);
+  for (let i = 0; i < n; i++) pcm.writeInt16LE(Math.max(-32767, Math.min(32767, Math.round(x[i] * 32767))), i * 2);
+  const h = Buffer.alloc(44);
+  h.write('RIFF', 0); h.writeUInt32LE(36 + pcm.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20);
+  h.writeUInt16LE(1, 22); h.writeUInt32LE(sr, 24); h.writeUInt32LE(sr * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34);
+  h.write('data', 36); h.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([h, pcm]);
+}
+const BASS_WAV = path.join(OUT, 'baixo_E1_A1.wav');
+fs.writeFileSync(BASS_WAV, wavFromEvents(44100, 3.4, [{ m: 28, t: 0.1, dur: 1.5, decay: 1, amp: 0.3 }, { m: 33, t: 1.7, dur: 1.5, decay: 1, amp: 0.3 }]));
+const strum = (t0, ms) => ms.map((m, j) => ({ m, t: t0 + j * 0.015, dur: 1.9, decay: 1.5, amp: 0.12 }));
+const STRUM_WAV = path.join(OUT, 'acordes_batidos_C_Am_G.wav');
+fs.writeFileSync(STRUM_WAV, wavFromEvents(44100, 6.2, [...strum(0.1, [48, 52, 55, 60, 64]), ...strum(2.1, [45, 52, 57, 60, 64]), ...strum(4.1, [43, 47, 50, 55, 59, 67])]));
+const SILENCE_WAV = path.join(OUT, 'silencio.wav');
+fs.writeFileSync(SILENCE_WAV, wavFromEvents(44100, 2, []));
+
 // Instrumentação de áudio: todo nó ligado ao alto-falante (destination) também alimenta um AnalyserNode.
 // Assim medimos o SINAL que sai para o dispositivo de saída (RMS), não só "um evento foi disparado".
 const AUDIO_PROBE = `(() => {
@@ -112,6 +140,8 @@ async function main() {
   }
 
   const launch = { headless: !HEADED, args: ['--autoplay-policy=no-user-gesture-required'] };
+  // QA pelo túnel quando o DNS deste PC ainda não conhece o nome novo: o launcher passa o IP do DNS público
+  if (process.env.ONTABS_E2E_HOST_RULES) launch.args.push(`--host-resolver-rules=${process.env.ONTABS_E2E_HOST_RULES}`);
   if (CHROME) launch.executablePath = CHROME;
   else if (fs.existsSync('/usr/bin/google-chrome')) launch.executablePath = '/usr/bin/google-chrome';
   else launch.channel = process.platform === 'win32' ? 'msedge' : undefined;
@@ -220,6 +250,56 @@ async function main() {
     await page.waitForSelector('[data-testid=synchronized-tab-player]');
     return { tabId: convertedTabId, notes, chords: (tab.chords || []).map((c) => c.name), bpm: tab.bpm, screenshot: await shot(page, 'converted_tab') };
   });
+
+  const extraSongs = [];
+  const convertFile = async (file, instrumentLabel) => {
+    await page.goto(BASE + '/converter', { waitUntil: 'networkidle' });
+    if (instrumentLabel) await page.click(`button:has-text("${instrumentLabel}")`);
+    await page.setInputFiles('input[type=file]', file);
+    await page.waitForURL(/\/tab\//, { timeout: 60000 });
+    const id = decodeURIComponent(page.url().split('/tab/')[1].split(/[?#]/)[0]);
+    const t = await api('/api/tabs/' + encodeURIComponent(id));
+    const tab = t.body.tab || t.body;
+    extraSongs.push(tab.songId);
+    return tab;
+  };
+  await step('CONV-02', 'Baixo: E1 e A1 sustentados (44,1 kHz, com harmônicos) viram exatamente 2 notas no baixo', async () => {
+    const tab = await convertFile(BASS_WAV, 'Baixo');
+    const tuning = [28, 33, 38, 43];
+    const notes = (tab.notes || []).filter((n) => !n.isRest).map((n) => ({ t: n.timestamp, string: n.stringNumber, fret: n.fret, midi: tuning[4 - n.stringNumber] + n.fret }));
+    must(tab.instrument === 'bass', 'instrumento: ' + tab.instrument);
+    must(JSON.stringify(notes.map((n) => n.midi)) === '[28,33]', 'notas: ' + JSON.stringify(notes));
+    return { notes, screenshot: await shot(page, 'converted_bass') };
+  });
+  await step('CONV-03', 'Acordes batidos (C, Am, G): nenhuma nota inventada; viram cifras e a tela avisa o limite', async () => {
+    const tab = await convertFile(STRUM_WAV, null);
+    const notes = (tab.notes || []).filter((n) => !n.isRest);
+    const chords = (tab.chords || []).map((c) => c.name);
+    must(notes.length === 0, 'notas inventadas: ' + JSON.stringify(notes.map((n) => [n.stringNumber, n.fret])));
+    must(JSON.stringify(chords) === '["C","Am","G"]', 'acordes: ' + JSON.stringify(chords));
+    await page.waitForSelector('[data-testid=transcription-notice]');
+    const notice = await page.textContent('[data-testid=transcription-notice]');
+    must(/uma nota por vez/.test(notice) && /não/.test(notice), 'aviso: ' + notice);
+    return { chords, analysis: tab.analysis, notice: notice.trim().slice(0, 300), screenshot: await shot(page, 'converted_strum') };
+  });
+  await step('CONV-04', 'Silêncio: mensagem clara, nenhuma música criada', async () => {
+    const before = (await api('/api/songs?pageSize=100')).body.total;
+    await page.goto(BASE + '/converter', { waitUntil: 'networkidle' });
+    await page.setInputFiles('input[type=file]', SILENCE_WAV);
+    await page.waitForSelector('text=Nenhuma nota foi detectada', { timeout: 30000 });
+    must(page.url().includes('/converter'), 'saiu do conversor: ' + page.url());
+    const after = (await api('/api/songs?pageSize=100')).body.total;
+    must(after === before, `músicas antes ${before}, depois ${after}`);
+    return { songsBefore: before, songsAfter: after, screenshot: await shot(page, 'converted_silence') };
+  });
+  await step('CONV-CLEAN', 'Remove as músicas criadas nos casos de conversão', async () => {
+    for (const id of extraSongs.filter(Boolean)) {
+      const r = await api('/api/songs/' + encodeURIComponent(id), { method: 'DELETE' });
+      must(r.status === 200 || r.status === 204, 'DELETE ' + id + ' ' + r.status);
+    }
+    return { deleted: extraSongs };
+  });
+  await page.goto(BASE + '/tab/' + encodeURIComponent(convertedTabId), { waitUntil: 'networkidle' });
 
   // ── 5. Tablatura: braço, edição de nota e de acorde, salvar, refresh ────────────────────────────────────────
   await step('TAB-01', 'Tablatura convertida mostra notas no braço (corda/casa) e o clique numa casa identifica a nota e soa', async () => {
@@ -341,6 +421,26 @@ async function main() {
     return { wrapped, tail: seen.slice(-8) };
   });
 
+  await step('PLAY-05', 'Volume do instrumento é real: em 0 % o play não gera sinal; em 100 % volta a soar', async () => {
+    await page.selectOption('[data-testid=speed-select]', '1');
+    await page.click('button:has-text("Volume")');
+    await page.fill('[data-testid=tab-volume]', '0');
+    // o analisador guarda os últimos ~46 ms: espera esvaziar o que soou antes de zerar o volume
+    await page.waitForTimeout(200);
+    await resetAudio();
+    await page.click('[data-testid=play-pause-btn]');
+    await page.waitForTimeout(1200);
+    const muted = await audio();
+    await page.fill('[data-testid=tab-volume]', '1');
+    await resetAudio();
+    await page.waitForTimeout(1200);
+    const loud = await audio();
+    await page.click('[data-testid=play-pause-btn]');
+    must(muted.peakRms < 0.002, 'som com volume 0: ' + muted.peakRms);
+    must(loud.peakRms > 0.01, 'sem som com volume 100%: ' + loud.peakRms);
+    return { rmsAt0: muted.peakRms, rmsAt100: loud.peakRms };
+  });
+
   // ── 7. Exportação ─────────────────────────────────────────────────────────────────────────────────────────
   await step('EXPORT-01', 'Exporta a tablatura editada (.txt e .mid) e o arquivo contém a edição', async () => {
     await page.goto(BASE + '/tab/' + encodeURIComponent(convertedTabId), { waitUntil: 'networkidle' });
@@ -385,6 +485,32 @@ async function main() {
     must(/G4/.test(identified || ''), 'nota identificada: ' + identified);
     must(a.peakRms > 0.005, 'sem áudio: ' + JSON.stringify(a));
     return { identified, audio: a, screenshot: await shot(page, 'play_fretboard') };
+  });
+
+  // ── 8b. Repertórios: criar, adicionar faixa, persistir após refresh, excluir ─────────────────────────────────
+  await step('SETLIST-01', 'Repertório: cria, adiciona uma faixa da biblioteca, confere após refresh e exclui', async () => {
+    const name = `Ensaio E2E ${Date.now()}`;
+    await page.goto(BASE + '/setlists', { waitUntil: 'networkidle' });
+    await page.click('button:has-text("+ Novo Repertório")');
+    await page.fill('input[placeholder^="Ex.: Show Festival"]', name);
+    await page.click('button:has-text("Salvar Repertório")');
+    await page.waitForSelector(`text=${name}`, { timeout: 10000 });
+    await page.click(`text=${name}`);
+    await page.selectOption('#library-song-select', 'song_demo_baixo_i_v_vi_iv');
+    await page.fill('input[placeholder^="Ex.: Capo 2"]', 'Entrada do baixo');
+    await page.click('button:has-text("+ Adicionar Faixa")');
+    await page.waitForSelector('text=Entrada do baixo', { timeout: 10000 });
+    await page.reload({ waitUntil: 'networkidle' });
+    const lists = (await api('/api/setlists')).body;
+    const arr = Array.isArray(lists) ? lists : lists.items || lists.setlists || [];
+    const mine = arr.find((l) => l.name === name);
+    must(mine, 'repertório não persistiu');
+    must((mine.items || []).some((it) => it.songId === 'song_demo_baixo_i_v_vi_iv' && it.stageNotes === 'Entrada do baixo'), 'faixa não persistiu: ' + JSON.stringify(mine.items));
+    await page.click(`text=${name}`);
+    const shotFile = await shot(page, 'setlist_saved');
+    const del = await api('/api/setlists/' + encodeURIComponent(mine.id), { method: 'DELETE' });
+    must(del.status === 200 || del.status === 204, 'excluir repertório: ' + del.status);
+    return { setlistId: mine.id, items: mine.items.length, deleted: del.status, screenshot: shotFile };
   });
 
   // ── 9. Limpeza da conta demo e logout ─────────────────────────────────────────────────────────────────────

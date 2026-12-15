@@ -9,7 +9,7 @@ import {
   estimateBpmFromFlux,
   PitchAnalysisStrategy,
 } from '../engine';
-import { segmentNotes } from '../engine/noteSegmentation';
+import { transcribe } from '../engine/noteSegmentation';
 import { detectKeyFromNotes } from '../engine/keyDetection';
 
 export type ConversionStage =
@@ -81,10 +81,13 @@ class SovereignConversionService implements ConversionService {
 
     update('queued', 10);
 
-    let detectedBpm = 120;
+    // D011 (Red Team F-08): sem base para estimar (poucos ataques), BPM e tom ficam "não identificados" (undefined)
+    let detectedBpm: number | undefined;
     let durationSeconds = 60;
-    let songKey = 'C';
+    let songKey: string | undefined;
     const detectedNotes: any[] = [];
+    let audioChords: { name: string; timestamp: number; duration: number; confidence: number }[] = [];
+    let polyphonicSegments = 0;
     let mediaBase64: string | undefined = undefined;
     let mediaFilename: string | undefined = undefined;
 
@@ -149,16 +152,22 @@ class SovereignConversionService implements ConversionService {
         const { flux, fps } = computeEnvelopeAndFlux(channelData, sampleRate, 512);
 
         update('detecting_notes', 70);
-        const bpmResult = estimateBpmFromFlux(flux, fps);
-        detectedBpm = bpmResult.bpm || 120;
-
-        // Diretiva 011: uma nota por ATAQUE (segmentNotes). Antes, a altura era medida a cada meio tempo e cada
+        // Diretiva 011: uma nota por ATAQUE (transcribe). Antes, a altura era medida a cada meio tempo e cada
         // medida virava uma nota: notas sustentadas eram repetidas e o início ficava preso à grade.
-        const segmented = segmentNotes(channelData, sampleRate, {
+        const isBass = /bass|baixo/i.test(String(instrument));
+        const result = transcribe(channelData, sampleRate, {
           strategy,
-          // baixo: o padrão de 70 Hz cortava E1 (41 Hz) e A1 (55 Hz)
-          minFrequency: /bass|baixo/i.test(String(instrument)) ? 38 : 70,
+          // baixo: o padrão de 70 Hz cortava E1 (41 Hz) e A1 (55 Hz); acima de G4 não é nota de baixo (Red Team F-01)
+          minFrequency: isBass ? 38 : 70,
+          maxMidi: isBass ? 67 : 88,
         });
+        audioChords = result.chords;
+        polyphonicSegments = result.polyphonicSegments;
+        if (result.onsets >= 6) {
+          const bpmResult = estimateBpmFromFlux(flux, fps);
+          if (bpmResult.bpm) detectedBpm = bpmResult.bpm;
+        }
+        const segmented = result.notes;
         for (const note of segmented) {
           detectedNotes.push({
             timestamp: note.timestamp,
@@ -189,6 +198,13 @@ class SovereignConversionService implements ConversionService {
       // ("canon" → Ré, 130 BPM; "ipanema" → Fá…), valores inventados que não vinham do áudio.
     }
 
+    // D011 (Red Team F-08): nada detectado → não cria música "pronta" vazia nem gasta uma análise
+    if (typeof fileOrTitle !== 'string' && detectedNotes.length === 0 && audioChords.length === 0) {
+      const msg = 'Nenhuma nota foi detectada neste áudio (silêncio, ruído ou volume muito baixo). Nada foi salvo e a análise não foi descontada.';
+      update('error', 100, msg);
+      throw new Error(msg);
+    }
+
     update('generating_tab', 85);
 
     // Comunica com endpoint soberano no servidor
@@ -210,6 +226,8 @@ class SovereignConversionService implements ConversionService {
         bpm: detectedBpm,
         songKey,
         notes: detectedNotes,
+        audioChords,
+        polyphonicSegments,
         mediaBase64,
         mediaFilename,
       }),

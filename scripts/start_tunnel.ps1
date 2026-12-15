@@ -425,6 +425,24 @@ try {
         } else {
             Write-Host "`n[TESTE] Validação concluída; encerrando." -ForegroundColor Green
         }
+        # Diretiva 011: QA do produto PELO TÚNEL (jornada real com a conta demo na URL pública desta execução).
+        # Só roda quando o validador pede (ONTABS_QA_E2E_OUT) — e ele aponta ONTABS_DB_PATH/UPLOADS para uma pasta
+        # temporária, então nada é escrito nos dados reais.
+        if ($env:ONTABS_QA_E2E_OUT -and $publicUrl -and ($remoteFinal -eq 'OK' -or $remoteFinal -eq 'OK_VIA_PUBLIC_DNS')) {
+            Write-Step "QA do produto pelo túnel ($publicUrl)"
+            if ($remoteFinal -eq 'OK_VIA_PUBLIC_DNS' -and $script:summary.tunnelDiagnostics.publicDnsIp) {
+                # o DNS deste PC ainda não conhece o nome: o Chrome do teste usa o IP do DNS público para esse host
+                $env:ONTABS_E2E_HOST_RULES = "MAP $(([Uri]$publicUrl).Host) $($script:summary.tunnelDiagnostics.publicDnsIp)"
+            }
+            $qaLog = Join-Path $env:ONTABS_QA_E2E_OUT 'journey_console.log'
+            New-Item -ItemType Directory -Force -Path $env:ONTABS_QA_E2E_OUT | Out-Null
+            $qa = Start-Process -FilePath 'cmd.exe' -ArgumentList '/d', '/c', "node scripts\e2e\d011ProductJourney.mjs --base $publicUrl --out `"$($env:ONTABS_QA_E2E_OUT)`" > `"$qaLog`" 2>&1" -WorkingDirectory $repoDir -WindowStyle Hidden -PassThru -Wait
+            Remove-Item Env:ONTABS_E2E_HOST_RULES -ErrorAction SilentlyContinue
+            $script:summary.status.TUNNEL_PRODUCT_E2E = $(if ($qa.ExitCode -eq 0) { 'OK' } else { "FAILED_EXIT_$($qa.ExitCode)" })
+            Write-Host "    TUNNEL_PRODUCT_E2E=$($script:summary.status.TUNNEL_PRODUCT_E2E) url=$publicUrl" -ForegroundColor DarkGray
+            if ($qa.ExitCode -ne 0) { Write-Fail "[TESTE] Jornada do produto pelo túnel falhou (ver $qaLog)."; $exitCode = 5 }
+            else { Write-Ok "Jornada do produto pelo túnel aprovada (login demo, conversão, edição, áudio, salvar, refresh, exportar, sair)." }
+        }
     } else {
     if (-not $NoBrowser) { Start-Process "http://localhost:$Port" -ErrorAction SilentlyContinue }
 

@@ -327,7 +327,7 @@ describe('Diretiva 006 — P0 residual e LGPD', () => {
     const u = await register('lgpd');
     const second = await api('POST', '/api/auth/login', { email: u.user.email, password: PASSWORD });
     expect(second.status).toBe(200);
-    const conv = await api('POST', '/api/music/convert', { title: 'Privada', mediaBase64: wav().toString('base64'), mediaFilename: 'minha.wav' }, u.token);
+    const conv = await api('POST', '/api/music/convert', { title: 'Privada', notes: [{ timestamp: 0, midi: 64, frequency: 329.63, duration: 0.5, clarity: 0.9 }], mediaBase64: wav().toString('base64'), mediaFilename: 'minha.wav' }, u.token);
     expect(conv.status).toBe(200);
     const songId: string = conv.json.job.songId;
     createdSongs.add(songId);

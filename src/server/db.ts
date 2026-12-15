@@ -83,6 +83,8 @@ export interface TabRecord {
   sections: { id: string; name: string; startTime: number; endTime: number }[];
   notes: TabNoteRecord[];
   chords?: any[];
+  /** D011: como a tab convertida foi obtida (limites da transcrição) */
+  analysis?: { method: string; polyphonicSegments: number; chordsFromAudio: number; bpmEstimated: boolean; keyEstimated: boolean };
   rhythm?: any;
   createdAt: string;
   updatedAt: string;
@@ -124,7 +126,7 @@ export interface SetlistRecord {
 export interface AuditRecord {
   seq: number;
   at: string;
-  action: 'ROLE_CHANGE' | 'ADMIN_BOOTSTRAP' | 'ACCOUNT_DELETED' | 'EMAIL_VERIFIED' | 'OWNER_GRANTED_BY_ENV' | 'SESSIONS_REVOKED' | 'ACCOUNT_SUSPENDED' | 'DEMO_LOGIN';
+  action: 'ROLE_CHANGE' | 'ADMIN_BOOTSTRAP' | 'ACCOUNT_DELETED' | 'EMAIL_VERIFIED' | 'OWNER_GRANTED_BY_ENV' | 'SESSIONS_REVOKED' | 'ACCOUNT_SUSPENDED' | 'DEMO_LOGIN' | 'DEMO_RESET';
   actorId: string;
   targetId: string;
   details: Record<string, string | number | boolean | null>;
@@ -410,6 +412,11 @@ export class Database {
     if (!sess) return;
     Object.assign(sess, patch);
     this.save();
+  }
+
+  /** D011: teto da conta demo pública (tabs, inclusive as sem música) */
+  public countTabsByUser(userId: string): number {
+    return this.data.tablatures.filter((t) => t.userId === userId).length;
   }
 
   public countSongsByUser(userId: string): number {

@@ -19,10 +19,8 @@ import { identifyChordsFromNotes } from '@/engine/chordsFromNotes';
 import { parseChordSymbol } from '@/engine/activeListener';
 import { MetronomeEngine, MetronomeTimeSignature } from '@/engine/metronomeEngine';
 import { TabExportModal } from './TabExportModal';
-import { StemsMixerWidget } from './StemsMixerWidget';
 import { ChordDiagramWidget } from './ChordDiagramWidget';
 import { StrummingPatternWidget } from './StrummingPatternWidget';
-import { StemType } from '@/engine/stemsMixer';
 import { Button } from '@/components/ui';
 
 // Code-splitting via React.lazy para preservar LCP instantâneo da aplicação:
@@ -87,15 +85,10 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
   const [selectedTechnique, setSelectedTechnique] = useState<TabNoteTechnique>('normal');
   const [bendSteps, setBendSteps] = useState<number>(1.0);
 
-  // Ganhos efetivos dos Stems
-  const [stemGains, setStemGains] = useState<Record<StemType, number>>({
-    vocals: 1.0,
-    drums: 1.0,
-    bass: 1.0,
-    guitar: 1.0,
-    other: 1.0,
-    mix: 1.0,
-  });
+  // D011: o "Mixer de Stems" daqui tinha faixas de voz/bateria/baixo que não controlavam nada (esta tela só tem
+  // um som: o instrumento sintetizado). Agora é um controle de volume real desse som.
+  const [instrumentVolume, setInstrumentVolume] = useState(1.0);
+  const instrumentVolumeRef = useRef(1.0);
 
   // Web Audio Context & Node Refs
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -137,6 +130,7 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
 
       const master = ctx.destination;
       const gGain = ctx.createGain();
+      gGain.gain.value = instrumentVolumeRef.current;
       gGain.connect(master);
       guitarGainRef.current = gGain;
 
@@ -148,12 +142,11 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
     return audioCtxRef.current;
   }
 
-  // Atualiza ganho em resposta ao Stems Mixer
   useEffect(() => {
+    instrumentVolumeRef.current = instrumentVolume;
     if (!audioCtxRef.current || !guitarGainRef.current) return;
-    const now = audioCtxRef.current.currentTime;
-    guitarGainRef.current.gain.setValueAtTime(stemGains.other, now);
-  }, [stemGains]);
+    guitarGainRef.current.gain.setValueAtTime(instrumentVolume, audioCtxRef.current.currentTime);
+  }, [instrumentVolume]);
 
   // Configura Metrônomo com parâmetros da tab
   useEffect(() => {
@@ -592,7 +585,7 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
               cursor: 'pointer',
             }}
           >
-            🎛️ {showMixer ? 'Ocultar Mixer' : 'Mixer de Stems'}
+            🔊 {showMixer ? 'Ocultar volume' : 'Volume'}
           </button>
 
           <button
@@ -994,16 +987,23 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
         </div>
       )}
 
-      {/* 4. Mixer de Stems */}
+      {/* 4. Volume do instrumento (D011: antes, mixer de stems sem efeito) */}
       {showMixer && (
-        <div style={{ marginBottom: 16 }}>
-          <StemsMixerWidget
-            onGainChange={(gains) => setStemGains(gains)}
-            stemsAvailable={true}
-            // Diretiva 007: o player da tab SINTETIZA as notas; não há multitrack de estúdio
-            // (antes: tabs importadas apareciam como "faixas master isoladas em estúdio")
-            provenance="SYNTHESIZED_ACCOMPANIMENT"
+        <div data-testid="tab-volume-panel" style={{ marginBottom: 16, padding: 12, border: '1px solid #27272a', borderRadius: 8, background: '#121216', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <label htmlFor="tab-instrument-volume" style={{ fontSize: 13, color: '#d4d4d8', fontWeight: 600 }}>Volume do instrumento</label>
+          <input
+            id="tab-instrument-volume"
+            data-testid="tab-volume"
+            type="range"
+            min={0}
+            max={1.5}
+            step={0.05}
+            value={instrumentVolume}
+            onChange={(e) => setInstrumentVolume(Number(e.target.value))}
+            style={{ width: 220 }}
           />
+          <span style={{ fontSize: 12, color: '#a1a1aa' }}>{Math.round(instrumentVolume * 100)}%</span>
+          <span style={{ fontSize: 11, color: '#71717a' }}>Esta tela toca as notas da tablatura com um instrumento sintetizado (não há faixas separadas de voz, bateria ou baixo).</span>
         </div>
       )}
 
