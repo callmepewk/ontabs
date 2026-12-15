@@ -5,14 +5,15 @@ import http from 'node:http';
 import path from 'node:path';
 import fs from 'node:fs';
 import { Database } from '../db';
-import { dispatchApiRequest } from '../routes';
+import { dispatchApiRequest, uploadsRootDir } from '../routes';
 import { canAssignRole, initialOwnerEmails } from '../requestGuards';
 import { authHeaders, sessionFromHeaders, sessionForUser, type TestSession } from './helpers/sessionAuth';
+import os from 'node:os';
 
 // Porta 0: o sistema escolhe uma porta livre. Portas fixas colidiam entre arquivos que o Vitest roda em paralelo (EADDRINUSE na validação nativa do Windows, 2026-12-11).
 let PORT = 0;
 let BASE = '';
-const DB_PATH = path.resolve(process.cwd(), 'data', 'test-bff-adversarial.json');
+const DB_PATH = path.join(os.tmpdir(), `ontabs-test-bff-adversarial-${process.pid}-${Date.now()}.json`);
 
 /** WAV PCM mínimo válido (cabeçalho RIFF/WAVE/fmt/data + 0,1 s de silêncio). */
 function wavBase64(): string {
@@ -57,7 +58,7 @@ describe('BFF adversarial (Diretiva 005)', () => {
     delete process.env.ONTABS_REGISTER_LIMIT_PER_HOUR;
     await new Promise<void>((r) => server.close(() => r()));
     if (fs.existsSync(DB_PATH)) fs.unlinkSync(DB_PATH);
-    const audioDir = path.resolve(process.cwd(), 'uploads', 'audio');
+    const audioDir = path.join(uploadsRootDir(), 'audio');
     // remove só os arquivos criados por este teste
     for (const f of fs.existsSync(audioDir) ? fs.readdirSync(audioDir) : []) if (createdAudio.has(f.replace(/\.[a-z0-9]+$/, ''))) fs.unlinkSync(path.join(audioDir, f));
   });
@@ -104,7 +105,7 @@ describe('BFF adversarial (Diretiva 005)', () => {
     if (renamed.status === 200) {
       const id = renamed.json.song.audioUrl.split('/').pop();
       createdAudio.add(id);
-      const files = fs.readdirSync(path.resolve(process.cwd(), 'uploads', 'audio')).filter((f) => f.startsWith(id));
+      const files = fs.readdirSync(path.join(uploadsRootDir(), 'audio')).filter((f) => f.startsWith(id));
       expect(files).toEqual([`${id}.wav`]);
     } else {
       expect(renamed.status).toBe(400);

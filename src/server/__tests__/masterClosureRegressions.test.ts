@@ -8,11 +8,12 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import crypto from 'node:crypto';
 import { Database } from '../db';
-import { dispatchApiRequest, parseRequestBody, registrationMode, CONVERT_MAX_BODY_BYTES, MAX_CONCURRENT_LARGE_BODIES, largeBodiesInFlightNow } from '../routes';
+import { dispatchApiRequest, uploadsRootDir, parseRequestBody, registrationMode, CONVERT_MAX_BODY_BYTES, MAX_CONCURRENT_LARGE_BODIES, largeBodiesInFlightNow } from '../routes';
 import { describeHttpFailure } from '../../services/conversionService';
 import { authHeaders, sessionFromHeaders, type TestSession } from './helpers/sessionAuth';
+import os from 'node:os';
 
-const DB_PATH = path.resolve(process.cwd(), 'data', 'test-master-closure.json');
+const DB_PATH = path.join(os.tmpdir(), `ontabs-test-master-closure-${process.pid}-${Date.now()}.json`);
 let server: http.Server;
 let PORT = 0;
 let mdb: Database;
@@ -179,7 +180,7 @@ describe('Diretiva Mestre — regressões da validação nativa', () => {
     h.writeUInt32LE(8000, 24); h.writeUInt32LE(16000, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(pcm.length, 40);
     const conv = await api('POST', '/api/music/convert', { title: 'Apagar', instrument: 'guitar', mediaBase64: Buffer.concat([h, pcm]).toString('base64'), mediaFilename: 'a.wav', notes: [{ timestamp: 0.1, midi: 60, duration: 0.2 }] }, reg.json.token);
     expect(conv.status).toBe(200);
-    const audioDir = path.resolve(process.cwd(), 'uploads', 'audio');
+    const audioDir = path.join(uploadsRootDir(), 'audio');
     const songId = conv.json.song.id as string;
     expect(fs.readdirSync(audioDir).some((f) => f.startsWith(songId))).toBe(true);
     const del = await api('DELETE', `/api/songs/${songId}`, undefined, reg.json.token);

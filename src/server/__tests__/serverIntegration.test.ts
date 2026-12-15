@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import { Database } from '../db';
 import { dispatchApiRequest } from '../routes';
 import { authHeaders, sessionFromHeaders, sessionForUser } from './helpers/sessionAuth';
+import os from 'node:os';
 
 /** Admin criado direto no banco de teste (a rota de cadastro não concede papéis privilegiados). */
 function adminHeaders(db: Database, id = 'usr_it_admin'): Record<string, string> {
@@ -22,7 +23,7 @@ function adminHeaders(db: Database, id = 'usr_it_admin'): Record<string, string>
 // Porta 0: o sistema escolhe uma porta livre. Portas fixas colidiam entre arquivos que o Vitest roda em paralelo (EADDRINUSE na validação nativa do Windows, 2026-12-11).
 let TEST_PORT = 0;
 let BASE_URL = '';
-const TEST_DB_PATH = path.resolve(process.cwd(), 'data', 'test-ontabs-store.json');
+const TEST_DB_PATH = path.join(os.tmpdir(), `ontabs-test-ontabs-store-${process.pid}-${Date.now()}.json`);
 
 describe('Ontabs Independent Server - End-to-End API Integration', () => {
   let server: http.Server;

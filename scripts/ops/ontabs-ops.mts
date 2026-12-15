@@ -9,8 +9,11 @@ import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL, fileURLToPath } from 'node:url';
 
-export const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
+// Diretiva 009: fileURLToPath decodifica espaços/acentos (antes: URL.pathname deixava "%20" no caminho)
+const SELF = fileURLToPath(import.meta.url);
+export const REPO = path.resolve(path.dirname(SELF), '..', '..');
 const IS_WIN = process.platform === 'win32';
 type Status = 'PASS' | 'FAIL' | 'ERROR' | 'TIMEOUT' | 'DRY_RUN' | 'SKIPPED_RECENT';
 export interface WorkflowResult { id: string; workflow: string; status: Status; startedAt: string; seconds: number; details: Record<string, unknown>; evidenceDir: string }
@@ -20,6 +23,14 @@ interface Workflow { id: string; name: string; goal: string; timeoutSec: number;
 const opsRoot = () => (process.env.ONTABS_OPS_OUT ? path.resolve(process.env.ONTABS_OPS_OUT) : path.join(REPO, 'artifacts', 'ops'));
 const flag = (args: string[], name: string) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
 const sha256File = (f: string) => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
+/**
+ * Caminho absoluto → URL aceita pelo import() ESM. No Windows, "C:\\Users\\…" vira "file:///C:/Users/…"
+ * (espaços, acentos e # codificados). `windows` só existe para testar o comportamento do Windows em outro SO.
+ */
+export function moduleUrl(absPath: string, windows = process.platform === 'win32'): string {
+  return pathToFileURL(absPath, { windows }).href;
+}
+
 /** Backups completos (com manifesto ONTABS_BACKUP) em ordem cronológica. Ignora qualquer outra pasta. */
 function listBackups(dest: string): { dir: string; createdAt: number }[] {
   if (!fs.existsSync(dest)) return [];
@@ -222,7 +233,17 @@ export const WORKFLOWS: Workflow[] = [
         const store = path.join(sandbox, 'data', 'ontabs-store.json');
         let db: Record<string, number> | string = 'sem data/ontabs-store.json no backup';
         if (fs.existsSync(store)) {
-          const { Database } = await import(path.join(REPO, 'src', 'server', 'db.ts'));
+          // Diretiva 009: no Windows o import() ESM exige URL file:// (antes: "C:\\..." → "Received protocol 'c:'").
+          // ONTABS_DB_PATH aponta para a cópia restaurada ANTES do import: a instância padrão do db.ts também
+          // abre só a cópia, nunca o banco real do usuário.
+          const prevDbPath = process.env.ONTABS_DB_PATH;
+          process.env.ONTABS_DB_PATH = store;
+          let Database: new (p: string) => unknown;
+          try {
+            ({ Database } = await import(moduleUrl(path.join(REPO, 'src', 'server', 'db.ts'))));
+          } finally {
+            if (prevDbPath === undefined) delete process.env.ONTABS_DB_PATH; else process.env.ONTABS_DB_PATH = prevDbPath;
+          }
           const restored = new Database(store) as { listAllSongIdsForAudit?: unknown; data: Record<string, unknown[]> };
           const data = (restored as unknown as { data: Record<string, unknown[] | undefined> }).data;
           db = { users: data.users?.length ?? 0, songs: data.songs?.length ?? 0, tablatures: data.tablatures?.length ?? 0, setlists: data.setlists?.length ?? 0 };
@@ -280,7 +301,7 @@ export async function runWorkflow(name: string, args: string[] = []): Promise<Wo
 }
 
 const EXIT: Record<Status, number> = { PASS: 0, DRY_RUN: 0, SKIPPED_RECENT: 0, FAIL: 1, ERROR: 2, TIMEOUT: 3 };
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(SELF);
 if (isMain) {
   const [name, ...rest] = process.argv.slice(2);
   if (!name || name === 'list' || name === '--help') {

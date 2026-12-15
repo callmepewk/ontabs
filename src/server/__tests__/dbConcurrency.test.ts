@@ -3,8 +3,9 @@ import { describe, it, beforeAll, afterAll, expect } from 'vitest';
 import path from 'node:path';
 import fs from 'node:fs';
 import { Database } from '../db';
+import os from 'node:os';
 
-const CONCURRENCY_DB_PATH = path.resolve(process.cwd(), 'data', 'test-concurrency-store.json');
+const CONCURRENCY_DB_PATH = path.join(os.tmpdir(), `ontabs-test-concurrency-store-${process.pid}-${Date.now()}.json`);
 
 describe('Database Mutex & Atomic Persistence Under Concurrent Load', () => {
   let db: Database;

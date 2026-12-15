@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'node:path';
@@ -11,6 +12,10 @@ export default defineConfig({
     alias: {
       '@': path.resolve(__dirname, './src'),
     },
+  },
+  test: {
+    // Diretiva 009: limpa ao fim os bancos e pastas temporárias criados pelos testes desta rodada
+    globalSetup: ['./scripts/test/vitestGlobalSetup.ts'],
   },
   build: {
     outDir: 'dist',

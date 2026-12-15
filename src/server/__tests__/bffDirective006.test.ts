@@ -5,18 +5,19 @@ import http from 'node:http';
 import path from 'node:path';
 import fs from 'node:fs';
 import { Database } from '../db';
-import { dispatchApiRequest } from '../routes';
+import { dispatchApiRequest, uploadsRootDir } from '../routes';
 import { hashPassword } from '../auth';
 import { resolveClientAddress, evaluateRoleChange } from '../requestGuards';
 import { validateMediaBuffer, parseMpegFrameHeader } from '../mediaValidator';
 import { authHeaders, sessionFromHeaders, sessionForUser, type TestSession } from './helpers/sessionAuth';
+import os from 'node:os';
 
 // Porta 0: o sistema escolhe uma porta livre. Portas fixas colidiam entre arquivos que o Vitest roda em paralelo (EADDRINUSE na validação nativa do Windows, 2026-12-11).
 let PORT = 0;
 let BASE = '';
 const listenEphemeral = (s: import('node:http').Server) => new Promise<number>((r) => s.listen(0, '127.0.0.1', () => r((s.address() as import('node:net').AddressInfo).port)));
-const DB_PATH = path.resolve(process.cwd(), 'data', 'test-bff-directive006.json');
-const UPLOADS = path.resolve(process.cwd(), 'uploads');
+const DB_PATH = path.join(os.tmpdir(), `ontabs-test-bff-directive006-${process.pid}-${Date.now()}.json`);
+const UPLOADS = uploadsRootDir();
 const PASSWORD = 'Senha-forte-123';
 
 function wav(): Buffer {
@@ -219,7 +220,8 @@ describe('Diretiva 006 — P0 residual e LGPD', () => {
     expect(evaluateRoleChange({ id: 'a', role: 'owner' }, { id: 'a', role: 'owner' }, 'user', { ownerCount: 5, stepUpVerified: true }))
       .toEqual({ allowed: false, reason: 'SELF_CHANGE' });
 
-    const iso = new Database(path.resolve(process.cwd(), 'data', 'test-bff-directive006-solo.json'));
+    const isoPath = path.join(os.tmpdir(), `ontabs-test-bff-directive006-solo-${process.pid}-${Date.now()}.json`);
+    const iso = new Database(isoPath);
     try {
       const now = new Date().toISOString();
       iso.createUser({ id: 'usr_solo', email: 'solo@example.com', name: 's', role: 'owner', passwordHash: 'x', salt: 'x', status: 'active', trialConsumed: true, subscriptionStatus: 'none', planCode: 'free', analysesThisMonth: 0, createdAt: now, updatedAt: now } as never);
@@ -234,7 +236,7 @@ describe('Diretiva 006 — P0 residual e LGPD', () => {
       delete process.env.ONTABS_ADMIN_SECRET;
       await new Promise<void>((res) => srv.close(() => res()));
     } finally {
-      fs.rmSync(path.resolve(process.cwd(), 'data', 'test-bff-directive006-solo.json'), { force: true });
+      fs.rmSync(isoPath, { force: true });
     }
   });
 
@@ -365,7 +367,7 @@ describe('Diretiva 006 — P0 residual e LGPD', () => {
   });
 
   it('Único owner não pode excluir a conta sem transferir o papel', async () => {
-    const iso = path.resolve(process.cwd(), 'data', 'test-bff-directive006-solo2.json');
+    const iso = path.join(os.tmpdir(), `ontabs-test-bff-directive006-solo2-${process.pid}-${Date.now()}.json`);
     const d = new Database(iso);
     try {
       const now = new Date().toISOString();

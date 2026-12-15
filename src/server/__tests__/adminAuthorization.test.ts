@@ -9,8 +9,9 @@ import { Database } from '../db';
 import { dispatchApiRequest } from '../routes';
 import { evaluateAccessState, authorizeProtectedOperation, UserAccessRecord } from '../accessStateMachine';
 import { authHeaders, sessionFromHeaders, sessionForUser } from './helpers/sessionAuth';
+import os from 'node:os';
 
-const TEST_DB_PATH = path.join(process.cwd(), 'data', 'test-admin-store.json');
+const TEST_DB_PATH = path.join(os.tmpdir(), `ontabs-test-admin-store-${process.pid}-${Date.now()}.json`);
 
 describe('FASE ADMIN: Acesso Ilimitado e Autorização Segura no Servidor', () => {
   let db: Database;

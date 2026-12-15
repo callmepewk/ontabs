@@ -129,7 +129,9 @@ if ($nodeMajor -lt 20) {
     $portFree = -not (Test-PortListening 3001)
     $code = if ($r.code -eq 0 -and $portFree -and $left.Count -eq 0) { 0 } else { 1 }
     $url = (Select-String -Path $r.log -Pattern 'https://[a-z0-9-]+\.trycloudflare\.com' -ErrorAction SilentlyContinue | Select-Object -First 1).Matches.Value
-    Add-Result "08_launcher_cycle$c" 'start_tunnel.ps1' $code $r.secs "08_launcher_cycle$c.log" "launcherExit=$($r.code) portaLivreDepois=$portFree sobras=$($left.Count) url=$url"
+    # Diretiva 009: registra a categoria do acesso remoto (OK, OK_VIA_PUBLIC_DNS, FAILED_DNS_PUBLIC, FAILED_CONNECT, FAILED_TIMEOUT…)
+    $remoteHealth = (Select-String -Path $r.log -Pattern 'REMOTE_HEALTH=(\S+)' -ErrorAction SilentlyContinue | Select-Object -First 1).Matches.Groups[1].Value
+    Add-Result "08_launcher_cycle$c" 'start_tunnel.ps1' $code $r.secs "08_launcher_cycle$c.log" "launcherExit=$($r.code) remoto=$remoteHealth portaLivreDepois=$portFree sobras=$($left.Count) url=$url"
   }
 
   # 09 — porta ocupada

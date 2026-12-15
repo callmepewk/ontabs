@@ -5,6 +5,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import crypto from 'node:crypto';
 import { Database, UserRecord, SongRecord, TabRecord, SetlistRecord } from './db';
 import { hashPassword, verifyPassword, createSessionForUser, getSessionFromToken, renewSessionIfDue } from './auth';
@@ -239,8 +240,13 @@ function songLimitMessage(l: { limit: number; count: number }): Record<string, u
 }
 
 /** Raiz dos arquivos enviados. ONTABS_UPLOADS_DIR isola a verificação automatizada dos arquivos reais do usuário. */
+// Diretiva 009: dentro do Vitest, sem ONTABS_UPLOADS_DIR, os envios vão para uma pasta temporária exclusiva deste
+// arquivo de teste — nenhum teste grava (nem conta arquivos) no uploads/ real do usuário.
+const VITEST_UPLOADS_DIR = process.env.VITEST ? path.join(os.tmpdir(), `ontabs-vitest-uploads-${process.pid}-${crypto.randomBytes(6).toString('hex')}`) : null;
+
 export function uploadsRootDir(): string {
-  return process.env.ONTABS_UPLOADS_DIR ? path.resolve(process.env.ONTABS_UPLOADS_DIR) : path.resolve(process.cwd(), 'uploads');
+  if (process.env.ONTABS_UPLOADS_DIR) return path.resolve(process.env.ONTABS_UPLOADS_DIR);
+  return VITEST_UPLOADS_DIR ?? path.resolve(process.cwd(), 'uploads');
 }
 
 export const BODY_TOO_LARGE = Symbol('BODY_TOO_LARGE');

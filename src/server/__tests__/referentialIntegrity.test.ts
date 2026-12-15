@@ -8,11 +8,12 @@ import fs from 'node:fs';
 import { Database } from '../db';
 import { dispatchApiRequest } from '../routes';
 import { authHeaders, sessionForUser } from './helpers/sessionAuth';
+import os from 'node:os';
 
 // Porta 0: o sistema escolhe uma porta livre. Portas fixas colidiam entre arquivos que o Vitest roda em paralelo (EADDRINUSE na validação nativa do Windows, 2026-12-11).
 let TEST_PORT = 0;
 let BASE_URL = '';
-const TEST_DB_PATH = path.resolve(process.cwd(), 'data', 'test-ref-integrity.json');
+const TEST_DB_PATH = path.join(os.tmpdir(), `ontabs-test-ref-integrity-${process.pid}-${Date.now()}.json`);
 
 describe('Lote V.2A - Integridade Referencial songId <-> tabId e Resolução de Rotas', () => {
   let server: http.Server;

@@ -118,7 +118,9 @@ function Start-Owned {
     return $p
 }
 
-function Get-HttpStatus {
+# Diretiva 009: a sondagem devolve também a CATEGORIA da falha (antes: qualquer falha virava "0", sem distinguir
+# DNS, conexão, tempo esgotado, TLS ou resposta HTTP de erro).
+function Get-HttpProbe {
     param([string]$Url, [int]$TimeoutSec = 3)
     try {
         $req = [System.Net.HttpWebRequest]::Create($Url)
@@ -127,11 +129,28 @@ function Get-HttpStatus {
         $resp = $req.GetResponse()
         $code = [int]$resp.StatusCode
         $resp.Close()
-        return $code
+        return @{ Code = $code; Category = "HTTP_$code"; Detail = '' }
     } catch [System.Net.WebException] {
-        if ($_.Exception.Response) { return [int]$_.Exception.Response.StatusCode }
-        return 0
-    } catch { return 0 }
+        $ex = $_.Exception
+        if ($ex.Response) {
+            $c = [int]$ex.Response.StatusCode
+            return @{ Code = $c; Category = "HTTP_$c"; Detail = '' }
+        }
+        $st = [string]$ex.Status
+        $cat = 'OTHER_' + $st
+        if ($st -eq 'NameResolutionFailure') { $cat = 'DNS' }
+        elseif ($st -eq 'ConnectFailure') { $cat = 'CONNECT' }
+        elseif ($st -eq 'Timeout') { $cat = 'TIMEOUT' }
+        elseif ($st -eq 'TrustFailure' -or $st -eq 'SecureChannelFailure') { $cat = 'TLS' }
+        return @{ Code = 0; Category = $cat; Detail = [string]$ex.Message }
+    } catch {
+        return @{ Code = 0; Category = 'OTHER'; Detail = [string]$_.Exception.Message }
+    }
+}
+
+function Get-HttpStatus {
+    param([string]$Url, [int]$TimeoutSec = 3)
+    return (Get-HttpProbe $Url $TimeoutSec).Code
 }
 
 function Get-PortOwner([int]$p) {
@@ -318,18 +337,68 @@ try {
         } else {
             Write-Ok "URL pública: $publicUrl"
             $script:summary.status.QUICK_TUNNEL_STARTUP = 'OK'
+            # Diretiva 009: só testa o acesso remoto depois que a Cloudflare registrou a conexão do túnel. Antes
+            # testava assim que a URL aparecia; no 1º ciclo da validação de 14/12 todas as tentativas por 45 s
+            # voltaram sem resposta HTTP, sem que se soubesse se era DNS, conexão ou tempo esgotado.
+            $registered = $false
+            $swReg = [Diagnostics.Stopwatch]::StartNew()
+            while ($swReg.Elapsed.TotalSeconds -lt 30 -and -not $tunnel.HasExited) {
+                $txt = (Get-Content $tunnelLog -Raw -ErrorAction SilentlyContinue) + (Get-Content (Join-Path $logDir 'tunnel.out.log') -Raw -ErrorAction SilentlyContinue)
+                if ($txt -match 'Registered tunnel connection') { $registered = $true; break }
+                Start-Sleep -Milliseconds 500
+            }
             $remote = 0
+            $probe = @{ Code = 0; Category = 'NOT_RUN'; Detail = '' }
             $sw = [Diagnostics.Stopwatch]::StartNew()
             while ($sw.Elapsed.TotalSeconds -lt 45) {
-                $remote = Get-HttpStatus "$publicUrl/api/health" 5
+                $probe = Get-HttpProbe "$publicUrl/api/health" 5
+                $remote = $probe.Code
                 if ($remote -eq 200) { break }
                 Start-Sleep -Seconds 2
             }
-            if ($remote -eq 200) { Write-Ok "Acesso remoto confirmado ($publicUrl/api/health = 200)" }
-            else { Write-WarnMsg "A URL ainda está propagando na Cloudflare (último status: $remote). Tente abrir em alguns segundos." }
+            $remoteStatus = if ($remote -eq 200) { 'OK' } else { 'FAILED_' + $probe.Category }
+            $remoteDetail = [string]$probe.Detail
+            $publicIp = $null
+            if ($remote -ne 200 -and $probe.Category -eq 'DNS') {
+                # O nome não resolveu NESTE PC. O Windows guarda em cache a resposta "não existe" de uma consulta
+                # feita cedo demais; por isso consulta o DNS público direto (sem cache, sem permissão de
+                # administrador) e testa o caminho real pela internet até a Cloudflare com esse endereço.
+                $hostName = ([Uri]$publicUrl).Host
+                try {
+                    $publicIp = (Resolve-DnsName -Name $hostName -Server 1.1.1.1 -DnsOnly -Type A -ErrorAction Stop | Where-Object { $_.IPAddress } | Select-Object -First 1).IPAddress
+                } catch { $publicIp = $null }
+                if (-not $publicIp) {
+                    $remoteStatus = 'FAILED_DNS_PUBLIC'
+                    $remoteDetail = "o nome $hostName também não resolve no DNS público (1.1.1.1)"
+                } else {
+                    $curl = Get-Command curl.exe -ErrorAction SilentlyContinue
+                    if (-not $curl) {
+                        $remoteStatus = 'FAILED_DNS_LOCAL_UNVERIFIED'
+                        $remoteDetail = "DNS público resolve ($publicIp), mas não há curl.exe para testar o caminho"
+                    } else {
+                        $viaPublic = ''
+                        try { $viaPublic = [string](& $curl.Source -s -o NUL -w '%{http_code}' --max-time 10 --resolve "$($hostName):443:$publicIp" "$publicUrl/api/health") } catch { $viaPublic = '' }
+                        if ($viaPublic -eq '200') {
+                            $remoteStatus = 'OK_VIA_PUBLIC_DNS'
+                            $remoteDetail = "a internet chega ao OnTabs (DNS público $publicIp, /api/health = 200); só o cache de DNS deste PC está atrasado"
+                        } else {
+                            $remoteStatus = 'FAILED_DNS_LOCAL_AND_PATH'
+                            $remoteDetail = "DNS público resolve ($publicIp), mas o caminho respondeu '$viaPublic'"
+                        }
+                    }
+                }
+            }
+            $remoteOk = $remoteStatus -eq 'OK' -or $remoteStatus -eq 'OK_VIA_PUBLIC_DNS'
+            if ($remoteStatus -eq 'OK') { Write-Ok "Acesso remoto confirmado ($publicUrl/api/health = 200)" }
+            elseif ($remoteStatus -eq 'OK_VIA_PUBLIC_DNS') {
+                Write-WarnMsg "O link funciona pela internet (confirmado pelo DNS público), mas o DNS deste PC ainda guarda uma resposta antiga. Em outros aparelhos abre normalmente; aqui, use http://localhost:$Port."
+            }
+            else { Write-WarnMsg "Acesso remoto NÃO confirmado: $remoteStatus. $remoteDetail O OnTabs segue funcionando nesta máquina." }
+            Write-Host "    REMOTE_HEALTH=$remoteStatus registrado=$registered" -ForegroundColor DarkGray
             # Verificação básica de alcance; a homologação externa completa (EXTERNAL_E2E) é outro procedimento
-            $script:summary.status.TUNNEL_REMOTE_HEALTH = if ($remote -eq 200) { 'OK' } else { "NOT_CONFIRMED_$remote" }
-            Add-StepResult 'tunnel' ($remote -eq 200) "url=$publicUrl remoteHealth=$remote tunnelPid=$($tunnel.Id)"
+            $script:summary.status.TUNNEL_REMOTE_HEALTH = $remoteStatus
+            $script:summary.tunnelDiagnostics = @{ registered = $registered; lastCategory = $probe.Category; detail = $remoteDetail; publicDnsIp = $publicIp }
+            Add-StepResult 'tunnel' $remoteOk "url=$publicUrl remoteHealth=$remoteStatus registrado=$registered tunnelPid=$($tunnel.Id)"
             $script:summary.publicUrl = $publicUrl
             try { Set-Clipboard -Value $publicUrl } catch { }
         }
@@ -348,8 +417,9 @@ try {
     if ($TestOnly) {
         # V-14: no teste, túnel sem acesso remoto confirmado é FALHA (antes: só aviso e saída 0).
         # Sem "return" aqui: dentro do try ele encerrava o script antes do "exit $exitCode".
-        if (-not $LocalOnly -and ($script:summary.status.QUICK_TUNNEL_STARTUP -ne 'OK' -or $remote -ne 200)) {
-            Write-Fail "[TESTE] Acesso remoto NÃO confirmado ($publicUrl/api/health = $remote)."
+        $remoteFinal = [string]$script:summary.status.TUNNEL_REMOTE_HEALTH
+        if (-not $LocalOnly -and ($script:summary.status.QUICK_TUNNEL_STARTUP -ne 'OK' -or ($remoteFinal -ne 'OK' -and $remoteFinal -ne 'OK_VIA_PUBLIC_DNS'))) {
+            Write-Fail "[TESTE] Acesso remoto NÃO confirmado ($publicUrl/api/health: $remoteFinal)."
             $exitCode = 4
         } else {
             Write-Host "`n[TESTE] Validação concluída; encerrando." -ForegroundColor Green

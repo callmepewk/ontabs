@@ -1,0 +1,21 @@
+{
+  "id": "WF-07",
+  "workflow": "restore-verify",
+  "status": "FAIL",
+  "startedAt": "2026-12-15T01:04:19.249Z",
+  "seconds": 0.1,
+  "details": {
+    "from": "/tmp/d009/destino novo #ZsIX/ontabs-backup-2026-12-15T01-04-18-148Z",
+    "files": 6,
+    "hashMismatches": [
+      "uploads/audio/song_1797024577314_srn2.wav"
+    ],
+    "restoredDatabase": {
+      "users": 57,
+      "songs": 56,
+      "tablatures": 87,
+      "setlists": 3
+    }
+  },
+  "evidenceDir": "../../../tmp/d009/ops/2026-12-15T01-04-19-249Z_restore-verify"
+}

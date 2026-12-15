@@ -3,7 +3,9 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { runWorkflow, WORKFLOWS } from '../ontabs-ops.mts';
+import crypto from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { runWorkflow, WORKFLOWS, moduleUrl, REPO } from '../ontabs-ops.mts';
 
 process.env.ONTABS_OPS_OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'ontabs-ops-out-'));
 
@@ -72,6 +74,71 @@ describe('ontabs-ops — camada única de automação', () => {
     expect(r.status).toBe('FAIL');
     expect(r.details.hashMismatches).toEqual(['uploads/audio/song_1.wav']);
   });
+
+  // ── Diretiva 009: restore-verify falhou no Windows ("Received protocol 'c:'") ──
+  it('D009 · caminho absoluto do Windows vira URL file:// válida (espaços, acentos, #, %, &, UNC)', () => {
+    expect(moduleUrl('C:\\Users\\pedro\\OneDrive\\Desktop\\ontabs-app\\src\\server\\db.ts', true))
+      .toBe('file:///C:/Users/pedro/OneDrive/Desktop/ontabs-app/src/server/db.ts');
+    expect(moduleUrl('C:\\Users\\Pedro Silva\\Área de Trabalho\\ontabs #1 & 100%\\src\\server\\db.ts', true))
+      .toBe('file:///C:/Users/Pedro%20Silva/%C3%81rea%20de%20Trabalho/ontabs%20%231%20&%20100%25/src/server/db.ts');
+    expect(moduleUrl('\\\\servidor\\compartilhado\\ontabs\\db.ts', true)).toBe('file://servidor/compartilhado/ontabs/db.ts');
+    for (const u of [moduleUrl('D:\\x y\\db.ts', true), moduleUrl('/home/a b/db.ts', false)]) {
+      expect(new URL(u).protocol).toBe('file:'); // nunca "c:" / "d:"
+    }
+    expect(REPO).not.toMatch(/%[0-9A-F]{2}/); // o caminho do repositório não fica codificado
+  });
+
+  it('D009 · restore-verify íntegro restaura isolado, abre o banco com o código atual e confere os bytes', async () => {
+    const root = fixtureRoot();
+    const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'ontabs-ops-dest-'));
+    const b = await runWorkflow('backup', ['--root', root, '--dest', dest]);
+    const r = await runWorkflow('restore-verify', ['--from', String(b.details.target)]);
+    expect(r.status).toBe('PASS');
+    expect(r.details.hashMismatches).toEqual([]);
+    expect(r.details.restoredDatabase).toMatchObject({ users: 1, songs: 1 });
+    // a origem não foi tocada
+    expect(JSON.parse(fs.readFileSync(path.join(root, 'data', 'ontabs-store.json'), 'utf8')).songs).toHaveLength(1);
+  });
+
+  it('D009 · de uma cópia do projeto em pasta com espaços e caracteres especiais (processo separado): íntegro passa, alterado reprova, banco real intocado', () => {
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'ontabs D009 ção #1 & 100% '));
+    const repo = path.join(base, 'ontabs app');
+    for (const rel of ['scripts/ops/ontabs-ops.mts', 'src/server/db.ts', 'src/server/accessStateMachine.ts', 'package.json']) {
+      fs.mkdirSync(path.dirname(path.join(repo, rel)), { recursive: true });
+      fs.copyFileSync(path.join(REPO, rel), path.join(repo, rel));
+    }
+    fs.symlinkSync(path.join(REPO, 'node_modules'), path.join(repo, 'node_modules'), 'junction');
+    // "banco real" da cópia: não pode ser aberto nem alterado pelo restore-verify
+    fs.mkdirSync(path.join(repo, 'data'));
+    const realStore = path.join(repo, 'data', 'ontabs-store.json');
+    fs.writeFileSync(realStore, JSON.stringify({ users: [{ id: 'real' }], songs: [], tablatures: [] }));
+    const realHash = crypto.createHash('sha256').update(fs.readFileSync(realStore)).digest('hex');
+    const root = path.join(base, 'origem dos dados ç');
+    fs.cpSync(fixtureRoot(), root, { recursive: true });
+    const dest = path.join(base, 'backups ç #');
+    const out = path.join(base, 'saida ops');
+    const tsx = path.join(REPO, 'node_modules', 'tsx', 'dist', 'cli.mjs');
+    const ops = (args: string[]) => {
+      const r = spawnSync(process.execPath, [tsx, path.join(repo, 'scripts', 'ops', 'ontabs-ops.mts'), ...args], {
+        cwd: repo, encoding: 'utf8', timeout: 60_000, env: { ...process.env, VITEST: '', ONTABS_OPS_OUT: out, ONTABS_DB_PATH: '' },
+      });
+      const json = JSON.parse(r.stdout.slice(r.stdout.indexOf('{')));
+      return { code: r.status, json };
+    };
+    const b = ops(['backup', '--root', root, '--dest', dest]);
+    expect(b.code).toBe(0);
+    const ok = ops(['restore-verify', '--from', b.json.details.target]);
+    expect(ok.json.status).toBe('PASS');
+    expect(ok.code).toBe(0);
+    expect(ok.json.details.restoredDatabase).toMatchObject({ users: 1, songs: 1 });
+    fs.appendFileSync(path.join(b.json.details.target, 'data', 'ontabs-store.json'), ' ');
+    const bad = ops(['restore-verify', '--from', b.json.details.target]);
+    expect(bad.json.status).toBe('FAIL');
+    expect(bad.code).toBe(1);
+    expect(bad.json.details.hashMismatches).toEqual(['data/ontabs-store.json']);
+    expect(crypto.createHash('sha256').update(fs.readFileSync(realStore)).digest('hex')).toBe(realHash);
+    expect(fs.readdirSync(path.join(repo, 'data'))).toEqual(['ontabs-store.json']); // nada criado ao lado do banco real
+  }, 90_000);
 
   it('restore-verify sem backup é ERRO de pré-condição (não PASS)', async () => {
     const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'ontabs-ops-empty-'));

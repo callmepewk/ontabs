@@ -6,11 +6,12 @@ import path from 'node:path';
 import { Database } from '../db';
 import { dispatchApiRequest } from '../routes';
 import { resolveClientAddress } from '../requestGuards';
+import os from 'node:os';
 
 // Porta 0: o sistema escolhe uma porta livre. Portas fixas colidiam entre arquivos que o Vitest roda em paralelo (EADDRINUSE na validação nativa do Windows, 2026-12-11).
 let PORT = 0;
 let BASE = '';
-const DB_PATH = path.resolve(process.cwd(), 'data', 'test-redteam-007.json');
+const DB_PATH = path.join(os.tmpdir(), `ontabs-test-redteam-007-${process.pid}-${Date.now()}.json`);
 const DIST = path.resolve(process.cwd(), 'dist');
 const ROOT = process.cwd();
 
