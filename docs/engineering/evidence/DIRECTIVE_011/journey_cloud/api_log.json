@@ -1,0 +1,892 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/songs",
+    "status": 401
+  },
+  {
+    "method": "GET",
+    "path": "/api/tabs/tab_demo_progressao_c_g_am_f",
+    "status": 401
+  },
+  {
+    "method": "GET",
+    "path": "/api/setlists",
+    "status": 401
+  },
+  {
+    "method": "GET",
+    "path": "/api/practice",
+    "status": 401
+  },
+  {
+    "method": "GET",
+    "path": "/api/account/export",
+    "status": 401
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/login",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/songs?page=1&pageSize=6",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/metrics",
+    "status": 403
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/audit",
+    "status": 403
+  },
+  {
+    "method": "POST",
+    "path": "/api/account/delete",
+    "status": 403
+  },
+  {
+    "method": "POST",
+    "path": "/api/plans/select",
+    "status": 403
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/songs?page=1&pageSize=6",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/songs?page=1&pageSize=50",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/setlists",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/songs?page=1&pageSize=50",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/plans",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/songs?pageSize=100",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/media/validate",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/music/convert",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/tabs/tab_1797375251596_8a62094712473ed3",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/tabs/tab_1797375251596_8a62094712473ed3",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/songs/song_1797375251596_09721d49e823de90",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/tabs/tab_1797375251596_8a62094712473ed3",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/songs/song_1797375251596_09721d49e823de90",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/media/validate",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/music/convert",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/tabs/tab_1797375252879_fa21879860fd8eaa",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/tabs/tab_1797375252879_fa21879860fd8eaa",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/songs/song_1797375252879_38413ef28f6df0ec",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/tabs/tab_1797375252879_fa21879860fd8eaa",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/songs/song_1797375252879_38413ef28f6df0ec",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/media/validate",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/music/convert",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/tabs/tab_1797375253879_8a9cd7291ce759fb",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/tabs/tab_1797375253879_8a9cd7291ce759fb",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/songs/song_1797375253879_1f651d444622c5e2",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/tabs/tab_1797375253879_8a9cd7291ce759fb",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/songs/song_1797375253879_1f651d444622c5e2",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/media/validate",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/music/convert",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/tabs/tab_1797375254957_d0923d5f45ab27c0",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/tabs/tab_1797375254957_d0923d5f45ab27c0",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/songs/song_1797375254957_bafb7f701d304982",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/tabs/tab_1797375254957_d0923d5f45ab27c0",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/media/validate",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/music/convert",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/tabs/tab_1797375255763_1b6dc249b6d96c8a",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/tabs/tab_1797375255763_1b6dc249b6d96c8a",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/songs/song_1797375255763_12dbcc438851ea21",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/tabs/tab_1797375255763_1b6dc249b6d96c8a",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/songs?pageSize=100",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/songs/song_1797375255763_12dbcc438851ea21",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/media/validate",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/songs?pageSize=100",
+    "status": 200
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/songs/song_1797375252879_38413ef28f6df0ec",
+    "status": 200
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/songs/song_1797375253879_1f651d444622c5e2",
+    "status": 200
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/songs/song_1797375254957_bafb7f701d304982",
+    "status": 200
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/songs/song_1797375255763_12dbcc438851ea21",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/tabs/tab_1797375251596_8a62094712473ed3",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/songs/song_1797375251596_09721d49e823de90",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/tabs",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/tabs/tab_1797375251596_8a62094712473ed3",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/songs/song_1797375251596_09721d49e823de90",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/tabs/tab_1797375251596_8a62094712473ed3",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/tabs/tab_demo_progressao_c_g_am_f",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/songs/song_demo_progressao_c_g_am_f",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/tabs/tab_demo_progressao_c_g_am_f",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/tabs/tab_1797375251596_8a62094712473ed3",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/songs/song_1797375251596_09721d49e823de90",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/songs?page=1&pageSize=50",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/songs/song_demo_riff_pentatonica_em",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/tabs/tab_demo_riff_pentatonica_em",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/setlists",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/songs?page=1&pageSize=50",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/setlists",
+    "status": 201
+  },
+  {
+    "method": "PUT",
+    "path": "/api/setlists/set_1797375279161_04d53c74",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/setlists",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/songs?page=1&pageSize=50",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/setlists",
+    "status": 200
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/setlists/set_1797375279161_04d53c74",
+    "status": 200
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/songs/song_1797375251596_09721d49e823de90",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/logout",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/entitlement/status",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/songs",
+    "status": 401
+  }
+]

@@ -1,0 +1,17 @@
+PASS(held) N01 tunnel, no invite code -> closed
+PASS(held) N02 tunnel + REGISTRATION_MODE=open, no code -> closed
+PASS(held) N03 tunnel + public placeholder code -> closed
+PASS(held) N04 tunnel + 7-char code -> closed
+PASS(held) N05 tunnel + REGISTRATION_MODE=open + valid code -> invite (open not honoured)
+PASS(held) N06 tunnel + REGISTRATION_MODE=closed + valid code -> closed
+NOTE N07 tunnel + PUBLIC_TUNNEL=true (not "1") -> NOT forced (documenting exact-match semantics)
+PASS(held) V01 invite required: none/array/object/querystring all rejected
+PASS(held) V02 after the invite-guess rate limit triggers (429), a further guess from the same IP is still evaluated (a correct guess succeeds) -> limit does not stop brute force
+PASS(held) X01 client-controlled left XFF entries do not change the rate-limit key (rightmost hop used)
+PASS(held) X02 a different real client IP (via trusted proxy) has its own bucket
+PASS(held) X03 trusted proxy + X-Forwarded-Proto: https -> Secure cookies
+FAIL(VIOLATION) X04 tunnel: same-host Origin accepted, other trycloudflare subdomain rejected
+PASS(held) X05 invite code never echoed in responses or server log
+PASS(held) X06 untrusted peer: X-Forwarded-Proto ignored (no Secure)
+PASS(held) X07 untrusted peer: rotating X-Forwarded-For does not reset the per-IP bucket
+NOTE X08 bootstrap accepts a 3-char ONTABS_ADMIN_SECRET over the tunnel (no minimum length; M2M path requires >=16)

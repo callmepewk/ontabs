@@ -1,0 +1,16 @@
+{
+  "id": "WF-06",
+  "workflow": "backup",
+  "status": "PASS",
+  "startedAt": "2026-12-15T01:35:25.293Z",
+  "seconds": 0,
+  "details": {
+    "target": "/tmp/rt2-ops-jFKE/json_array/dest/ontabs-backup-2026-12-15T01-35-25-295Z",
+    "files": 1,
+    "totalBytes": 2,
+    "keep": "sem retenção",
+    "removedByRetention": [],
+    "insideOneDrive": false
+  },
+  "evidenceDir": "../raw/D2_backup/opsout/2026-12-15T01-35-25-293Z_backup"
+}

@@ -1,0 +1,473 @@
+{
+  "base": "http://127.0.0.1:3201",
+  "startedAt": "2026-12-15T22:54:02.813Z",
+  "finishedAt": "2026-12-15T22:54:41.557Z",
+  "node": "v22.23.5",
+  "platform": "linux",
+  "passed": 25,
+  "failed": 0,
+  "steps": [
+    {
+      "id": "AUTH-01",
+      "title": "Visitante anônimo abrindo /library vai para o login (servidor + interface)",
+      "status": "PASS",
+      "ms": 838,
+      "evidence": {
+        "finalUrl": "/login?next=%2Flibrary",
+        "screenshot": "01_anon_library_redirect.png"
+      }
+    },
+    {
+      "id": "AUTH-02",
+      "title": "Refresh em rota protegida continua bloqueado; APIs de produto respondem 401 sem sessão",
+      "status": "PASS",
+      "ms": 1187,
+      "evidence": {
+        "statusAnon": {
+          "/api/songs": 401,
+          "/api/tabs/tab_demo_progressao_c_g_am_f": 401,
+          "/api/setlists": 401,
+          "/api/practice": 401,
+          "/api/account/export": 401
+        }
+      }
+    },
+    {
+      "id": "AUTH-03",
+      "title": "Login com a conta demo pelo formulário (botão \"Preencher\") e volta para a página pedida",
+      "status": "PASS",
+      "ms": 1016,
+      "evidence": {
+        "user": {
+          "email": "demo@ontabs.local",
+          "role": "user"
+        },
+        "cookies": [
+          {
+            "name": "ontabs_session",
+            "httpOnly": true
+          },
+          {
+            "name": "ontabs_csrf",
+            "httpOnly": false
+          }
+        ],
+        "screenshot": "02_demo_logged_library.png"
+      }
+    },
+    {
+      "id": "AUTH-04",
+      "title": "Conta demo não acessa funções de administrador nem operações restritas",
+      "status": "PASS",
+      "ms": 29,
+      "evidence": {
+        "status": {
+          "adminMetrics": 403,
+          "adminAudit": 403,
+          "deleteAccount": 403,
+          "selectPlan": 403
+        }
+      }
+    },
+    {
+      "id": "NAV-01",
+      "title": "Navegação pelas páginas principais (biblioteca, conversor, play, repertórios, configurações, planos)",
+      "status": "PASS",
+      "ms": 4073,
+      "evidence": {
+        "pages": [
+          {
+            "path": "/library",
+            "h1": "Biblioteca & Repertório",
+            "url": "/library",
+            "errors": 0,
+            "highwayElements": 0,
+            "screenshot": "03_page_library.png"
+          },
+          {
+            "path": "/converter",
+            "h1": "Converter Música em Tablatura",
+            "url": "/converter",
+            "errors": 0,
+            "highwayElements": 0,
+            "screenshot": "04_page_converter.png"
+          },
+          {
+            "path": "/play",
+            "h1": "OnTabs Play — Pratique no braço do instrumento",
+            "url": "/play",
+            "errors": 0,
+            "highwayElements": 0,
+            "screenshot": "05_page_play.png"
+          },
+          {
+            "path": "/setlists",
+            "h1": "Repertórios & Ensaios ao Vivo",
+            "url": "/setlists",
+            "errors": 0,
+            "highwayElements": 0,
+            "screenshot": "06_page_setlists.png"
+          },
+          {
+            "path": "/settings",
+            "h1": "Configurações",
+            "url": "/settings",
+            "errors": 0,
+            "highwayElements": 0,
+            "screenshot": "07_page_settings.png"
+          },
+          {
+            "path": "/planos",
+            "h1": "Planos e Assinaturas",
+            "url": "/planos",
+            "errors": 0,
+            "highwayElements": 0,
+            "screenshot": "08_page_planos.png"
+          }
+        ],
+        "demoLibrary": [
+          "Progressão C–G–Am–F (dedilhado)",
+          "Riff na pentatônica de Mi menor",
+          "Linha de baixo I–V–vi–IV"
+        ]
+      }
+    },
+    {
+      "id": "CONV-01",
+      "title": "Upload de áudio (WAV, arpejo C4–E4–G4–C5) e conversão local até a tablatura",
+      "status": "PASS",
+      "ms": 1193,
+      "evidence": {
+        "tabId": "tab_1797375251596_8a62094712473ed3",
+        "notes": [
+          {
+            "t": 0,
+            "string": 3,
+            "fret": 5,
+            "midi": 60
+          },
+          {
+            "t": 0.488,
+            "string": 1,
+            "fret": 0,
+            "midi": 64
+          },
+          {
+            "t": 0.987,
+            "string": 1,
+            "fret": 3,
+            "midi": 67
+          },
+          {
+            "t": 1.486,
+            "string": 1,
+            "fret": 8,
+            "midi": 72
+          }
+        ],
+        "chords": [
+          "C"
+        ],
+        "bpm": 120,
+        "screenshot": "09_converted_tab.png"
+      }
+    },
+    {
+      "id": "CONV-02",
+      "title": "Baixo: E1 e A1 sustentados (44,1 kHz, com harmônicos) viram exatamente 2 notas no baixo",
+      "status": "PASS",
+      "ms": 1085,
+      "evidence": {
+        "notes": [
+          {
+            "t": 0.093,
+            "string": 4,
+            "fret": 0,
+            "midi": 28
+          },
+          {
+            "t": 1.695,
+            "string": 4,
+            "fret": 5,
+            "midi": 33
+          }
+        ],
+        "screenshot": "10_converted_bass.png"
+      }
+    },
+    {
+      "id": "CONV-03",
+      "title": "Acordes batidos (C, Am, G): nenhuma nota inventada; viram cifras e a tela avisa o limite",
+      "status": "PASS",
+      "ms": 1072,
+      "evidence": {
+        "chords": [
+          "C",
+          "Am",
+          "G"
+        ],
+        "analysis": {
+          "method": "ONSET_MONOPHONIC",
+          "polyphonicSegments": 3,
+          "chordsFromAudio": 3,
+          "bpmEstimated": true,
+          "keyEstimated": false
+        },
+        "notice": "Como esta tablatura foi gerada: a conversão transcreve uma nota por vez (melodias, riffs, arpejos, linhas de baixo). Foram encontrados 3 trecho(s) com várias notas soando juntas (acordes batidos): eles não viraram notas na tablatura; viraram 3 cifra(s) lidas do áudio, na lista de acordes. Revise e e",
+        "screenshot": "11_converted_strum.png"
+      }
+    },
+    {
+      "id": "CONV-05",
+      "title": "Baixo com timbre de corda: linha com nota repetida (E1 E1 G1 A1 B1 A1 G1 E1) sai exata, sem harmônicos inventados",
+      "status": "PASS",
+      "ms": 900,
+      "evidence": {
+        "notes": [
+          28,
+          28,
+          31,
+          33,
+          35,
+          33,
+          31,
+          28
+        ]
+      }
+    },
+    {
+      "id": "CONV-06",
+      "title": "Acorde de Ré aberto (timbre de corda): nenhuma nota grave inventada; vira a cifra D",
+      "status": "PASS",
+      "ms": 792,
+      "evidence": {
+        "chords": [
+          "D"
+        ],
+        "analysis": {
+          "method": "ONSET_MONOPHONIC",
+          "polyphonicSegments": 1,
+          "chordsFromAudio": 1,
+          "bpmEstimated": false,
+          "keyEstimated": false
+        }
+      }
+    },
+    {
+      "id": "CONV-04",
+      "title": "Silêncio: mensagem clara, nenhuma música criada",
+      "status": "PASS",
+      "ms": 815,
+      "evidence": {
+        "songsBefore": 8,
+        "songsAfter": 8,
+        "screenshot": "12_converted_silence.png"
+      }
+    },
+    {
+      "id": "CONV-CLEAN",
+      "title": "Remove as músicas criadas nos casos de conversão",
+      "status": "PASS",
+      "ms": 91,
+      "evidence": {
+        "deleted": [
+          "song_1797375252879_38413ef28f6df0ec",
+          "song_1797375253879_1f651d444622c5e2",
+          "song_1797375254957_bafb7f701d304982",
+          "song_1797375255763_12dbcc438851ea21"
+        ]
+      }
+    },
+    {
+      "id": "TAB-01",
+      "title": "Tablatura convertida mostra notas no braço (corda/casa) e o clique numa casa identifica a nota e soa",
+      "status": "PASS",
+      "ms": 592,
+      "evidence": {
+        "identified": "Nota tocada: C4 — corda 2, casa 1",
+        "audio": {
+          "peakRms": 0.11425080139780422,
+          "outputs": 1,
+          "contexts": 1
+        },
+        "screenshot": "13_fretboard_click.png"
+      }
+    },
+    {
+      "id": "EDIT-01",
+      "title": "Edição: muda a casa de uma nota e a cifra de um acorde; adiciona acorde; salva",
+      "status": "PASS",
+      "ms": 500,
+      "evidence": {
+        "identifyNotice": "1 acorde(s) identificado(s) a partir das notas. Revise e salve.",
+        "chordsBeforeEdit": [
+          "C"
+        ],
+        "screenshot": "14_edited_saved.png"
+      }
+    },
+    {
+      "id": "PERSIST-01",
+      "title": "Depois do refresh do navegador, a nota e os acordes editados continuam (UI e servidor)",
+      "status": "PASS",
+      "ms": 736,
+      "evidence": {
+        "serverNote0": {
+          "timestamp": 0,
+          "stringNumber": 3,
+          "fret": 3,
+          "duration": 0.488
+        },
+        "serverChords": [
+          "Am",
+          "Am"
+        ],
+        "uiChords": [
+          "Am",
+          "Am"
+        ],
+        "screenshot": "15_after_refresh.png"
+      }
+    },
+    {
+      "id": "PLAY-01",
+      "title": "Play na tablatura da demo: sai áudio, o cursor anda e o braço mostra a nota que está tocando",
+      "status": "PASS",
+      "ms": 2487,
+      "evidence": {
+        "cursorAfter1600ms": 1.611,
+        "fretboardActive": [
+          {
+            "s": 2,
+            "f": 1
+          }
+        ],
+        "tabSoundingAtT": [
+          {
+            "s": 2,
+            "f": 1
+          }
+        ],
+        "audio": {
+          "peakRms": 0.10852082021971139,
+          "outputs": 2,
+          "contexts": 1
+        },
+        "screenshot": "16_playing_sync.png"
+      }
+    },
+    {
+      "id": "PLAY-02",
+      "title": "Pausa congela o cursor e silencia; retomar continua do mesmo ponto",
+      "status": "PASS",
+      "ms": 2783,
+      "evidence": {
+        "pausedAt": 1.771,
+        "afterWait": 1.771,
+        "silentPeakRms": 0,
+        "resumedTo": 2.368
+      }
+    },
+    {
+      "id": "PLAY-03",
+      "title": "Mudança de tempo: 0,5x faz o cursor andar na metade da velocidade, sem saltar",
+      "status": "PASS",
+      "ms": 2071,
+      "evidence": {
+        "measuredRate": 0.498,
+        "jumpOnChange": 0.012
+      }
+    },
+    {
+      "id": "PLAY-04",
+      "title": "Loop: com o loop ligado, o cursor volta ao início do trecho",
+      "status": "PASS",
+      "ms": 5820,
+      "evidence": {
+        "wrapped": true,
+        "tail": [
+          8.32,
+          8.43,
+          8.541,
+          8.639,
+          8.741,
+          8.84,
+          8.961,
+          3.049
+        ]
+      }
+    },
+    {
+      "id": "PLAY-05",
+      "title": "Volume do instrumento é real: em 0 % o play não gera sinal; em 100 % volta a soar",
+      "status": "PASS",
+      "ms": 2777,
+      "evidence": {
+        "rmsAt0": 0,
+        "rmsAt100": 0.031053708048755468
+      }
+    },
+    {
+      "id": "EXPORT-01",
+      "title": "Exporta a tablatura editada (.txt e .mid) e o arquivo contém a edição",
+      "status": "PASS",
+      "ms": 1269,
+      "evidence": {
+        "txtFile": "arpejo_c4_e4_g4_c5__guitar__completa.txt",
+        "txtHead": "=============================================================================\n ON TABS — TABLATURA MUSICAL PROFISSIONAL (VERSÃO COMPLETA)\n Título: arpejo_C4_E4_G4_C5 (guitar)\n Artista: Arquivo de Áudio\n Instrumento: Guitarra Elétrica (6 cordas)\n Afinação: E2 A2 D3 G3 B3 E4\n Andamento: 120 BPM | Duração: 2s\n Gerado por: OnTabs 2.0 (Inteligência Musical & Tablaturas)\n=============================================================================",
+        "midiBytes": 73,
+        "screenshot": "17_export_modal.png"
+      }
+    },
+    {
+      "id": "PLAYPAGE-01",
+      "title": "OnTabs Play de uma música abre o braço do instrumento por padrão e toca",
+      "status": "PASS",
+      "ms": 2043,
+      "evidence": {
+        "identified": "Nota tocada: G4 — corda 1, casa 3",
+        "audio": {
+          "peakRms": 0.4397647598087591,
+          "outputs": 4,
+          "contexts": 2
+        },
+        "screenshot": "18_play_fretboard.png"
+      }
+    },
+    {
+      "id": "SETLIST-01",
+      "title": "Repertório: cria, adiciona uma faixa da biblioteca, confere após refresh e exclui",
+      "status": "PASS",
+      "ms": 1696,
+      "evidence": {
+        "setlistId": "set_1797375279161_04d53c74",
+        "items": 1,
+        "deleted": 200,
+        "screenshot": "19_setlist_saved.png"
+      }
+    },
+    {
+      "id": "CLEAN-01",
+      "title": "Remove a música criada pela jornada (a conta demo volta ao estado anterior)",
+      "status": "PASS",
+      "ms": 26,
+      "evidence": {
+        "deleted": "song_1797375251596_09721d49e823de90"
+      }
+    },
+    {
+      "id": "AUTH-05",
+      "title": "Sair da conta pela interface e confirmar que as páginas e APIs voltam a ser bloqueadas",
+      "status": "PASS",
+      "ms": 1309,
+      "evidence": {
+        "afterLogoutUrl": "/login?next=%2Flibrary",
+        "songsStatus": 401,
+        "screenshot": "20_after_logout.png"
+      }
+    }
+  ],
+  "pageErrors": [],
+  "serverErrors": [],
+  "apiCalls": 178
+}

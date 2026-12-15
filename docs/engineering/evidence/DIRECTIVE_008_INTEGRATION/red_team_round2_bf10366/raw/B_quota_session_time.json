@@ -1,0 +1,193 @@
+[
+  {
+    "id": "Q00",
+    "desc": "free user entitlement after trial expiry",
+    "pass": null,
+    "evidence": {
+      "state": "TRIAL_EXPIRED",
+      "maxSongs": 1,
+      "analyses": 5
+    }
+  },
+  {
+    "id": "Q01",
+    "desc": "free plan: 2nd song blocked with SONG_LIMIT_REACHED and analysis quota not consumed",
+    "pass": true,
+    "evidence": {
+      "c1": 200,
+      "c2": 403,
+      "reason": "SONG_LIMIT_REACHED",
+      "analysesThisMonth": 1
+    }
+  },
+  {
+    "id": "Q02",
+    "desc": "free plan: importing a tab (creates song) blocked at limit",
+    "pass": true,
+    "evidence": {
+      "status": 403,
+      "body": {
+        "error": "Seu plano permite até 1 música na biblioteca (você tem 1). Apague uma música ou mude de plano para adicionar outra.",
+        "reasonCode": "SONG_LIMIT_REACHED",
+        "limit": 1,
+        "count": 1
+      }
+    }
+  },
+  {
+    "id": "Q03",
+    "desc": "free plan (maxSongs=1) cannot end up with more songs via visitor conversions + login reassignment",
+    "pass": true,
+    "evidence": {
+      "visitorConvertStatuses": [
+        200,
+        200,
+        200
+      ],
+      "songsBeforeLogin": 1,
+      "songsAfterLogin": 1,
+      "listedTotal": 1,
+      "limit": 1
+    }
+  },
+  {
+    "id": "Q03b",
+    "desc": "analysesThisMonth after visitor conversions reassigned (visitor conversions are not charged to the account quota)",
+    "pass": null,
+    "evidence": {
+      "analysesThisMonth": 1
+    }
+  },
+  {
+    "id": "Q04",
+    "desc": "4th anonymous conversion from same IP in a day -> 429 (default 3/day)",
+    "pass": true,
+    "evidence": 429
+  },
+  {
+    "id": "Q05",
+    "desc": "10 parallel converts by a free user at 0 songs create exactly 1 song",
+    "pass": true,
+    "evidence": {
+      "statuses": [
+        200,
+        403,
+        403,
+        403,
+        403,
+        403,
+        403,
+        403,
+        403,
+        403
+      ],
+      "songs": 1,
+      "analysesThisMonth": 1
+    }
+  },
+  {
+    "id": "Q06",
+    "desc": "idempotent replay does not create a 2nd song; same key different payload -> 409",
+    "pass": true,
+    "evidence": {
+      "i1": 200,
+      "i2": 200,
+      "i3": 409,
+      "songs": 1
+    }
+  },
+  {
+    "id": "Q07",
+    "desc": "free monthly analyses quota (5) enforced even when deleting songs to stay under song limit",
+    "pass": true,
+    "evidence": {
+      "statuses": [
+        200,
+        200,
+        200,
+        403,
+        403,
+        403
+      ],
+      "analysesThisMonth": 5
+    }
+  },
+  {
+    "id": "Q08",
+    "desc": "visitor single free use holds under 3 parallel requests with the same X-Visitor-Id",
+    "pass": true,
+    "evidence": {
+      "statuses": [
+        200,
+        403,
+        403
+      ],
+      "songsCreated": 1
+    }
+  },
+  {
+    "id": "T01",
+    "desc": "sliding renewal at day 29.5 is capped at createdAt+30d (DB and cookie Max-Age)",
+    "pass": true,
+    "evidence": {
+      "expiresAt": "2026-12-15T13:34:10.457Z",
+      "cap": "2026-12-15T13:34:10.457Z",
+      "cookieMaxAge": 43199
+    }
+  },
+  {
+    "id": "T02",
+    "desc": "session past expiry (31 days old) rejected and purged",
+    "pass": true,
+    "evidence": {
+      "status": 401
+    }
+  },
+  {
+    "id": "T03",
+    "desc": "legacy hashed session without csrfHash rejected; plaintext-stored legacy token rejected",
+    "pass": true,
+    "evidence": {
+      "hashedNoCsrf": 401,
+      "plaintext": 401
+    }
+  },
+  {
+    "id": "T04",
+    "desc": "rapid requests do not extend expiry (renewal at most hourly)",
+    "pass": true,
+    "evidence": {
+      "e0": "2026-12-22T01:34:11.417Z",
+      "e1": "2026-12-22T01:34:11.417Z"
+    }
+  },
+  {
+    "id": "H01",
+    "desc": "40 parallel registrations all persisted; DB is valid JSON; no .tmp leftovers; duplicate e-mail race yields 1 account",
+    "pass": true,
+    "evidence": {
+      "okRegs": 40,
+      "sameCount": 1,
+      "dupStatuses": [
+        201,
+        409,
+        409,
+        409,
+        409,
+        409,
+        409,
+        409,
+        409,
+        409
+      ]
+    }
+  },
+  {
+    "id": "H02",
+    "desc": "e-mail uniqueness is case-sensitive?",
+    "pass": null,
+    "evidence": {
+      "status": 409
+    }
+  }
+]

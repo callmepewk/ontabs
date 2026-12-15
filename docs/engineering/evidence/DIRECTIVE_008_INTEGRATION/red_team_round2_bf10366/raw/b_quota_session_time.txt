@@ -1,0 +1,16 @@
+NOTE Q00 free user entitlement after trial expiry
+PASS(held) Q01 free plan: 2nd song blocked with SONG_LIMIT_REACHED and analysis quota not consumed
+PASS(held) Q02 free plan: importing a tab (creates song) blocked at limit
+PASS(held) Q03 free plan (maxSongs=1) cannot end up with more songs via visitor conversions + login reassignment
+NOTE Q03b analysesThisMonth after visitor conversions reassigned (visitor conversions are not charged to the account quota)
+PASS(held) Q04 4th anonymous conversion from same IP in a day -> 429 (default 3/day)
+PASS(held) Q05 10 parallel converts by a free user at 0 songs create exactly 1 song
+PASS(held) Q06 idempotent replay does not create a 2nd song; same key different payload -> 409
+PASS(held) Q07 free monthly analyses quota (5) enforced even when deleting songs to stay under song limit
+PASS(held) Q08 visitor single free use holds under 3 parallel requests with the same X-Visitor-Id
+PASS(held) T01 sliding renewal at day 29.5 is capped at createdAt+30d (DB and cookie Max-Age)
+PASS(held) T02 session past expiry (31 days old) rejected and purged
+PASS(held) T03 legacy hashed session without csrfHash rejected; plaintext-stored legacy token rejected
+PASS(held) T04 rapid requests do not extend expiry (renewal at most hourly)
+PASS(held) H01 40 parallel registrations all persisted; DB is valid JSON; no .tmp leftovers; duplicate e-mail race yields 1 account
+NOTE H02 e-mail uniqueness is case-sensitive?

@@ -1,0 +1,15 @@
+{
+  "id": "WF-07",
+  "workflow": "restore-verify",
+  "status": "FAIL",
+  "startedAt": "2026-12-15T01:35:29.995Z",
+  "seconds": 0,
+  "details": {
+    "from": "/tmp/rt2-ops-jFKE/evil_d0bdeb",
+    "reason": "manifesto com caminho fora do backup",
+    "unsafePaths": [
+      "../escape_r2.txt"
+    ]
+  },
+  "evidenceDir": "../raw/D2_backup/opsout/2026-12-15T01-35-29-995Z_restore-verify"
+}

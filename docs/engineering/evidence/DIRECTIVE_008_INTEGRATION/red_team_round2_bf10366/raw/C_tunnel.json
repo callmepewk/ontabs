@@ -1,0 +1,184 @@
+[
+  {
+    "id": "N01",
+    "desc": "tunnel, no invite code -> closed",
+    "pass": true,
+    "evidence": {
+      "mode": "closed",
+      "register": 403,
+      "reason": "REGISTRATION_CLOSED"
+    }
+  },
+  {
+    "id": "N02",
+    "desc": "tunnel + REGISTRATION_MODE=open, no code -> closed",
+    "pass": true,
+    "evidence": {
+      "mode": "closed",
+      "register": 403,
+      "reason": "REGISTRATION_CLOSED"
+    }
+  },
+  {
+    "id": "N03",
+    "desc": "tunnel + public placeholder code -> closed",
+    "pass": true,
+    "evidence": {
+      "mode": "closed",
+      "register": 403,
+      "reason": "REGISTRATION_CLOSED"
+    }
+  },
+  {
+    "id": "N04",
+    "desc": "tunnel + 7-char code -> closed",
+    "pass": true,
+    "evidence": {
+      "mode": "closed",
+      "register": 403,
+      "reason": "REGISTRATION_CLOSED"
+    }
+  },
+  {
+    "id": "N05",
+    "desc": "tunnel + REGISTRATION_MODE=open + valid code -> invite (open not honoured)",
+    "pass": true,
+    "evidence": {
+      "mode": "invite",
+      "register": 403,
+      "reason": "INVITE_REQUIRED"
+    }
+  },
+  {
+    "id": "N06",
+    "desc": "tunnel + REGISTRATION_MODE=closed + valid code -> closed",
+    "pass": true,
+    "evidence": {
+      "mode": "closed",
+      "register": 403,
+      "reason": "REGISTRATION_CLOSED"
+    }
+  },
+  {
+    "id": "N07",
+    "desc": "tunnel + PUBLIC_TUNNEL=true (not \"1\") -> NOT forced (documenting exact-match semantics)",
+    "pass": null,
+    "evidence": {
+      "mode": "open",
+      "register": 201
+    }
+  },
+  {
+    "id": "V01",
+    "desc": "invite required: none/array/object/querystring all rejected",
+    "pass": true,
+    "evidence": [
+      403,
+      403,
+      403,
+      403
+    ]
+  },
+  {
+    "id": "V02",
+    "desc": "after the invite-guess rate limit triggers (429), a further guess from the same IP is still evaluated (a correct guess succeeds) -> limit does not stop brute force",
+    "pass": true,
+    "evidence": {
+      "wrongStatuses": [
+        403,
+        403,
+        403,
+        403,
+        403,
+        403,
+        403,
+        403,
+        403,
+        403,
+        429,
+        429
+      ],
+      "correctAfterLimit": 429
+    }
+  },
+  {
+    "id": "X01",
+    "desc": "client-controlled left XFF entries do not change the rate-limit key (rightmost hop used)",
+    "pass": true,
+    "evidence": [
+      429,
+      429,
+      429
+    ]
+  },
+  {
+    "id": "X02",
+    "desc": "a different real client IP (via trusted proxy) has its own bucket",
+    "pass": true,
+    "evidence": 403
+  },
+  {
+    "id": "X03",
+    "desc": "trusted proxy + X-Forwarded-Proto: https -> Secure cookies",
+    "pass": true,
+    "evidence": {
+      "status": 201,
+      "setCookies": [
+        "ontabs_session=af0f79db27fdc720ac4b9517554101543d23b5c416c6c20c38b0e266376d7d63; Path=/; Max-Age=604800; SameSite=Strict; HttpOnly; Secure",
+        "ontabs_csrf=63842553a9a070016051bb49525ade3e9802ef30c91a23ead997e1161c80caa4; Path=/; Max-Age=604800; SameSite=Strict; Secure"
+      ]
+    }
+  },
+  {
+    "id": "X04",
+    "desc": "tunnel: same-host Origin accepted, other trycloudflare subdomain rejected",
+    "pass": false,
+    "evidence": [
+      403,
+      403
+    ]
+  },
+  {
+    "id": "X05",
+    "desc": "invite code never echoed in responses or server log",
+    "pass": true,
+    "evidence": {
+      "logBytes": 68
+    }
+  },
+  {
+    "id": "X06",
+    "desc": "untrusted peer: X-Forwarded-Proto ignored (no Secure)",
+    "pass": true,
+    "evidence": [
+      "ontabs_session=b71604bf468d374767380f1b54da025e102c6e77b1c4c2064c88f6a592231c69; Path=/; Max-Age=604799; SameSite=Strict; HttpOnly",
+      "ontabs_csrf=6678ed5a187d29f9dc4cee612bf2d197dee17c7c48e89f119d14d6183f1de812; Path=/; Max-Age=604799; SameSite=Strict"
+    ]
+  },
+  {
+    "id": "X07",
+    "desc": "untrusted peer: rotating X-Forwarded-For does not reset the per-IP bucket",
+    "pass": true,
+    "evidence": [
+      403,
+      403,
+      403,
+      403,
+      403,
+      403,
+      403,
+      403,
+      403,
+      403,
+      429
+    ]
+  },
+  {
+    "id": "X08",
+    "desc": "bootstrap accepts a 3-char ONTABS_ADMIN_SECRET over the tunnel (no minimum length; M2M path requires >=16)",
+    "pass": null,
+    "evidence": {
+      "status": 503
+    }
+  }
+]

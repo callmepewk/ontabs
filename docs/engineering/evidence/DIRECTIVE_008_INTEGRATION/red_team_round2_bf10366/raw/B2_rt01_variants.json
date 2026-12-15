@@ -1,0 +1,153 @@
+[
+  {
+    "id": "R01-V1",
+    "desc": "free user at limit (1 song): login loop with 3 visitor libraries moves nothing",
+    "pass": true,
+    "evidence": {
+      "trace": [
+        200,
+        {
+          "songs": 0,
+          "keptWithVisitor": 1
+        },
+        200,
+        {
+          "songs": 0,
+          "keptWithVisitor": 1
+        },
+        200,
+        {
+          "songs": 0,
+          "keptWithVisitor": 1
+        }
+      ],
+      "songs": 1,
+      "analyses": 1
+    }
+  },
+  {
+    "id": "R01-V2",
+    "desc": "adopt/delete loop: adoptions stop when analyses quota (5) is exhausted and each adoption is charged",
+    "pass": true,
+    "evidence": {
+      "movedPerLogin": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "analysesThisMonth": 5,
+      "analysesMonth": "2026-12"
+    }
+  },
+  {
+    "id": "R01-V2b",
+    "desc": "after adoptions used the quota, a normal convert is refused (403)",
+    "pass": true,
+    "evidence": 403
+  },
+  {
+    "id": "R01-V3",
+    "desc": "10 concurrent logins with 10 visitor libraries: free user ends with <=1 song and analyses == songs moved",
+    "pass": true,
+    "evidence": {
+      "statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "moved": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "songs": 1,
+      "analyses": 1
+    }
+  },
+  {
+    "id": "R01-V4",
+    "desc": "month rollover: old-month count ignored, adoption charged as 1 in the current month",
+    "pass": true,
+    "evidence": {
+      "visitorContent": {
+        "songs": 1,
+        "keptWithVisitor": 0
+      },
+      "analysesThisMonth": 1,
+      "analysesMonth": "2026-12"
+    }
+  },
+  {
+    "id": "R01-V4b",
+    "desc": "free user with 0 songs but quota exhausted this month: nothing adopted",
+    "pass": true,
+    "evidence": {
+      "visitorContent": {
+        "songs": 0,
+        "keptWithVisitor": 1
+      }
+    }
+  },
+  {
+    "id": "R01-V5",
+    "desc": "trial user with 60/60 analyses: nothing adopted",
+    "pass": true,
+    "evidence": {
+      "visitorContent": {
+        "songs": 0,
+        "keptWithVisitor": 1
+      }
+    }
+  },
+  {
+    "id": "R01-V5b",
+    "desc": "trial user with room: adopted and charged 1 analysis",
+    "pass": true,
+    "evidence": {
+      "visitorContent": {
+        "songs": 1,
+        "keptWithVisitor": 0
+      },
+      "analyses": 1
+    }
+  },
+  {
+    "id": "R01-V6",
+    "desc": "register adopts visitor song and charges analysis",
+    "pass": true,
+    "evidence": {
+      "visitorContent": {
+        "songs": 1,
+        "keptWithVisitor": 0
+      },
+      "analyses": 1
+    }
+  },
+  {
+    "id": "R01-V7",
+    "desc": "excess stays with the visitor (nothing deleted)",
+    "pass": true,
+    "evidence": {
+      "keptWithVisitor_r2b": 1
+    }
+  }
+]

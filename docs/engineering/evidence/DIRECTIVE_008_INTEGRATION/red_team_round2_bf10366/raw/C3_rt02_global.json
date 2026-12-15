@@ -1,0 +1,28 @@
+[
+  {
+    "id": "R02-G1",
+    "desc": "distributed guessing (11 IPs x 10) is capped at 100 evaluated wrong guesses/hour globally",
+    "pass": true,
+    "evidence": {
+      "403": 100,
+      "429": 10
+    }
+  },
+  {
+    "id": "R02-G2",
+    "desc": "side effect: after the global cap, a legitimate invitee with the CORRECT code from a fresh IP is refused (429) until the hour window rolls (invite DoS by anyone who can reach the tunnel)",
+    "pass": null,
+    "evidence": {
+      "status": 429,
+      "reason": "INVITE_RATE_LIMITED"
+    }
+  },
+  {
+    "id": "R02-G3",
+    "desc": "requests without inviteCode while globally blocked",
+    "pass": null,
+    "evidence": {
+      "status": 429
+    }
+  }
+]

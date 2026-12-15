@@ -1,0 +1,2 @@
+foreign created at t+8s; vitest running: yes
+vitest_exit=0

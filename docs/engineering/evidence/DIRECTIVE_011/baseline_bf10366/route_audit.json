@@ -1,0 +1,1171 @@
+{
+  "base": "http://127.0.0.1:3201",
+  "registerStatus": 201,
+  "anon": [
+    {
+      "route": "/",
+      "url": "/",
+      "title": "OnTabs",
+      "h1": [
+        "Da gravação à tablatura, com digitação pensada para o braço e prática guiada."
+      ],
+      "h2": [
+        "Por que o OnTabs é diferente?",
+        "Instrumentos suportados",
+        "Como Funciona o Fluxo Soberano",
+        "Planos Claros & Sem Pegadinhas",
+        "Perguntas Frequentes",
+        "Pronto para elevar seu estudo musical?"
+      ],
+      "buttons": [
+        "Entrar",
+        "Começar Grátis",
+        "Experimentar Análise Grátis →",
+        "Explorar Catálogo Público",
+        "▶ Tocar Arpejo Demo",
+        "🎸 Guitarra",
+        "🎻 Contrabaixo",
+        "Cadastrar Grátis",
+        "Ativar 7 Dias Grátis",
+        "Conhecer Estúdio",
+        "Criar Conta Gratuita →"
+      ],
+      "inputs": [],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 4440,
+      "bodyStart": "ONTABS Recursos Instrumentos Como Funciona Planos FAQ Biblioteca Entrar Começar Grátis Da gravação à tablatura, com digitação pensada para o braço e prática guiada. Vá além de conversores automáticos rasos. Isole guitarras solo e base, adapte arranjos para contrabaixo e saxofone, refine sua execução",
+      "errors": [],
+      "failed": [],
+      "apis": [
+        "200 GET /api/entitlement/status"
+      ],
+      "shot": "anon__.png"
+    },
+    {
+      "route": "/converter",
+      "url": "/converter",
+      "title": "OnTabs",
+      "h1": [
+        "Converter Música em Tablatura"
+      ],
+      "h2": [],
+      "buttons": [
+        "🎸Guitarra",
+        "🪕Violão",
+        "🎻Baixo",
+        "🌴Ukulele",
+        "Abrir demonstração no Play",
+        "Validar Link"
+      ],
+      "inputs": [
+        "file",
+        "text"
+      ],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 997,
+      "bodyStart": "Converter Música em Tablatura Envie seu áudio e nosso motor musical analisa ritmo, BPM, tonalidade, acordes e dedilhados para gerar tablaturas reais. Uso Gratuito Disponível: você pode realizar 1 análise completa sem cadastro. Instrumento de Destino 🎸Guitarra 🪕Violão 🎻Baixo 🌴Ukulele Upload de Ar",
+      "errors": [],
+      "failed": [],
+      "apis": [
+        "200 GET /api/entitlement/status",
+        "200 GET /api/entitlement/status"
+      ],
+      "shot": "anon__converter.png"
+    },
+    {
+      "route": "/app/importar",
+      "url": "/app/importar",
+      "title": "OnTabs",
+      "h1": [
+        "Converter Música em Tablatura"
+      ],
+      "h2": [],
+      "buttons": [
+        "🎸Guitarra",
+        "🪕Violão",
+        "🎻Baixo",
+        "🌴Ukulele",
+        "Abrir demonstração no Play",
+        "Validar Link"
+      ],
+      "inputs": [
+        "file",
+        "text"
+      ],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 997,
+      "bodyStart": "Converter Música em Tablatura Envie seu áudio e nosso motor musical analisa ritmo, BPM, tonalidade, acordes e dedilhados para gerar tablaturas reais. Uso Gratuito Disponível: você pode realizar 1 análise completa sem cadastro. Instrumento de Destino 🎸Guitarra 🪕Violão 🎻Baixo 🌴Ukulele Upload de Ar",
+      "errors": [],
+      "failed": [],
+      "apis": [
+        "200 GET /api/entitlement/status",
+        "200 GET /api/entitlement/status"
+      ],
+      "shot": "anon__app_importar.png"
+    },
+    {
+      "route": "/play",
+      "url": "/play",
+      "title": "OnTabs",
+      "h1": [
+        "OnTabs Play — Highway Rítmica"
+      ],
+      "h2": [
+        "⚙️ Treino Rápido (demonstração)"
+      ],
+      "buttons": [
+        "📚 Ver Todas na Biblioteca",
+        "Todas as Músicas (0)",
+        "🇧🇷 MPB Brasileiro",
+        "🎸 Rock (Stones, Floyd, Beatles)",
+        "✨ Cozy Neo-Soul (Common Saints, Khruangbin)",
+        "⚙️ Demonstrações",
+        "Limpar Filtros",
+        "▶ Iniciar Médio (130 BPM)",
+        "🔥 Iniciar Expert (Alta Densidade)"
+      ],
+      "inputs": [
+        "text"
+      ],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 754,
+      "bodyStart": "🎸 OnTabs Play — Highway Rítmica Jogue na pista 5 lanes com áudio harmônico sincronizado, feedback visual de impacto e controles de teclado e gamepad. 📚 Ver Todas na Biblioteca Todas as Músicas (0) 🇧🇷 MPB Brasileiro 🎸 Rock (Stones, Floyd, Beatles) ✨ Cozy Neo-Soul (Common Saints, Khruangbin) ⚙️ D",
+      "errors": [],
+      "failed": [],
+      "apis": [
+        "200 GET /api/songs?page=1&pageSize=50",
+        "200 GET /api/entitlement/status"
+      ],
+      "shot": "anon__play.png"
+    },
+    {
+      "route": "/play/song_thee_sacred_souls_its_our_love",
+      "url": "/play/song_thee_sacred_souls_its_our_love",
+      "title": "OnTabs",
+      "h1": [],
+      "h2": [
+        "Recurso Indisponível"
+      ],
+      "buttons": [
+        "Ver Músicas do Jogo",
+        "Ir para a Biblioteca"
+      ],
+      "inputs": [],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 129,
+      "bodyStart": "⚠️ Recurso Indisponível Música ou tablatura solicitada não foi encontrada no catálogo. Ver Músicas do Jogo Ir para a Biblioteca",
+      "errors": [
+        "console: Failed to load resource: the server responded with a status of 451 (Unavailable For Legal Reasons)"
+      ],
+      "failed": [
+        "451 /api/songs/song_thee_sacred_souls_its_our_love"
+      ],
+      "apis": [
+        "200 GET /api/entitlement/status",
+        "451 GET /api/songs/song_thee_sacred_souls_its_our_love",
+        "200 GET /api/songs?page=1&pageSize=50"
+      ],
+      "shot": "anon__play_song_thee_sacred_souls_its_our_love.png"
+    },
+    {
+      "route": "/library",
+      "url": "/library",
+      "title": "OnTabs",
+      "h1": [
+        "Biblioteca & Repertório"
+      ],
+      "h2": [],
+      "buttons": [
+        "+ Nova Análise Musical",
+        "Meu Repertório & Análises 0",
+        "Obras de licença livre (domínio público e Creative Commons) Obras",
+        "🎧 Demonstrador de timbres Áudio sintetizado",
+        "Ouvir faixas sintetizadas isoladas",
+        "🎵 Todas as Músicas",
+        "🎸 Guitarra Elétrica",
+        "🎻 Contrabaixo",
+        "🪕 Violão Acústico",
+        "⏱️ Recentes",
+        "Buscar",
+        "6",
+        "12",
+        "24",
+        "▦ Grade",
+        "☰ Lista",
+        "Tocar demonstração (sintetizada)",
+        "Processar Áudio no Conversor"
+      ],
+      "inputs": [
+        "text"
+      ],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 1109,
+      "bodyStart": "Biblioteca & Repertório 0 músicas disponíveis para estudo, transcrição e gameplay. + Nova Análise Musical Meu Repertório & Análises 0 Obras de licença livre (domínio público e Creative Commons) Obras 🎧 Demonstrador de timbres Áudio sintetizado 🧭 Guia Rápido de Estudo e Navegação OnTabs 2.0 🔍 Enco",
+      "errors": [],
+      "failed": [],
+      "apis": [
+        "200 GET /api/entitlement/status",
+        "200 GET /api/songs?page=1&pageSize=6"
+      ],
+      "shot": "anon__library.png"
+    },
+    {
+      "route": "/app/biblioteca",
+      "url": "/app/biblioteca",
+      "title": "OnTabs",
+      "h1": [
+        "Biblioteca & Repertório"
+      ],
+      "h2": [],
+      "buttons": [
+        "+ Nova Análise Musical",
+        "Meu Repertório & Análises 0",
+        "Obras de licença livre (domínio público e Creative Commons) Obras",
+        "🎧 Demonstrador de timbres Áudio sintetizado",
+        "Ouvir faixas sintetizadas isoladas",
+        "🎵 Todas as Músicas",
+        "🎸 Guitarra Elétrica",
+        "🎻 Contrabaixo",
+        "🪕 Violão Acústico",
+        "⏱️ Recentes",
+        "Buscar",
+        "6",
+        "12",
+        "24",
+        "▦ Grade",
+        "☰ Lista",
+        "Tocar demonstração (sintetizada)",
+        "Processar Áudio no Conversor"
+      ],
+      "inputs": [
+        "text"
+      ],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 1109,
+      "bodyStart": "Biblioteca & Repertório 0 músicas disponíveis para estudo, transcrição e gameplay. + Nova Análise Musical Meu Repertório & Análises 0 Obras de licença livre (domínio público e Creative Commons) Obras 🎧 Demonstrador de timbres Áudio sintetizado 🧭 Guia Rápido de Estudo e Navegação OnTabs 2.0 🔍 Enco",
+      "errors": [],
+      "failed": [],
+      "apis": [
+        "200 GET /api/entitlement/status",
+        "200 GET /api/songs?page=1&pageSize=6"
+      ],
+      "shot": "anon__app_biblioteca.png"
+    },
+    {
+      "route": "/setlists",
+      "url": "/setlists",
+      "title": "OnTabs",
+      "h1": [
+        "Repertórios & Ensaios ao Vivo"
+      ],
+      "h2": [
+        "Nenhum repertório cadastrado ainda"
+      ],
+      "buttons": [
+        "+ Novo Repertório",
+        "+ Criar Primeiro Repertório"
+      ],
+      "inputs": [],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 357,
+      "bodyStart": "Repertórios & Ensaios ao Vivo Coordenação de setlists de banda, transições de afinação e anotações de palco em tempo real. + Novo Repertório 📋 Nenhum repertório cadastrado ainda Crie o primeiro repertório para organizar músicas da sua biblioteca, monitorar trocas de afinação no palco e sincronizar ",
+      "errors": [],
+      "failed": [],
+      "apis": [
+        "200 GET /api/setlists",
+        "200 GET /api/entitlement/status",
+        "200 GET /api/songs?page=1&pageSize=50"
+      ],
+      "shot": "anon__setlists.png"
+    },
+    {
+      "route": "/app/setlists",
+      "url": "/app/setlists",
+      "title": "OnTabs",
+      "h1": [
+        "Repertórios & Ensaios ao Vivo"
+      ],
+      "h2": [
+        "Nenhum repertório cadastrado ainda"
+      ],
+      "buttons": [
+        "+ Novo Repertório",
+        "+ Criar Primeiro Repertório"
+      ],
+      "inputs": [],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 357,
+      "bodyStart": "Repertórios & Ensaios ao Vivo Coordenação de setlists de banda, transições de afinação e anotações de palco em tempo real. + Novo Repertório 📋 Nenhum repertório cadastrado ainda Crie o primeiro repertório para organizar músicas da sua biblioteca, monitorar trocas de afinação no palco e sincronizar ",
+      "errors": [],
+      "failed": [],
+      "apis": [
+        "200 GET /api/entitlement/status",
+        "200 GET /api/setlists",
+        "200 GET /api/songs?page=1&pageSize=50"
+      ],
+      "shot": "anon__app_setlists.png"
+    },
+    {
+      "route": "/tab/tab_thee_sacred_souls_its_our_love",
+      "url": "/tab/tab_thee_sacred_souls_its_our_love",
+      "title": "OnTabs",
+      "h1": [],
+      "h2": [
+        "Tablatura indisponível"
+      ],
+      "buttons": [
+        "Voltar para a biblioteca"
+      ],
+      "inputs": [],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 179,
+      "bodyStart": "🔒 Tablatura indisponível \"STUDY_AND_TAB_FAIR_USE\" não é uma concessão de licença; sem licença documentada para composição, letra, gravação e tablatura. Voltar para a biblioteca",
+      "errors": [
+        "console: Failed to load resource: the server responded with a status of 451 (Unavailable For Legal Reasons)"
+      ],
+      "failed": [
+        "451 /api/tabs/tab_thee_sacred_souls_its_our_love"
+      ],
+      "apis": [
+        "200 GET /api/entitlement/status",
+        "451 GET /api/tabs/tab_thee_sacred_souls_its_our_love"
+      ],
+      "shot": "anon__tab_tab_thee_sacred_souls_its_our_love.png"
+    },
+    {
+      "route": "/app/tab/tab_thee_sacred_souls_its_our_love",
+      "url": "/app/tab/tab_thee_sacred_souls_its_our_love",
+      "title": "OnTabs",
+      "h1": [],
+      "h2": [
+        "Tablatura indisponível"
+      ],
+      "buttons": [
+        "Voltar para a biblioteca"
+      ],
+      "inputs": [],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 179,
+      "bodyStart": "🔒 Tablatura indisponível \"STUDY_AND_TAB_FAIR_USE\" não é uma concessão de licença; sem licença documentada para composição, letra, gravação e tablatura. Voltar para a biblioteca",
+      "errors": [
+        "console: Failed to load resource: the server responded with a status of 451 (Unavailable For Legal Reasons)"
+      ],
+      "failed": [
+        "451 /api/tabs/tab_thee_sacred_souls_its_our_love"
+      ],
+      "apis": [
+        "200 GET /api/entitlement/status",
+        "451 GET /api/tabs/tab_thee_sacred_souls_its_our_love"
+      ],
+      "shot": "anon__app_tab_tab_thee_sacred_souls_its_our_love.png"
+    },
+    {
+      "route": "/planos",
+      "url": "/planos",
+      "title": "OnTabs",
+      "h1": [
+        "Planos e Assinaturas"
+      ],
+      "h2": [],
+      "buttons": [
+        "Plano Atual",
+        "Escolher Plano",
+        "Escolher Plano"
+      ],
+      "inputs": [],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 900,
+      "bodyStart": "← Voltar para o início Planos e Assinaturas O OnTabs é utilizável gratuitamente. Os planos Pro e Premium ampliam os recursos, cotas e ferramentas de estudo. Iniciante (Free) Grátis 1 música na biblioteca 5 análises por mês Afinações padrão 5 análises por mês Até 1 músicas salvas Plano Atual Músico P",
+      "errors": [],
+      "failed": [],
+      "apis": [
+        "200 GET /api/entitlement/status",
+        "200 GET /api/plans",
+        "200 GET /api/entitlement/status"
+      ],
+      "shot": "anon__planos.png"
+    },
+    {
+      "route": "/login",
+      "url": "/login",
+      "title": "OnTabs",
+      "h1": [
+        "Entrar no OnTabs"
+      ],
+      "h2": [],
+      "buttons": [
+        "Entrar"
+      ],
+      "inputs": [
+        "email",
+        "password"
+      ],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 149,
+      "bodyStart": "Entrar no OnTabs Acesse suas tablaturas, músicas salvas e histórico de treino. E-mail Senha Entrar Ainda não tem conta? Criar conta (7 dias grátis)",
+      "errors": [],
+      "failed": [],
+      "apis": [
+        "200 GET /api/entitlement/status"
+      ],
+      "shot": "anon__login.png"
+    },
+    {
+      "route": "/register",
+      "url": "/register",
+      "title": "OnTabs",
+      "h1": [
+        "Comece Grátis no OnTabs"
+      ],
+      "h2": [],
+      "buttons": [
+        "Ativar 7 Dias Grátis"
+      ],
+      "inputs": [
+        "text",
+        "email",
+        "password"
+      ],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 330,
+      "bodyStart": "Comece Grátis no OnTabs Crie sua conta e aproveite 7 dias de Trial Pro completo sem compromisso. ✨ Acesso total ao OnTabs Play, detecção de notas, afinações alternativas e biblioteca estendida liberados no seu período de teste. Nome ou Apelido E-mail Senha (mínimo 8 caracteres) Ativar 7 Dias Grátis ",
+      "errors": [],
+      "failed": [],
+      "apis": [
+        "200 GET /api/entitlement/status",
+        "200 GET /api/auth/registration-mode"
+      ],
+      "shot": "anon__register.png"
+    },
+    {
+      "route": "/settings",
+      "url": "/settings",
+      "title": "OnTabs",
+      "h1": [
+        "Configurações"
+      ],
+      "h2": [
+        "Áudio & Reprodução",
+        "Controles do OnTabs Play",
+        "Acessibilidade"
+      ],
+      "buttons": [
+        "Restaurar Padrões",
+        "Desativado"
+      ],
+      "inputs": [
+        "range",
+        "text",
+        "text",
+        "text",
+        "text",
+        "text"
+      ],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 586,
+      "bodyStart": "Configurações Modo Anônimo (Navegador) Preferências locais de reprodução, acessibilidade e controles do OnTabs Play. Restaurar Padrões Áudio & Reprodução Volume do sintetizador e do áudio que você enviou. 80% Mudo (0%) Padrão (80%) Máximo (100%) Controles do OnTabs Play Mapeamento de teclas para as ",
+      "errors": [],
+      "failed": [],
+      "apis": [
+        "200 GET /api/entitlement/status"
+      ],
+      "shot": "anon__settings.png"
+    },
+    {
+      "route": "/configuracoes",
+      "url": "/configuracoes",
+      "title": "OnTabs",
+      "h1": [
+        "Configurações"
+      ],
+      "h2": [
+        "Áudio & Reprodução",
+        "Controles do OnTabs Play",
+        "Acessibilidade"
+      ],
+      "buttons": [
+        "Restaurar Padrões",
+        "Desativado"
+      ],
+      "inputs": [
+        "range",
+        "text",
+        "text",
+        "text",
+        "text",
+        "text"
+      ],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 586,
+      "bodyStart": "Configurações Modo Anônimo (Navegador) Preferências locais de reprodução, acessibilidade e controles do OnTabs Play. Restaurar Padrões Áudio & Reprodução Volume do sintetizador e do áudio que você enviou. 80% Mudo (0%) Padrão (80%) Máximo (100%) Controles do OnTabs Play Mapeamento de teclas para as ",
+      "errors": [],
+      "failed": [],
+      "apis": [
+        "200 GET /api/entitlement/status"
+      ],
+      "shot": "anon__configuracoes.png"
+    },
+    {
+      "route": "/rota-inexistente",
+      "url": "/rota-inexistente",
+      "title": "OnTabs",
+      "h1": [],
+      "h2": [],
+      "buttons": [],
+      "inputs": [],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 0,
+      "bodyStart": "",
+      "errors": [],
+      "failed": [],
+      "apis": [
+        "200 GET /api/entitlement/status"
+      ],
+      "shot": "anon__rota_inexistente.png"
+    }
+  ],
+  "auth": [
+    {
+      "route": "/",
+      "url": "/",
+      "title": "OnTabs",
+      "h1": [
+        "Da gravação à tablatura, com digitação pensada para o braço e prática guiada."
+      ],
+      "h2": [
+        "Por que o OnTabs é diferente?",
+        "Instrumentos suportados",
+        "Como Funciona o Fluxo Soberano",
+        "Planos Claros & Sem Pegadinhas",
+        "Perguntas Frequentes",
+        "Pronto para elevar seu estudo musical?"
+      ],
+      "buttons": [
+        "Entrar",
+        "Começar Grátis",
+        "Experimentar Análise Grátis →",
+        "Explorar Catálogo Público",
+        "▶ Tocar Arpejo Demo",
+        "🎸 Guitarra",
+        "🎻 Contrabaixo",
+        "Cadastrar Grátis",
+        "Ativar 7 Dias Grátis",
+        "Conhecer Estúdio",
+        "Criar Conta Gratuita →"
+      ],
+      "inputs": [],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 4440,
+      "bodyStart": "ONTABS Recursos Instrumentos Como Funciona Planos FAQ Biblioteca Entrar Começar Grátis Da gravação à tablatura, com digitação pensada para o braço e prática guiada. Vá além de conversores automáticos rasos. Isole guitarras solo e base, adapte arranjos para contrabaixo e saxofone, refine sua execução",
+      "errors": [],
+      "failed": [],
+      "apis": [
+        "200 GET /api/auth/me",
+        "200 GET /api/entitlement/status"
+      ],
+      "shot": "auth__.png"
+    },
+    {
+      "route": "/converter",
+      "url": "/converter",
+      "title": "OnTabs",
+      "h1": [
+        "Converter Música em Tablatura"
+      ],
+      "h2": [],
+      "buttons": [
+        "🎸Guitarra",
+        "🪕Violão",
+        "🎻Baixo",
+        "🌴Ukulele",
+        "Abrir demonstração no Play",
+        "Validar Link"
+      ],
+      "inputs": [
+        "file",
+        "text"
+      ],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 990,
+      "bodyStart": "Converter Música em Tablatura Envie seu áudio e nosso motor musical analisa ritmo, BPM, tonalidade, acordes e dedilhados para gerar tablaturas reais. Trial Pro Ativo: 168 horas restantes no seu teste gratuito de 7 dias. Instrumento de Destino 🎸Guitarra 🪕Violão 🎻Baixo 🌴Ukulele Upload de Arquivo d",
+      "errors": [],
+      "failed": [],
+      "apis": [
+        "200 GET /api/auth/me",
+        "200 GET /api/entitlement/status",
+        "200 GET /api/entitlement/status"
+      ],
+      "shot": "auth__converter.png"
+    },
+    {
+      "route": "/app/importar",
+      "url": "/app/importar",
+      "title": "OnTabs",
+      "h1": [
+        "Converter Música em Tablatura"
+      ],
+      "h2": [],
+      "buttons": [
+        "🎸Guitarra",
+        "🪕Violão",
+        "🎻Baixo",
+        "🌴Ukulele",
+        "Abrir demonstração no Play",
+        "Validar Link"
+      ],
+      "inputs": [
+        "file",
+        "text"
+      ],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 990,
+      "bodyStart": "Converter Música em Tablatura Envie seu áudio e nosso motor musical analisa ritmo, BPM, tonalidade, acordes e dedilhados para gerar tablaturas reais. Trial Pro Ativo: 168 horas restantes no seu teste gratuito de 7 dias. Instrumento de Destino 🎸Guitarra 🪕Violão 🎻Baixo 🌴Ukulele Upload de Arquivo d",
+      "errors": [],
+      "failed": [],
+      "apis": [
+        "200 GET /api/auth/me",
+        "200 GET /api/entitlement/status",
+        "200 GET /api/entitlement/status"
+      ],
+      "shot": "auth__app_importar.png"
+    },
+    {
+      "route": "/play",
+      "url": "/play",
+      "title": "OnTabs",
+      "h1": [
+        "OnTabs Play — Highway Rítmica"
+      ],
+      "h2": [
+        "⚙️ Treino Rápido (demonstração)"
+      ],
+      "buttons": [
+        "📚 Ver Todas na Biblioteca",
+        "Todas as Músicas (0)",
+        "🇧🇷 MPB Brasileiro",
+        "🎸 Rock (Stones, Floyd, Beatles)",
+        "✨ Cozy Neo-Soul (Common Saints, Khruangbin)",
+        "⚙️ Demonstrações",
+        "Limpar Filtros",
+        "▶ Iniciar Médio (130 BPM)",
+        "🔥 Iniciar Expert (Alta Densidade)"
+      ],
+      "inputs": [
+        "text"
+      ],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 754,
+      "bodyStart": "🎸 OnTabs Play — Highway Rítmica Jogue na pista 5 lanes com áudio harmônico sincronizado, feedback visual de impacto e controles de teclado e gamepad. 📚 Ver Todas na Biblioteca Todas as Músicas (0) 🇧🇷 MPB Brasileiro 🎸 Rock (Stones, Floyd, Beatles) ✨ Cozy Neo-Soul (Common Saints, Khruangbin) ⚙️ D",
+      "errors": [],
+      "failed": [],
+      "apis": [
+        "200 GET /api/auth/me",
+        "200 GET /api/songs?page=1&pageSize=50",
+        "200 GET /api/entitlement/status"
+      ],
+      "shot": "auth__play.png"
+    },
+    {
+      "route": "/play/song_thee_sacred_souls_its_our_love",
+      "url": "/play/song_thee_sacred_souls_its_our_love",
+      "title": "OnTabs",
+      "h1": [],
+      "h2": [
+        "Recurso Indisponível"
+      ],
+      "buttons": [
+        "Ver Músicas do Jogo",
+        "Ir para a Biblioteca"
+      ],
+      "inputs": [],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 129,
+      "bodyStart": "⚠️ Recurso Indisponível Música ou tablatura solicitada não foi encontrada no catálogo. Ver Músicas do Jogo Ir para a Biblioteca",
+      "errors": [
+        "console: Failed to load resource: the server responded with a status of 451 (Unavailable For Legal Reasons)"
+      ],
+      "failed": [
+        "451 /api/songs/song_thee_sacred_souls_its_our_love"
+      ],
+      "apis": [
+        "200 GET /api/auth/me",
+        "451 GET /api/songs/song_thee_sacred_souls_its_our_love",
+        "200 GET /api/entitlement/status",
+        "200 GET /api/songs?page=1&pageSize=50"
+      ],
+      "shot": "auth__play_song_thee_sacred_souls_its_our_love.png"
+    },
+    {
+      "route": "/library",
+      "url": "/library",
+      "title": "OnTabs",
+      "h1": [
+        "Biblioteca & Repertório"
+      ],
+      "h2": [],
+      "buttons": [
+        "+ Nova Análise Musical",
+        "Meu Repertório & Análises 0",
+        "Obras de licença livre (domínio público e Creative Commons) Obras",
+        "🎧 Demonstrador de timbres Áudio sintetizado",
+        "Ouvir faixas sintetizadas isoladas",
+        "🎵 Todas as Músicas",
+        "🎸 Guitarra Elétrica",
+        "🎻 Contrabaixo",
+        "🪕 Violão Acústico",
+        "⏱️ Recentes",
+        "Buscar",
+        "6",
+        "12",
+        "24",
+        "▦ Grade",
+        "☰ Lista",
+        "Tocar demonstração (sintetizada)",
+        "Processar Áudio no Conversor"
+      ],
+      "inputs": [
+        "text"
+      ],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 1109,
+      "bodyStart": "Biblioteca & Repertório 0 músicas disponíveis para estudo, transcrição e gameplay. + Nova Análise Musical Meu Repertório & Análises 0 Obras de licença livre (domínio público e Creative Commons) Obras 🎧 Demonstrador de timbres Áudio sintetizado 🧭 Guia Rápido de Estudo e Navegação OnTabs 2.0 🔍 Enco",
+      "errors": [],
+      "failed": [],
+      "apis": [
+        "200 GET /api/auth/me",
+        "200 GET /api/entitlement/status",
+        "200 GET /api/songs?page=1&pageSize=6"
+      ],
+      "shot": "auth__library.png"
+    },
+    {
+      "route": "/app/biblioteca",
+      "url": "/app/biblioteca",
+      "title": "OnTabs",
+      "h1": [
+        "Biblioteca & Repertório"
+      ],
+      "h2": [],
+      "buttons": [
+        "+ Nova Análise Musical",
+        "Meu Repertório & Análises 0",
+        "Obras de licença livre (domínio público e Creative Commons) Obras",
+        "🎧 Demonstrador de timbres Áudio sintetizado",
+        "Ouvir faixas sintetizadas isoladas",
+        "🎵 Todas as Músicas",
+        "🎸 Guitarra Elétrica",
+        "🎻 Contrabaixo",
+        "🪕 Violão Acústico",
+        "⏱️ Recentes",
+        "Buscar",
+        "6",
+        "12",
+        "24",
+        "▦ Grade",
+        "☰ Lista",
+        "Tocar demonstração (sintetizada)",
+        "Processar Áudio no Conversor"
+      ],
+      "inputs": [
+        "text"
+      ],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 1109,
+      "bodyStart": "Biblioteca & Repertório 0 músicas disponíveis para estudo, transcrição e gameplay. + Nova Análise Musical Meu Repertório & Análises 0 Obras de licença livre (domínio público e Creative Commons) Obras 🎧 Demonstrador de timbres Áudio sintetizado 🧭 Guia Rápido de Estudo e Navegação OnTabs 2.0 🔍 Enco",
+      "errors": [],
+      "failed": [],
+      "apis": [
+        "200 GET /api/auth/me",
+        "200 GET /api/entitlement/status",
+        "200 GET /api/songs?page=1&pageSize=6"
+      ],
+      "shot": "auth__app_biblioteca.png"
+    },
+    {
+      "route": "/setlists",
+      "url": "/setlists",
+      "title": "OnTabs",
+      "h1": [
+        "Repertórios & Ensaios ao Vivo"
+      ],
+      "h2": [
+        "Nenhum repertório cadastrado ainda"
+      ],
+      "buttons": [
+        "+ Novo Repertório",
+        "+ Criar Primeiro Repertório"
+      ],
+      "inputs": [],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 357,
+      "bodyStart": "Repertórios & Ensaios ao Vivo Coordenação de setlists de banda, transições de afinação e anotações de palco em tempo real. + Novo Repertório 📋 Nenhum repertório cadastrado ainda Crie o primeiro repertório para organizar músicas da sua biblioteca, monitorar trocas de afinação no palco e sincronizar ",
+      "errors": [],
+      "failed": [],
+      "apis": [
+        "200 GET /api/auth/me",
+        "200 GET /api/entitlement/status",
+        "200 GET /api/setlists",
+        "200 GET /api/songs?page=1&pageSize=50"
+      ],
+      "shot": "auth__setlists.png"
+    },
+    {
+      "route": "/app/setlists",
+      "url": "/app/setlists",
+      "title": "OnTabs",
+      "h1": [
+        "Repertórios & Ensaios ao Vivo"
+      ],
+      "h2": [
+        "Nenhum repertório cadastrado ainda"
+      ],
+      "buttons": [
+        "+ Novo Repertório",
+        "+ Criar Primeiro Repertório"
+      ],
+      "inputs": [],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 357,
+      "bodyStart": "Repertórios & Ensaios ao Vivo Coordenação de setlists de banda, transições de afinação e anotações de palco em tempo real. + Novo Repertório 📋 Nenhum repertório cadastrado ainda Crie o primeiro repertório para organizar músicas da sua biblioteca, monitorar trocas de afinação no palco e sincronizar ",
+      "errors": [],
+      "failed": [],
+      "apis": [
+        "200 GET /api/auth/me",
+        "200 GET /api/entitlement/status",
+        "200 GET /api/setlists",
+        "200 GET /api/songs?page=1&pageSize=50"
+      ],
+      "shot": "auth__app_setlists.png"
+    },
+    {
+      "route": "/tab/tab_thee_sacred_souls_its_our_love",
+      "url": "/tab/tab_thee_sacred_souls_its_our_love",
+      "title": "OnTabs",
+      "h1": [],
+      "h2": [
+        "Tablatura indisponível"
+      ],
+      "buttons": [
+        "Voltar para a biblioteca"
+      ],
+      "inputs": [],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 179,
+      "bodyStart": "🔒 Tablatura indisponível \"STUDY_AND_TAB_FAIR_USE\" não é uma concessão de licença; sem licença documentada para composição, letra, gravação e tablatura. Voltar para a biblioteca",
+      "errors": [
+        "console: Failed to load resource: the server responded with a status of 451 (Unavailable For Legal Reasons)"
+      ],
+      "failed": [
+        "451 /api/tabs/tab_thee_sacred_souls_its_our_love"
+      ],
+      "apis": [
+        "200 GET /api/auth/me",
+        "200 GET /api/entitlement/status",
+        "451 GET /api/tabs/tab_thee_sacred_souls_its_our_love"
+      ],
+      "shot": "auth__tab_tab_thee_sacred_souls_its_our_love.png"
+    },
+    {
+      "route": "/app/tab/tab_thee_sacred_souls_its_our_love",
+      "url": "/app/tab/tab_thee_sacred_souls_its_our_love",
+      "title": "OnTabs",
+      "h1": [],
+      "h2": [
+        "Tablatura indisponível"
+      ],
+      "buttons": [
+        "Voltar para a biblioteca"
+      ],
+      "inputs": [],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 179,
+      "bodyStart": "🔒 Tablatura indisponível \"STUDY_AND_TAB_FAIR_USE\" não é uma concessão de licença; sem licença documentada para composição, letra, gravação e tablatura. Voltar para a biblioteca",
+      "errors": [
+        "console: Failed to load resource: the server responded with a status of 451 (Unavailable For Legal Reasons)"
+      ],
+      "failed": [
+        "451 /api/tabs/tab_thee_sacred_souls_its_our_love"
+      ],
+      "apis": [
+        "200 GET /api/auth/me",
+        "200 GET /api/entitlement/status",
+        "451 GET /api/tabs/tab_thee_sacred_souls_its_our_love"
+      ],
+      "shot": "auth__app_tab_tab_thee_sacred_souls_its_our_love.png"
+    },
+    {
+      "route": "/planos",
+      "url": "/planos",
+      "title": "OnTabs",
+      "h1": [
+        "Planos e Assinaturas"
+      ],
+      "h2": [],
+      "buttons": [
+        "Ficar no Free",
+        "Plano Atual",
+        "Escolher Plano"
+      ],
+      "inputs": [],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 990,
+      "bodyStart": "← Voltar para o início Planos e Assinaturas O OnTabs é utilizável gratuitamente. Os planos Pro e Premium ampliam os recursos, cotas e ferramentas de estudo. Trial Pro Ativo — Restam aproximadamente 168 horas no seu período de degustação de 7 dias. Iniciante (Free) Grátis 1 música na biblioteca 5 aná",
+      "errors": [],
+      "failed": [],
+      "apis": [
+        "200 GET /api/auth/me",
+        "200 GET /api/entitlement/status",
+        "200 GET /api/plans",
+        "200 GET /api/entitlement/status"
+      ],
+      "shot": "auth__planos.png"
+    },
+    {
+      "route": "/login",
+      "url": "/login",
+      "title": "OnTabs",
+      "h1": [
+        "Entrar no OnTabs"
+      ],
+      "h2": [],
+      "buttons": [
+        "Entrar"
+      ],
+      "inputs": [
+        "email",
+        "password"
+      ],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 149,
+      "bodyStart": "Entrar no OnTabs Acesse suas tablaturas, músicas salvas e histórico de treino. E-mail Senha Entrar Ainda não tem conta? Criar conta (7 dias grátis)",
+      "errors": [],
+      "failed": [],
+      "apis": [
+        "200 GET /api/auth/me",
+        "200 GET /api/entitlement/status"
+      ],
+      "shot": "auth__login.png"
+    },
+    {
+      "route": "/register",
+      "url": "/register",
+      "title": "OnTabs",
+      "h1": [
+        "Comece Grátis no OnTabs"
+      ],
+      "h2": [],
+      "buttons": [
+        "Ativar 7 Dias Grátis"
+      ],
+      "inputs": [
+        "text",
+        "email",
+        "password"
+      ],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 330,
+      "bodyStart": "Comece Grátis no OnTabs Crie sua conta e aproveite 7 dias de Trial Pro completo sem compromisso. ✨ Acesso total ao OnTabs Play, detecção de notas, afinações alternativas e biblioteca estendida liberados no seu período de teste. Nome ou Apelido E-mail Senha (mínimo 8 caracteres) Ativar 7 Dias Grátis ",
+      "errors": [],
+      "failed": [],
+      "apis": [
+        "200 GET /api/auth/me",
+        "200 GET /api/entitlement/status",
+        "200 GET /api/auth/registration-mode"
+      ],
+      "shot": "auth__register.png"
+    },
+    {
+      "route": "/settings",
+      "url": "/settings",
+      "title": "OnTabs",
+      "h1": [
+        "Configurações"
+      ],
+      "h2": [
+        "Áudio & Reprodução",
+        "Controles do OnTabs Play",
+        "Acessibilidade"
+      ],
+      "buttons": [
+        "Restaurar Padrões",
+        "Desativado"
+      ],
+      "inputs": [
+        "range",
+        "text",
+        "text",
+        "text",
+        "text",
+        "text"
+      ],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 576,
+      "bodyStart": "Configurações Conta: Auditor Preferências locais de reprodução, acessibilidade e controles do OnTabs Play. Restaurar Padrões Áudio & Reprodução Volume do sintetizador e do áudio que você enviou. 80% Mudo (0%) Padrão (80%) Máximo (100%) Controles do OnTabs Play Mapeamento de teclas para as 5 pistas (",
+      "errors": [],
+      "failed": [],
+      "apis": [
+        "200 GET /api/auth/me",
+        "200 GET /api/entitlement/status",
+        "200 GET /api/auth/me"
+      ],
+      "shot": "auth__settings.png"
+    },
+    {
+      "route": "/configuracoes",
+      "url": "/configuracoes",
+      "title": "OnTabs",
+      "h1": [
+        "Configurações"
+      ],
+      "h2": [
+        "Áudio & Reprodução",
+        "Controles do OnTabs Play",
+        "Acessibilidade"
+      ],
+      "buttons": [
+        "Restaurar Padrões",
+        "Desativado"
+      ],
+      "inputs": [
+        "range",
+        "text",
+        "text",
+        "text",
+        "text",
+        "text"
+      ],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 576,
+      "bodyStart": "Configurações Conta: Auditor Preferências locais de reprodução, acessibilidade e controles do OnTabs Play. Restaurar Padrões Áudio & Reprodução Volume do sintetizador e do áudio que você enviou. 80% Mudo (0%) Padrão (80%) Máximo (100%) Controles do OnTabs Play Mapeamento de teclas para as 5 pistas (",
+      "errors": [],
+      "failed": [],
+      "apis": [
+        "200 GET /api/auth/me",
+        "200 GET /api/entitlement/status",
+        "200 GET /api/auth/me"
+      ],
+      "shot": "auth__configuracoes.png"
+    },
+    {
+      "route": "/rota-inexistente",
+      "url": "/rota-inexistente",
+      "title": "OnTabs",
+      "h1": [],
+      "h2": [],
+      "buttons": [],
+      "inputs": [],
+      "canvases": 0,
+      "svgs": 0,
+      "alphatab": 0,
+      "laneLike": 0,
+      "textLen": 0,
+      "bodyStart": "",
+      "errors": [],
+      "failed": [],
+      "apis": [
+        "200 GET /api/auth/me",
+        "200 GET /api/entitlement/status"
+      ],
+      "shot": "auth__rota_inexistente.png"
+    }
+  ]
+}

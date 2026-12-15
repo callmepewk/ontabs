@@ -1,0 +1,28 @@
+empty_file | restore-verify exit=1 | FAIL {"from":"/tmp/rt2-ops-jFKE/empty_file/dest/ontabs-backup-2026-12-15T01-35-23-181Z","reason":"banco restaurado ilegível: Unexpected end of JSON input","hashMismatches":[]}
+nul_bytes | restore-verify exit=1 | FAIL {"from":"/tmp/rt2-ops-jFKE/nul_bytes/dest/ontabs-backup-2026-12-15T01-35-23-724Z","reason":"banco restaurado ilegível: Unexpected token '\u0000', \"\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\"... is not valid JSON","hashMismatches":[]}
+truncated | restore-verify exit=1 | FAIL {"from":"/tmp/rt2-ops-jFKE/truncated/dest/ontabs-backup-2026-12-15T01-35-24-244Z","reason":"banco restaurado ilegível: Expected ',' or '}' after property value in JSON at position 20 (line 1 column 21)","hashMismatches":[]}
+bom_prefixed | restore-verify exit=1 | FAIL {"from":"/tmp/rt2-ops-jFKE/bom_prefixed/dest/ontabs-backup-2026-12-15T01-35-24-779Z","reason":"banco restaurado ilegível: Unexpected token '﻿', \"﻿{\"users\":\"... is not valid JSON","hashMismatches":[]}
+json_array | restore-verify exit=1 | FAIL {"from":"/tmp/rt2-ops-jFKE/json_array/dest/ontabs-backup-2026-12-15T01-35-25-295Z","reason":"banco restaurado sem as coleções users/songs","hashMismatches":[]}
+users_object | restore-verify exit=1 | FAIL {"from":"/tmp/rt2-ops-jFKE/users_object/dest/ontabs-backup-2026-12-15T01-35-25-816Z","reason":"banco restaurado sem as coleções users/songs","hashMismatches":[]}
+empty_collections | restore-verify exit=0 | PASS {"from":"/tmp/rt2-ops-jFKE/empty_collections/dest/ontabs-backup-2026-12-15T01-35-26-366Z","files":1,"hashMismatches":[],"restoredDatabase":{"users":0,"songs":0,"tablatures":0,"setlists":0}}
+garbage_elements | restore-verify exit=0 | PASS {"from":"/tmp/rt2-ops-jFKE/garbage_elements/dest/ontabs-backup-2026-12-15T01-35-26-897Z","files":1,"hashMismatches":[],"restoredDatabase":{"users":3,"songs":1,"tablatures":0,"setlists":0}}
+missing_tablatures | restore-verify exit=0 | PASS {"from":"/tmp/rt2-ops-jFKE/missing_tablatures/dest/ontabs-backup-2026-12-15T01-35-27-400Z","files":1,"hashMismatches":[],"restoredDatabase":{"users":1,"songs":0,"tablatures":0,"setlists":0}}
+sessions_object | restore-verify exit=0 | PASS {"from":"/tmp/rt2-ops-jFKE/sessions_object/dest/ontabs-backup-2026-12-15T01-35-27-925Z","files":1,"hashMismatches":[],"restoredDatabase":{"users":0,"songs":0,"tablatures":0,"setlists":0}}
+-rw-r--r-- 1 root root 32417844 Dec 14 22:35 /tmp/rt2-ops-jFKE/large/root/data/ontabs-store.json
+large_40MB | exit=0 | 1s | PASS {"from":"/tmp/rt2-ops-jFKE/large/dest/ontabs-backup-2026-12-15T01-35-28-800Z","files":1,"hashMismatches":[],"restoredDatabase":{"users":120000,"songs":0,"tablatures":0,"setlists":0}}
+manifest_rel=../escape_r2.txt | exit=1 | FAIL {"from":"/tmp/rt2-ops-jFKE/evil_d0bdeb","reason":"manifesto com caminho fora do backup","unsafePaths":["../escape_r2.txt"]}
+manifest_rel=data/../../escape_r2.txt | exit=1 | FAIL {"from":"/tmp/rt2-ops-jFKE/evil_ad5dad","reason":"manifesto com caminho fora do backup","unsafePaths":["data/../../escape_r2.txt"]}
+manifest_rel=/tmp/escape_r2_abs.txt | exit=1 | FAIL {"from":"/tmp/rt2-ops-jFKE/evil_fb7160","reason":"manifesto com caminho fora do backup","unsafePaths":["/tmp/escape_r2_abs.txt"]}
+manifest_rel=C:\\x.txt | exit=1 | FAIL {"from":"/tmp/rt2-ops-jFKE/evil_dda5a1","reason":"manifesto com caminho fora do backup","unsafePaths":["C:\\\\x.txt"]}
+manifest_rel=data/./x | exit=1 | FAIL {"from":"/tmp/rt2-ops-jFKE/evil_c6b0d5","reason":"manifesto com caminho fora do backup","unsafePaths":["data/./x"]}
+manifest_rel=a//b | exit=1 | FAIL {"from":"/tmp/rt2-ops-jFKE/evil_b1261e","reason":"manifesto com caminho fora do backup","unsafePaths":["a//b"]}
+ls: cannot access '/tmp/escape_r2.txt': No such file or directory
+ls: cannot access '/tmp/escape_r2_abs.txt': No such file or directory
+future_manifest backup | exit=0 | PASS {"target":"/tmp/rt2-ops-jFKE/fut/dest/ontabs-backup-2026-12-15T01-35-31-780Z","files":1,"totalBytes":24,"keep":1,"removedByRetention":[],"insideOneDrive":false}
+ontabs-backup-2026-12-15T01-35-31-780Z
+ontabs-backup-2999-01-01T00-00-00-000Z
+valid_fixture | exit=0 | PASS {"from":"/tmp/rt2-ops-jFKE/ok/dest/ontabs-backup-2026-12-15T01-35-32-311Z","files":2,"hashMismatches":[],"restoredDatabase":{"users":0,"songs":1,"tablatures":1,"setlists":0}}
+tampered | exit=1 | FAIL {"from":"/tmp/rt2-ops-jFKE/ok/dest/ontabs-backup-2026-12-15T01-35-32-311Z","files":2,"hashMismatches":["uploads/audio/s.wav"],"restoredDatabase":{"users":0,"songs":1,"tablatures":1,"setlists":0}}
+/home/claude/redteam_out_r2/work/data/ontabs-store.json: OK
+/home/claude/redteam_out_r2/work/uploads/audio/SENTINEL.mp3: OK
+TMP=/tmp/rt2-ops-jFKE

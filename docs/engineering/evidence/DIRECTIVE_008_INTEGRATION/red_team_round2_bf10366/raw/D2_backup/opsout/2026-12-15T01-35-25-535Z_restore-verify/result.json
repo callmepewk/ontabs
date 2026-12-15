@@ -1,0 +1,13 @@
+{
+  "id": "WF-07",
+  "workflow": "restore-verify",
+  "status": "FAIL",
+  "startedAt": "2026-12-15T01:35:25.535Z",
+  "seconds": 0,
+  "details": {
+    "from": "/tmp/rt2-ops-jFKE/json_array/dest/ontabs-backup-2026-12-15T01-35-25-295Z",
+    "reason": "banco restaurado sem as coleções users/songs",
+    "hashMismatches": []
+  },
+  "evidenceDir": "../raw/D2_backup/opsout/2026-12-15T01-35-25-535Z_restore-verify"
+}

@@ -1,0 +1,28 @@
+foreign created at t+8s; vitest running: yes
+vitest_exit=0
+== after
+/tmp/ontabs-test-FOREIGN-R2:
+total 36
+drwxr-xr-x   2 root root  4096 Dec 14 22:32 .
+drwxrwxrwt 296 root root 24576 Dec 14 22:33 ..
+-rw-r--r--   1 root root     6 Dec 14 22:32 store.json
+
+/tmp/ontabs-test-PREEXISTING-R2:
+total 40
+drwxr-xr-x   2 root root  4096 Dec 14 22:32 .
+drwxrwxrwt 296 root root 24576 Dec 14 22:33 ..
+-rw-r--r--   1 root root    10 Dec 11 22:32 data.txt
+-rw-r--r--   1 root root     8 Dec 14 22:32 new.txt
+
+/tmp/ontabs-vitest-FOREIGN-R2:
+total 36
+drwxr-xr-x   2 root root  4096 Dec 14 22:32 .
+drwxrwxrwt 296 root root 24576 Dec 14 22:33 ..
+-rw-r--r--   1 root root     6 Dec 14 22:32 x
+== new tmp entries after run:
+ontabs-test-FOREIGN-R2
+ontabs-vitest-FOREIGN-R2
+== sentinel
+data/ontabs-store.json: OK
+uploads/audio/SENTINEL.mp3: OK
+== worktree files modified (excluding dist):

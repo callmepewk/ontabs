@@ -1,0 +1,10 @@
+PASS(held) R01-V1 free user at limit (1 song): login loop with 3 visitor libraries moves nothing
+PASS(held) R01-V2 adopt/delete loop: adoptions stop when analyses quota (5) is exhausted and each adoption is charged
+PASS(held) R01-V2b after adoptions used the quota, a normal convert is refused (403)
+PASS(held) R01-V3 10 concurrent logins with 10 visitor libraries: free user ends with <=1 song and analyses == songs moved
+PASS(held) R01-V4 month rollover: old-month count ignored, adoption charged as 1 in the current month
+PASS(held) R01-V4b free user with 0 songs but quota exhausted this month: nothing adopted
+PASS(held) R01-V5 trial user with 60/60 analyses: nothing adopted
+PASS(held) R01-V5b trial user with room: adopted and charged 1 analysis
+PASS(held) R01-V6 register adopts visitor song and charges analysis
+PASS(held) R01-V7 excess stays with the visitor (nothing deleted)

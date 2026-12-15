@@ -1,0 +1,225 @@
+diff --git a/scripts/test/vitestGlobalSetup.ts b/scripts/test/vitestGlobalSetup.ts
+index 9200bd4..3b1a929 100644
+--- a/scripts/test/vitestGlobalSetup.ts
++++ b/scripts/test/vitestGlobalSetup.ts
+@@ -1,21 +1,22 @@
+-// Diretiva 009: os testes usam bancos e pastas de envio temporários (os.tmpdir()). Ao fim da rodada, remove só o
+-// que ESTA rodada criou (prefixos dos testes do OnTabs + data de modificação a partir do início da rodada).
++// Diretiva 009 + RT-05 (Red Team D008): cada rodada do Vitest usa UMA pasta temporária própria. Antes de os
++// workers subirem, TMPDIR/TEMP/TMP apontam para ela (os.tmpdir() dos testes, dos workers e dos processos filhos
++// cai lá); no fim a pasta inteira é removida. Antes, a limpeza apagava por prefixo + data de modificação e podia
++// levar arquivos de OUTRO processo — e ainda deixava ~14 pastas para trás por rodada.
+ import fs from 'node:fs';
+ import os from 'node:os';
+ import path from 'node:path';
+-
+-const PREFIXES = ['ontabs-test-', 'ontabs-vitest-'];
++import crypto from 'node:crypto';
+ 
+ export default function setup(): () => void {
+-  const startedAt = Date.now() - 1000;
++  const saved = { TMPDIR: process.env.TMPDIR, TEMP: process.env.TEMP, TMP: process.env.TMP };
++  const runDir = fs.mkdtempSync(path.join(os.tmpdir(), `ontabs-vitest-run-${crypto.randomBytes(3).toString('hex')}-`));
++  process.env.TMPDIR = runDir;
++  process.env.TEMP = runDir;
++  process.env.TMP = runDir;
++  process.env.ONTABS_VITEST_RUN_DIR = runDir;
+   return () => {
+-    const tmp = os.tmpdir();
+-    for (const name of fs.readdirSync(tmp)) {
+-      if (!PREFIXES.some((p) => name.startsWith(p))) continue;
+-      const full = path.join(tmp, name);
+-      try {
+-        if (fs.statSync(full).mtimeMs >= startedAt) fs.rmSync(full, { recursive: true, force: true });
+-      } catch { /* outro processo pode estar usando; fica para o sistema limpar */ }
+-    }
++    for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
++    delete process.env.ONTABS_VITEST_RUN_DIR;
++    try { fs.rmSync(runDir, { recursive: true, force: true, maxRetries: 3 }); } catch { /* fica para o sistema limpar */ }
+   };
+ }
+diff --git a/src/server/db.ts b/src/server/db.ts
+index 94dbc81..3037a8c 100755
+--- a/src/server/db.ts
++++ b/src/server/db.ts
+@@ -506,14 +506,22 @@ export class Database {
+    * V-07 (verificação separada): músicas e tabs criadas como visitante passam para a conta no cadastro/login.
+    * Antes ficavam com o dono "vis_*": sumiam da biblioteca, davam 403 e escapavam da exclusão de conta.
+    */
+-  public reassignVisitorContent(visitorId: string, userId: string): { songs: number; tablatures: number } {
+-    if (!visitorId.startsWith('vis_') || !userId || visitorId === userId) return { songs: 0, tablatures: 0 };
+-    let songs = 0;
++  /**
++   * V-07 + RT-01 (Red Team D008): move para a conta no máximo `maxSongs` músicas do visitante (as mais antigas
++   * primeiro) e as tablaturas delas. O que passar do limite continua do visitante — nada é apagado.
++   */
++  public reassignVisitorContent(visitorId: string, userId: string, maxSongs = Number.POSITIVE_INFINITY): { songs: number; tablatures: number; keptWithVisitor: number } {
++    if (!visitorId.startsWith('vis_') || !userId || visitorId === userId) return { songs: 0, tablatures: 0, keptWithVisitor: 0 };
++    const candidates = this.data.songs
++      .filter((s) => s.userId === visitorId)
++      .sort((a, b) => String(a.createdAt ?? '').localeCompare(String(b.createdAt ?? '')));
++    const moving = candidates.slice(0, Math.max(0, Math.floor(maxSongs)));
++    const movedIds = new Set(moving.map((s) => s.id));
++    for (const s of moving) s.userId = userId;
+     let tablatures = 0;
+-    for (const s of this.data.songs) if (s.userId === visitorId) { s.userId = userId; songs++; }
+-    for (const t of this.data.tablatures) if (t.userId === visitorId) { t.userId = userId; tablatures++; }
+-    if (songs || tablatures) this.save();
+-    return { songs, tablatures };
++    for (const t of this.data.tablatures) if (t.userId === visitorId && t.songId && movedIds.has(t.songId)) { t.userId = userId; tablatures++; }
++    if (moving.length || tablatures) this.save();
++    return { songs: moving.length, tablatures, keptWithVisitor: candidates.length - moving.length };
+   }
+ 
+   public countAllSetlists(): number {
+diff --git a/src/server/routes.ts b/src/server/routes.ts
+index dfdd6be..eadeee4 100755
+--- a/src/server/routes.ts
++++ b/src/server/routes.ts
+@@ -92,6 +92,16 @@ function checkEndpointRateLimit(key: string, maxRequests = 120, windowMs = 60_00
+   return true;
+ }
+ 
++/** Só consulta o balde (sem contar): o bloqueio vale para a próxima tentativa, inclusive a com o código certo. */
++function isRateLimited(key: string, maxRequests: number): boolean {
++  const cur = rateBuckets.get(key);
++  return Boolean(cur && cur.resetAt > Date.now() && cur.count >= maxRequests);
++}
++
++/** RT-02 (Red Team D008): limites de tentativas erradas de código de convite. */
++const INVITE_FAILS_PER_IP_PER_HOUR = 10;
++const INVITE_FAILS_GLOBAL_PER_HOUR = 100;
++
+ function sendJson(res: http.ServerResponse, statusCode: number, data: any): void {
+   const json = JSON.stringify(data);
+   res.writeHead(statusCode, {
+@@ -232,6 +242,23 @@ export function songLimitExceeded(db: Database, user: UserRecord, visitorConsume
+   return count >= limit ? { limit, count } : null;
+ }
+ 
++/**
++ * RT-01 (Red Team D008): ao entrar/cadastrar, o conteúdo do visitante só vem para a conta dentro do limite de
++ * músicas do plano E da cota mensal de análises; cada música trazida conta como uma análise do mês.
++ * Antes: tudo era transferido sem limite (uma conta Free chegou a 4 músicas) e sem contar análises.
++ */
++function adoptVisitorContent(db: Database, visitorId: string, user: UserRecord): { songs: number; keptWithVisitor: number } {
++  const plan = authorizeProtectedOperation(user, false, 'save_tab').plan;
++  const songRoom = Math.max(0, plan.maxSongs - db.countSongsByUser(user.id));
++  const analysesRoom = Math.max(0, plan.analysesPerMonth - effectiveAnalysesThisMonth(user));
++  const moved = db.reassignVisitorContent(visitorId, user.id, Math.min(songRoom, analysesRoom));
++  if (moved.songs > 0) {
++    const base = nextAnalysesCount(user);
++    db.updateUser(user.id, { analysesThisMonth: base.analysesThisMonth - 1 + moved.songs, analysesMonth: base.analysesMonth });
++  }
++  return { songs: moved.songs, keptWithVisitor: moved.keptWithVisitor };
++}
++
+ function songLimitMessage(l: { limit: number; count: number }): Record<string, unknown> {
+   return {
+     error: `Seu plano permite até ${l.limit} ${l.limit === 1 ? 'música' : 'músicas'} na biblioteca (você tem ${l.count}). Apague uma música ou mude de plano para adicionar outra.`,
+@@ -311,6 +338,10 @@ const STATIC_MIME_TYPES: Record<string, string> = {
+   '.map': 'application/json',
+ };
+ 
++function decodeURIComponentSafe(v: string): string {
++  try { return decodeURIComponent(v); } catch { return v; }
++}
++
+ function tryServeStatic(req: http.IncomingMessage, res: http.ServerResponse, pathname: string): boolean {
+   if (req.method !== 'GET' && req.method !== 'HEAD') return false;
+   if (pathname.startsWith('/api')) return false;
+@@ -319,7 +350,12 @@ function tryServeStatic(req: http.IncomingMessage, res: http.ServerResponse, pat
+   if (!fs.existsSync(distDir)) return false;
+ 
+   // Mapas de código-fonte nunca são servidos (expunham o código-fonte inteiro pelo túnel público).
+-  if (pathname.toLowerCase().endsWith('.map')) {
++  // RT-04 (Red Team D008): no Windows, "x.js.map." e "x.js.map::$DATA" abriam o mesmo arquivo e escapavam do
++  // endsWith('.map'). Agora: só caminhos com caracteres seguros, nenhum segmento terminado em ponto ou espaço,
++  // sem ":" nem "\\", e nenhum nome que contenha ".map".
++  const segments = pathname.split('/').filter(Boolean);
++  const unsafePath = /[^A-Za-z0-9._\-/]/.test(pathname) || segments.some((seg) => /[. ]$/.test(seg));
++  if (/\.map(\b|$)/i.test(pathname) || (unsafePath && /\.map/i.test(decodeURIComponentSafe(pathname)))) {
+     sendJson(res, 404, { error: 'Endpoint não encontrado.' });
+     return true;
+   }
+@@ -327,7 +363,8 @@ function tryServeStatic(req: http.IncomingMessage, res: http.ServerResponse, pat
+   // 1. Arquivo exato requisitado (ex: /assets/index-xxx.js)
+   const normalized = path.normalize(pathname).replace(/^(\.\.[/\\])+/, '');
+   const filePath = path.join(distDir, normalized);
+-  const insideDist = filePath === distDir || filePath.startsWith(distDir + path.sep);
++  // caminho com caractere inseguro nunca vira leitura de arquivo (cai no fallback do SPA)
++  const insideDist = !unsafePath && (filePath === distDir || filePath.startsWith(distDir + path.sep));
+ 
+   if (insideDist && fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+     const ext = path.extname(filePath).toLowerCase();
+@@ -570,11 +607,19 @@ async function dispatchApiRequestInner(
+     if (regMode === 'closed') {
+       return sendJson(res, 403, { error: 'O cadastro de novas contas está fechado nesta instalação.', reasonCode: 'REGISTRATION_CLOSED' });
+     }
+-    if (regMode === 'invite' && !timingSafeSecretEqual(typeof body.inviteCode === 'string' ? body.inviteCode : undefined, process.env.ONTABS_INVITE_CODE as string)) {
+-      if (!checkEndpointRateLimit(`invite:${clientKey(req)}`, 10, 60 * 60_000)) {
+-        return sendJson(res, 429, { error: 'Muitas tentativas de convite. Tente mais tarde.' });
++    if (regMode === 'invite') {
++      // RT-02 (Red Team D008): o bloqueio é verificado ANTES de comparar o código. Antes, o 429 só trocava a
++      // resposta do erro e o código certo continuava aceito depois de tentativas ilimitadas. Também há um teto
++      // global de erros por hora (vários IPs), que fecha o convite para todos até a janela virar.
++      const ipKey = `invite-fail:${clientKey(req)}`;
++      if (isRateLimited(ipKey, INVITE_FAILS_PER_IP_PER_HOUR) || isRateLimited('invite-fail:*', INVITE_FAILS_GLOBAL_PER_HOUR)) {
++        return sendJson(res, 429, { error: 'Muitas tentativas de convite. Tente mais tarde.', reasonCode: 'INVITE_RATE_LIMITED' });
++      }
++      if (!timingSafeSecretEqual(typeof body.inviteCode === 'string' ? body.inviteCode : undefined, process.env.ONTABS_INVITE_CODE as string)) {
++        checkEndpointRateLimit(ipKey, INVITE_FAILS_PER_IP_PER_HOUR, 60 * 60_000);
++        checkEndpointRateLimit('invite-fail:*', INVITE_FAILS_GLOBAL_PER_HOUR, 60 * 60_000);
++        return sendJson(res, 403, { error: 'Código de convite inválido.', reasonCode: 'INVITE_REQUIRED' });
+       }
+-      return sendJson(res, 403, { error: 'Código de convite inválido.', reasonCode: 'INVITE_REQUIRED' });
+     }
+     if (!email || !password || typeof email !== 'string' || typeof password !== 'string') {
+       return sendJson(res, 400, { error: 'E-mail e senha são obrigatórios.' });
+@@ -625,7 +670,7 @@ async function dispatchApiRequestInner(
+     };
+ 
+     db.createUser(newUser);
+-    db.reassignVisitorContent(visitorId, newUser.id); // V-07
++    const visitorContent = adoptVisitorContent(db, visitorId, newUser); // V-07 + RT-01
+     const session = createSessionForUser(db, newUser.id);
+     res.setHeader('Set-Cookie', sessionCookies(session.token, session.csrfToken, session.expiresAt, secureCookies));
+     const verificationToken = db.createEmailVerification(newUser.id);
+@@ -641,6 +686,7 @@ async function dispatchApiRequestInner(
+         emailVerified: false,
+       },
+       csrfToken: session.csrfToken,
++      visitorContent,
+       emailVerification: verificationDelivery(verificationToken),
+     });
+   }
+@@ -677,7 +723,7 @@ async function dispatchApiRequestInner(
+       return sendJson(res, 403, { error: 'Conta suspensa.' });
+     }
+ 
+-    db.reassignVisitorContent(visitorId, existing.id); // V-07
++    const visitorContent = adoptVisitorContent(db, visitorId, existing); // V-07 + RT-01
+     // RT-06: uma sessão anterior deste navegador é encerrada (sem fixação de sessão)
+     if (authCtx.via === 'cookie' && authCtx.token) db.deleteSession(authCtx.token);
+     const session = createSessionForUser(db, existing.id);
+@@ -692,6 +738,7 @@ async function dispatchApiRequestInner(
+         trialEndsAt: existing.trialEndsAt,
+       },
+       csrfToken: session.csrfToken,
++      visitorContent,
+     });
+   }
+ 
+@@ -1529,9 +1576,10 @@ async function dispatchApiRequestInner(
+ 
+   if (pathname === '/api/admin/bootstrap' && method === 'POST') {
+     const configuredSecret = process.env.ONTABS_ADMIN_SECRET;
+-    if (!configuredSecret || configuredSecret.trim().length === 0) {
++    // RT-10 (Red Team D008): o mesmo mínimo de 16 caracteres do caminho M2M (antes aceitava segredo de 3)
++    if (!configuredSecret || configuredSecret.trim().length < 16) {
+       return sendJson(res, 503, {
+-        error: 'Endpoint de bootstrap administrativo desabilitado. Configure ONTABS_ADMIN_SECRET no ambiente.',
++        error: 'Endpoint de bootstrap administrativo desabilitado. Configure ONTABS_ADMIN_SECRET (16+ caracteres) no ambiente.',
+       });
+     }
+ 

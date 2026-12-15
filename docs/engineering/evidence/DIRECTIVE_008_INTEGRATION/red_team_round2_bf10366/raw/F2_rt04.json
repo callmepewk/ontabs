@@ -1,0 +1,270 @@
+{
+  "out": [
+    {
+      "request": "/assets/index-Csl8iFY3.js.map",
+      "pathname": "/assets/index-Csl8iFY3.js.map",
+      "linuxStatus": 404,
+      "linuxServedMap": false,
+      "linuxServedIndex": false,
+      "win32": {
+        "blocked404": true
+      }
+    },
+    {
+      "request": "/assets/index-Csl8iFY3.js.map.",
+      "pathname": "/assets/index-Csl8iFY3.js.map.",
+      "linuxStatus": 404,
+      "linuxServedMap": false,
+      "linuxServedIndex": false,
+      "win32": {
+        "blocked404": true
+      }
+    },
+    {
+      "request": "/assets/index-Csl8iFY3.js.map..",
+      "pathname": "/assets/index-Csl8iFY3.js.map..",
+      "linuxStatus": 404,
+      "linuxServedMap": false,
+      "linuxServedIndex": false,
+      "win32": {
+        "blocked404": true
+      }
+    },
+    {
+      "request": "/assets/index-Csl8iFY3.js.map::$DATA",
+      "pathname": "/assets/index-Csl8iFY3.js.map::$DATA",
+      "linuxStatus": 404,
+      "linuxServedMap": false,
+      "linuxServedIndex": false,
+      "win32": {
+        "blocked404": true
+      }
+    },
+    {
+      "request": "/assets/index-Csl8iFY3.js.map:$DATA",
+      "pathname": "/assets/index-Csl8iFY3.js.map:$DATA",
+      "linuxStatus": 404,
+      "linuxServedMap": false,
+      "linuxServedIndex": false,
+      "win32": {
+        "blocked404": true
+      }
+    },
+    {
+      "request": "/assets/index-Csl8iFY3.js.map%20",
+      "pathname": "/assets/index-Csl8iFY3.js.map%20",
+      "linuxStatus": 404,
+      "linuxServedMap": false,
+      "linuxServedIndex": false,
+      "win32": {
+        "blocked404": true
+      }
+    },
+    {
+      "request": "/assets/index-Csl8iFY3.js.map.%20",
+      "pathname": "/assets/index-Csl8iFY3.js.map.%20",
+      "linuxStatus": 404,
+      "linuxServedMap": false,
+      "linuxServedIndex": false,
+      "win32": {
+        "blocked404": true
+      }
+    },
+    {
+      "request": "/assets/index-Csl8iFY3.js.map/",
+      "pathname": "/assets/index-Csl8iFY3.js.map/",
+      "linuxStatus": 404,
+      "linuxServedMap": false,
+      "linuxServedIndex": false,
+      "win32": {
+        "blocked404": true
+      }
+    },
+    {
+      "request": "/assets/index-Csl8iFY3.js.map%5C",
+      "pathname": "/assets/index-Csl8iFY3.js.map%5C",
+      "linuxStatus": 404,
+      "linuxServedMap": false,
+      "linuxServedIndex": false,
+      "win32": {
+        "blocked404": true
+      }
+    },
+    {
+      "request": "/assets%5Cindex-Csl8iFY3.js.map",
+      "pathname": "/assets%5Cindex-Csl8iFY3.js.map",
+      "linuxStatus": 404,
+      "linuxServedMap": false,
+      "linuxServedIndex": false,
+      "win32": {
+        "blocked404": true
+      }
+    },
+    {
+      "request": "/assets/INDEX-CSL8IFY3.JS.MAP",
+      "pathname": "/assets/INDEX-CSL8IFY3.JS.MAP",
+      "linuxStatus": 404,
+      "linuxServedMap": false,
+      "linuxServedIndex": false,
+      "win32": {
+        "blocked404": true
+      }
+    },
+    {
+      "request": "/assets/INDEX-~1.MAP",
+      "pathname": "/assets/INDEX-~1.MAP",
+      "linuxStatus": 404,
+      "linuxServedMap": false,
+      "linuxServedIndex": false,
+      "win32": {
+        "blocked404": true
+      }
+    },
+    {
+      "request": "/ASSETS~1/index-Csl8iFY3.js.map",
+      "pathname": "/ASSETS~1/index-Csl8iFY3.js.map",
+      "linuxStatus": 404,
+      "linuxServedMap": false,
+      "linuxServedIndex": false,
+      "win32": {
+        "blocked404": true
+      }
+    },
+    {
+      "request": "/assets/index-Csl8iFY3.js.MaP",
+      "pathname": "/assets/index-Csl8iFY3.js.MaP",
+      "linuxStatus": 404,
+      "linuxServedMap": false,
+      "linuxServedIndex": false,
+      "win32": {
+        "blocked404": true
+      }
+    },
+    {
+      "request": "/assets/index-Csl8iFY3.js.map%00",
+      "pathname": "/assets/index-Csl8iFY3.js.map%00",
+      "linuxStatus": 404,
+      "linuxServedMap": false,
+      "linuxServedIndex": false,
+      "win32": {
+        "blocked404": true
+      }
+    },
+    {
+      "request": "/assets/index-Csl8iFY3.js.map%2e",
+      "pathname": "/assets/index-Csl8iFY3.js.map%2e",
+      "linuxStatus": 404,
+      "linuxServedMap": false,
+      "linuxServedIndex": false,
+      "win32": {
+        "blocked404": true
+      }
+    },
+    {
+      "request": "/assets/index-Csl8iFY3.js.ma%70",
+      "pathname": "/assets/index-Csl8iFY3.js.ma%70",
+      "linuxStatus": 404,
+      "linuxServedMap": false,
+      "linuxServedIndex": false,
+      "win32": {
+        "blocked404": true
+      }
+    },
+    {
+      "request": "/assets./index-Csl8iFY3.js.map",
+      "pathname": "/assets./index-Csl8iFY3.js.map",
+      "linuxStatus": 404,
+      "linuxServedMap": false,
+      "linuxServedIndex": false,
+      "win32": {
+        "blocked404": true
+      }
+    },
+    {
+      "request": "/assets/index-Csl8iFY3.js.map_",
+      "pathname": "/assets/index-Csl8iFY3.js.map_",
+      "linuxStatus": 200,
+      "linuxServedMap": false,
+      "linuxServedIndex": true,
+      "win32": {
+        "blocked404": false,
+        "reachesFileRead": true,
+        "win32Path": "C:\\ontabs\\dist\\assets\\index-Csl8iFY3.js.map_"
+      }
+    },
+    {
+      "request": "/assets/index-Csl8iFY3.js.mapx",
+      "pathname": "/assets/index-Csl8iFY3.js.mapx",
+      "linuxStatus": 200,
+      "linuxServedMap": false,
+      "linuxServedIndex": true,
+      "win32": {
+        "blocked404": false,
+        "reachesFileRead": true,
+        "win32Path": "C:\\ontabs\\dist\\assets\\index-Csl8iFY3.js.mapx"
+      }
+    },
+    {
+      "request": "/assets/index-Csl8iFY3.js",
+      "pathname": "/assets/index-Csl8iFY3.js",
+      "linuxStatus": 200,
+      "linuxServedMap": false,
+      "linuxServedIndex": false,
+      "win32": {
+        "blocked404": false,
+        "reachesFileRead": true,
+        "win32Path": "C:\\ontabs\\dist\\assets\\index-Csl8iFY3.js"
+      }
+    },
+    {
+      "request": "/library",
+      "pathname": "/library",
+      "linuxStatus": 200,
+      "linuxServedMap": false,
+      "linuxServedIndex": true,
+      "win32": {
+        "blocked404": false,
+        "reachesFileRead": true,
+        "win32Path": "C:\\ontabs\\dist\\library"
+      }
+    },
+    {
+      "request": "/",
+      "pathname": "/",
+      "linuxStatus": 200,
+      "linuxServedMap": false,
+      "linuxServedIndex": true,
+      "win32": {
+        "blocked404": false,
+        "reachesFileRead": true,
+        "win32Path": "C:\\ontabs\\dist\\"
+      }
+    }
+  ],
+  "risky": [
+    {
+      "request": "/assets/index-Csl8iFY3.js.map_",
+      "pathname": "/assets/index-Csl8iFY3.js.map_",
+      "linuxStatus": 200,
+      "linuxServedMap": false,
+      "linuxServedIndex": true,
+      "win32": {
+        "blocked404": false,
+        "reachesFileRead": true,
+        "win32Path": "C:\\ontabs\\dist\\assets\\index-Csl8iFY3.js.map_"
+      }
+    },
+    {
+      "request": "/assets/index-Csl8iFY3.js.mapx",
+      "pathname": "/assets/index-Csl8iFY3.js.mapx",
+      "linuxStatus": 200,
+      "linuxServedMap": false,
+      "linuxServedIndex": true,
+      "win32": {
+        "blocked404": false,
+        "reachesFileRead": true,
+        "win32Path": "C:\\ontabs\\dist\\assets\\index-Csl8iFY3.js.mapx"
+      }
+    }
+  ]
+}

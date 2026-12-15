@@ -1,0 +1,19 @@
+{
+  "id": "WF-07",
+  "workflow": "restore-verify",
+  "status": "PASS",
+  "startedAt": "2026-12-15T01:35:27.636Z",
+  "seconds": 0,
+  "details": {
+    "from": "/tmp/rt2-ops-jFKE/missing_tablatures/dest/ontabs-backup-2026-12-15T01-35-27-400Z",
+    "files": 1,
+    "hashMismatches": [],
+    "restoredDatabase": {
+      "users": 1,
+      "songs": 0,
+      "tablatures": 0,
+      "setlists": 0
+    }
+  },
+  "evidenceDir": "../raw/D2_backup/opsout/2026-12-15T01-35-27-636Z_restore-verify"
+}

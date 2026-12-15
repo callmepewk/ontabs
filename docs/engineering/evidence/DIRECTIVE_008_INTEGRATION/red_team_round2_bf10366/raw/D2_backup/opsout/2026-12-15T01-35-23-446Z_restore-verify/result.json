@@ -1,0 +1,13 @@
+{
+  "id": "WF-07",
+  "workflow": "restore-verify",
+  "status": "FAIL",
+  "startedAt": "2026-12-15T01:35:23.446Z",
+  "seconds": 0,
+  "details": {
+    "from": "/tmp/rt2-ops-jFKE/empty_file/dest/ontabs-backup-2026-12-15T01-35-23-181Z",
+    "reason": "banco restaurado ilegível: Unexpected end of JSON input",
+    "hashMismatches": []
+  },
+  "evidenceDir": "../raw/D2_backup/opsout/2026-12-15T01-35-23-446Z_restore-verify"
+}

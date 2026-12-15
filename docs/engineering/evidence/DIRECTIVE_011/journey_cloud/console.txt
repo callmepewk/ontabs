@@ -1,0 +1,26 @@
+PASS AUTH-01 Visitante anônimo abrindo /library vai para o login (servidor + interface)
+PASS AUTH-02 Refresh em rota protegida continua bloqueado; APIs de produto respondem 401 sem sessão
+PASS AUTH-03 Login com a conta demo pelo formulário (botão "Preencher") e volta para a página pedida
+PASS AUTH-04 Conta demo não acessa funções de administrador nem operações restritas
+PASS NAV-01 Navegação pelas páginas principais (biblioteca, conversor, play, repertórios, configurações, planos)
+PASS CONV-01 Upload de áudio (WAV, arpejo C4–E4–G4–C5) e conversão local até a tablatura
+PASS CONV-02 Baixo: E1 e A1 sustentados (44,1 kHz, com harmônicos) viram exatamente 2 notas no baixo
+PASS CONV-03 Acordes batidos (C, Am, G): nenhuma nota inventada; viram cifras e a tela avisa o limite
+PASS CONV-05 Baixo com timbre de corda: linha com nota repetida (E1 E1 G1 A1 B1 A1 G1 E1) sai exata, sem harmônicos inventados
+PASS CONV-06 Acorde de Ré aberto (timbre de corda): nenhuma nota grave inventada; vira a cifra D
+PASS CONV-04 Silêncio: mensagem clara, nenhuma música criada
+PASS CONV-CLEAN Remove as músicas criadas nos casos de conversão
+PASS TAB-01 Tablatura convertida mostra notas no braço (corda/casa) e o clique numa casa identifica a nota e soa
+PASS EDIT-01 Edição: muda a casa de uma nota e a cifra de um acorde; adiciona acorde; salva
+PASS PERSIST-01 Depois do refresh do navegador, a nota e os acordes editados continuam (UI e servidor)
+PASS PLAY-01 Play na tablatura da demo: sai áudio, o cursor anda e o braço mostra a nota que está tocando
+PASS PLAY-02 Pausa congela o cursor e silencia; retomar continua do mesmo ponto
+PASS PLAY-03 Mudança de tempo: 0,5x faz o cursor andar na metade da velocidade, sem saltar
+PASS PLAY-04 Loop: com o loop ligado, o cursor volta ao início do trecho
+PASS PLAY-05 Volume do instrumento é real: em 0 % o play não gera sinal; em 100 % volta a soar
+PASS EXPORT-01 Exporta a tablatura editada (.txt e .mid) e o arquivo contém a edição
+PASS PLAYPAGE-01 OnTabs Play de uma música abre o braço do instrumento por padrão e toca
+PASS SETLIST-01 Repertório: cria, adiciona uma faixa da biblioteca, confere após refresh e exclui
+PASS CLEAN-01 Remove a música criada pela jornada (a conta demo volta ao estado anterior)
+PASS AUTH-05 Sair da conta pela interface e confirmar que as páginas e APIs voltam a ser bloqueadas
+25/25 passos OK — evidências em /home/claude/cand/docs/engineering/evidence/DIRECTIVE_011/journey_cloud

@@ -1,0 +1,13 @@
+{
+  "id": "WF-07",
+  "workflow": "restore-verify",
+  "status": "FAIL",
+  "startedAt": "2026-12-15T01:35:23.975Z",
+  "seconds": 0,
+  "details": {
+    "from": "/tmp/rt2-ops-jFKE/nul_bytes/dest/ontabs-backup-2026-12-15T01-35-23-724Z",
+    "reason": "banco restaurado ilegível: Unexpected token '\u0000', \"\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\"... is not valid JSON",
+    "hashMismatches": []
+  },
+  "evidenceDir": "../raw/D2_backup/opsout/2026-12-15T01-35-23-975Z_restore-verify"
+}

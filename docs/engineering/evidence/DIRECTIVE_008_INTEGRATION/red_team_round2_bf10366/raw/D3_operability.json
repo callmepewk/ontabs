@@ -1,0 +1,26 @@
+{
+  "garbage_elements": {
+    "health": 500,
+    "register": 500,
+    "songs": 500,
+    "convert": 500,
+    "serverAlive": true,
+    "logTail": [
+      "[api] erro não tratado: TypeError: Cannot read properties of undefined (reading 'some')",
+      "[api] erro não tratado: TypeError: Cannot read properties of undefined (reading 'some')",
+      "[api] erro não tratado: TypeError: Cannot read properties of undefined (reading 'some')"
+    ]
+  },
+  "missing_tablatures": {
+    "health": 500,
+    "register": 500,
+    "songs": 500,
+    "convert": 500,
+    "serverAlive": true,
+    "logTail": [
+      "[api] erro não tratado: TypeError: Cannot read properties of undefined (reading 'some')",
+      "[api] erro não tratado: TypeError: Cannot read properties of undefined (reading 'some')",
+      "[api] erro não tratado: TypeError: Cannot read properties of undefined (reading 'some')"
+    ]
+  }
+}

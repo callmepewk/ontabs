@@ -1,0 +1,5 @@
+import { Client } from './lib.mjs';
+const variants = ['DEMO@ONTABS.LOCAL',' demo@ontabs.local ','demo@ontabs.local.','demo@ONTABS.local​','ｄemo@ontabs.local','demo@ontabs.locaL','demo+x@ontabs.local','"demo"@ontabs.local','demo@ontabs.local\n','demo@ontabs.local\t','DEMO@ontabs.local'.normalize('NFKD'), 'demо@ontabs.local' /* cyrillic o */,'demo@xn--ontabs.local','demo@ontabs.local%00'];
+for (const v of variants) { const c = new Client(); const r = await c.register(v,'Senha!Forte123','rt'); console.log(JSON.stringify(v), r.status, r.text.slice(0,140)); if (r.status===200||r.status===201){ const me=await c.req('GET','/api/auth/me'); console.log('   me ->', me.json?.user?.id, me.json?.user?.email); } }
+// login with variants into demo
+for (const v of ['DEMO@ONTABS.LOCAL',' demo@ontabs.local ','ｄemo@ontabs.local']) { const c = new Client(); const r = await c.login(v,'1234'); const me = await c.req('GET','/api/auth/me'); console.log('login', JSON.stringify(v), r.status, me.json?.user?.id); }

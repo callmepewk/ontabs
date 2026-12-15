@@ -1,0 +1,20 @@
+{
+  "id": "WF-11",
+  "workflow": "e2e",
+  "status": "PASS",
+  "startedAt": "2026-12-15T23:01:25.030Z",
+  "seconds": 84.1,
+  "details": {
+    "target": "backend isolado",
+    "journey": {
+      "passed": 25,
+      "failed": 0,
+      "failedSteps": []
+    },
+    "routes": {
+      "total": 34,
+      "failed": 0
+    }
+  },
+  "evidenceDir": "../../../tmp/d011/ops_final/2026-12-15T23-01-25-030Z_e2e"
+}
