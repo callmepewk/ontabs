@@ -2,6 +2,7 @@
 // Router de APIs REST do Ontabs - Decoupled & Sovereign Backend
 // Suporte a CORS, parsing JSON, sessão por cookie HttpOnly + token anti-CSRF (RT-06) e autorização estrita.
 
+import { identifyChordsFromNotes } from '../engine/chordsFromNotes';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,6 +14,7 @@ import {
   sessionTokenFrom, sessionCookies, clearedSessionCookies, isHttpsRequest, csrfMatches, isSafeMethod, originAllowed, CSRF_HEADER,
 } from './sessionCookies';
 import type { SessionRecord } from './db';
+import { isDemoUser, DEMO_EMAIL, DEMO_MAX_SONGS, DEMO_MAX_ANALYSES_PER_HOUR } from './demoAccount';
 import {
   evaluateAccessState,
   authorizeProtectedOperation,
@@ -237,7 +239,9 @@ export function registrationMode(env: NodeJS.ProcessEnv = process.env): Registra
  * passa a valer. Só bloqueia a CRIAÇÃO de músicas novas; nada existente é apagado ou escondido.
  */
 export function songLimitExceeded(db: Database, user: UserRecord, visitorConsumed: boolean): { limit: number; count: number } | null {
-  const limit = authorizeProtectedOperation(user, visitorConsumed, 'save_tab').plan.maxSongs;
+  const planLimit = authorizeProtectedOperation(user, visitorConsumed, 'save_tab').plan.maxSongs;
+  // Diretiva 011: a conta demo (credencial pública) tem teto próprio
+  const limit = isDemoUser(user) ? Math.min(planLimit, DEMO_MAX_SONGS) : planLimit;
   const count = db.countSongsByUser(user.id);
   return count >= limit ? { limit, count } : null;
 }
@@ -337,6 +341,18 @@ const STATIC_MIME_TYPES: Record<string, string> = {
   '.ico': 'image/x-icon',
   '.map': 'application/json',
 };
+
+/** Páginas do aplicativo (só com sessão). Públicas: /, /login, /register, /planos e arquivos estáticos. */
+export function isProtectedPagePath(pathname: string): boolean {
+  const p = pathname.replace(/\/+$/, '') || '/';
+  return /^\/(converter|play|library|setlists|settings|configuracoes|tab|app)(\/|$)/.test(p);
+}
+
+/** APIs do produto (dados, mídia, conversão): exigem usuário autenticado. */
+export function isProtectedApiPath(pathname: string): boolean {
+  return /^\/api\/(songs|tabs|setlists|practice|media|music|connectors|account)(\/|$)/.test(pathname)
+    || pathname === '/api/entitlement/consume-free';
+}
 
 function decodeURIComponentSafe(v: string): string {
   try { return decodeURIComponent(v); } catch { return v; }
@@ -533,11 +549,26 @@ async function dispatchApiRequestInner(
   const pathname = url.pathname;
   const method = req.method || 'GET';
 
+  // Diretiva 011 (Fase B): páginas do app exigem sessão JÁ NO SERVIDOR. Acesso direto pela URL ou refresh sem
+  // sessão válida recebe 302 para /login?next=… (antes: qualquer rota abria para qualquer visitante; só os dados
+  // vinham vazios). O frontend repete a checagem (RequireAuth), mas não é a única barreira.
+  if ((method === 'GET' || method === 'HEAD') && isProtectedPagePath(pathname) && !extractAuthContext(req, db).user) {
+    const next = encodeURIComponent(pathname + (url.search || ''));
+    res.writeHead(302, { Location: `/login?next=${next}`, 'Cache-Control': 'no-store', ...SECURITY_HEADERS });
+    res.end();
+    return;
+  }
+
   // Servir arquivos estáticos do frontend em produção/standalone (SPA fallback para /, /library, etc.)
   if (tryServeStatic(req, res, pathname)) return;
 
   const authCtx = extractAuthContext(req, db);
   const user = authCtx.user;
+  // Diretiva 011 (Fase B): as APIs do produto exigem conta. O antigo "modo visitante" (dados por X-Visitor-Id,
+  // 1 conversão grátis sem cadastro) foi encerrado: autenticação passa a proteger o aplicativo de fato.
+  if (!user && isProtectedApiPath(pathname)) {
+    return rejectOversizedBody(req, res, 'Faça login para usar o OnTabs.', 401, { 'X-OnTabs-Reason': 'AUTH_REQUIRED' });
+  }
   const secureCookies = isHttpsRequest(req);
   // RT-06: o que altera estado exige origem compatível e, com sessão por cookie, o token anti-CSRF da sessão
   if (!isSafeMethod(method) && pathname.startsWith('/api/')) {
@@ -603,6 +634,10 @@ async function dispatchApiRequestInner(
 
   if (pathname === '/api/auth/register' && method === 'POST') {
     const { email, password, name } = body;
+    // Diretiva 011: o e-mail da conta demo é reservado (ninguém o cadastra como conta própria)
+    if (typeof email === 'string' && email.trim().toLowerCase() === DEMO_EMAIL) {
+      return sendJson(res, 409, { error: 'Este e-mail é reservado para a conta de demonstração.', reasonCode: 'EMAIL_RESERVED' });
+    }
     const regMode = registrationMode();
     if (regMode === 'closed') {
       return sendJson(res, 403, { error: 'O cadastro de novas contas está fechado nesta instalação.', reasonCode: 'REGISTRATION_CLOSED' });
@@ -723,6 +758,13 @@ async function dispatchApiRequestInner(
       return sendJson(res, 403, { error: 'Conta suspensa.' });
     }
 
+    if (isDemoUser(existing)) {
+      // Diretiva 011 §3.2: credencial pública — limite próprio de logins por origem e trilha de auditoria
+      if (!checkEndpointRateLimit(`demo-login:${clientKey(req)}`, 30, 60 * 60_000)) {
+        return sendJson(res, 429, { error: 'Muitos acessos à conta demo a partir deste endereço. Aguarde.' });
+      }
+      db.appendAudit({ action: 'DEMO_LOGIN', actorId: existing.id, targetId: existing.id, details: {}, ip: clientKey(req) });
+    }
     const visitorContent = adoptVisitorContent(db, visitorId, existing); // V-07 + RT-01
     // RT-06: uma sessão anterior deste navegador é encerrada (sem fixação de sessão)
     if (authCtx.via === 'cookie' && authCtx.token) db.deleteSession(authCtx.token);
@@ -740,6 +782,14 @@ async function dispatchApiRequestInner(
       csrfToken: session.csrfToken,
       visitorContent,
     });
+  }
+
+  // Diretiva 011 §3.2: a conta demo não altera conta, plano nem e-mail (a verificação de e-mail é o caminho que
+  // promove e-mails de ONTABS_ADMIN_EMAILS) e não é apagada por quem a usa.
+  if (user && isDemoUser(user) && method === 'POST' && (
+    pathname === '/api/account/delete' || pathname === '/api/plans/select'
+    || pathname === '/api/auth/email/request-verification' || pathname === '/api/auth/email/verify')) {
+    return sendJson(res, 403, { error: 'A conta de demonstração não pode alterar conta, plano ou e-mail.', reasonCode: 'DEMO_RESTRICTED' });
   }
 
   // --- Diretiva 006: verificação de e-mail ---
@@ -1130,8 +1180,8 @@ async function dispatchApiRequestInner(
 
       let isolatedPath = null;
       // A9 (auditoria): validar cria pasta isolada por visitante — limitado por IP para anônimos
-      if (validation.isValid && !user && !checkEndpointRateLimit(`anon-validate:${clientKey(req)}`, 30, 60 * 60_000)) {
-        return sendJson(res, 429, { error: 'Muitas validações sem conta. Aguarde.' });
+      if (validation.isValid && !checkEndpointRateLimit(`media-validate:${clientKey(req)}`, 30, 60 * 60_000)) {
+        return sendJson(res, 429, { error: 'Muitas validações de mídia a partir deste endereço. Aguarde.' });
       }
       if (validation.isValid) {
         const uploadBase = path.resolve(uploadsRootDir());
@@ -1241,6 +1291,10 @@ async function dispatchApiRequestInner(
     if (user) {
       const over = songLimitExceeded(db, user, visitorConsumed);
       if (over) return sendJson(res, 403, songLimitMessage(over));
+      // Diretiva 011: conta demo (pública) — no máximo 10 análises por hora
+      if (isDemoUser(user) && !checkEndpointRateLimit(`demo-convert:${user.id}`, DEMO_MAX_ANALYSES_PER_HOUR, 60 * 60_000)) {
+        return sendJson(res, 429, { error: 'A conta demo atingiu o limite de análises por hora. Tente mais tarde.', reasonCode: 'DEMO_RATE_LIMITED' });
+      }
     }
 
     // 2. Se for visitante, consome atomicamente a utilização gratuita única
@@ -1323,6 +1377,8 @@ async function dispatchApiRequestInner(
       difficulty: 'medium',
       sections: [{ id: 'sec_1', name: 'Parte A', startTime: 0, endTime: durationSeconds }],
       notes: mappedNotes,
+      // D011: acordes lidos das notas transcritas (antes: a tab convertida não tinha nenhum acorde)
+      chords: identifyChordsFromNotes(mappedNotes, (INSTRUMENT_CONFIGS[instrument as FrettedInstrument] ?? INSTRUMENT_CONFIGS.guitar)!.defaultTuningMidi, { bpm: Number(bpm) }),
       createdAt: now,
       updatedAt: now,
     };
@@ -1601,6 +1657,9 @@ async function dispatchApiRequestInner(
     if (!targetUser) {
       return sendJson(res, 404, { error: 'Usuário não encontrado para bootstrap.' });
     }
+    if (isDemoUser(targetUser) && role !== 'user') {
+      return sendJson(res, 403, { error: 'A conta de demonstração nunca recebe privilégios.', reasonCode: 'DEMO_RESTRICTED' });
+    }
 
     if (targetUser.role === 'owner' && role !== 'owner' && db.countUsersWithRole('owner') <= 1) {
       return sendJson(res, 409, { error: 'Não é possível remover o último owner.' });
@@ -1631,6 +1690,9 @@ async function dispatchApiRequestInner(
     const target = db.findUserById(targetUserId);
     if (!target) {
       return sendJson(res, 404, { error: 'Usuário alvo não encontrado.' });
+    }
+    if (isDemoUser(target) && role !== 'user') {
+      return sendJson(res, 403, { error: 'A conta de demonstração nunca recebe privilégios.', reasonCode: 'DEMO_RESTRICTED' });
     }
     // Antes: qualquer admin podia promover a 'owner' (inclusive a si mesmo) e rebaixar owners.
     // Diretiva 006: regra completa em evaluateRoleChange (último owner, e-mail verificado, step-up).

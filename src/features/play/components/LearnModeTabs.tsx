@@ -6,8 +6,10 @@ interface LearnModeTabsProps {
   onChange: (mode: LearnMode) => void;
 }
 
+// Diretiva 011: o braço do instrumento vem primeiro; a highway é o modo jogo, tocado com teclas do computador
 const MODES: { key: LearnMode; label: string; icon: string }[] = [
-  { key: 'game', label: 'Highway 3D', icon: '🎮' },
+  { key: 'fretboard', label: 'Braço do Instrumento', icon: '🎸' },
+  { key: 'game', label: 'Modo Jogo (teclas do computador)', icon: '🎮' },
   { key: 'tab', label: 'Tablatura Integral', icon: '🎼' },
   { key: 'chords', label: 'Acordes Reais', icon: '🎸' },
   { key: 'rhythm', label: 'Levada Rítmica', icon: '🥁' },

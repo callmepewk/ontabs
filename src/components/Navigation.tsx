@@ -2,7 +2,7 @@
 // Componente de Navegação Principal do Ontabs (Desktop Sidebar + Mobile Bar)
 
 import React, { useEffect, useState } from 'react';
-import { NavLink, Link } from 'react-router-dom';
+import { NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
 import { authService, EntitlementInfo } from '@/services/authService';
 import { User } from '@/types/domain';
 
@@ -78,9 +78,41 @@ const LINKS: NavItem[] = [
   { to: '/settings', label: 'Configurações', shortLabel: 'Ajustes', icon: <IconSettings /> },
 ];
 
+/** D011: não existia nenhuma forma de sair da conta na interface (a API /api/auth/logout existia, sem botão). */
+export function LogoutButton({ compact = false }: { compact?: boolean }) {
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  return (
+    <button
+      type="button"
+      data-testid="logout-btn"
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        await authService.logout();
+        window.dispatchEvent(new Event('ontabs:auth-changed'));
+        navigate('/login', { replace: true });
+      }}
+      className="btn secondary"
+      style={{ fontSize: '12px', padding: compact ? '5px 10px' : '6px 12px', width: compact ? undefined : '100%', borderRadius: 'var(--radius-md)', marginBottom: 8 }}
+    >
+      {busy ? 'Saindo…' : 'Sair da conta'}
+    </button>
+  );
+}
+
 export function Sidebar() {
   const [user, setUser] = useState<User | null>(null);
   const [entitlement, setEntitlement] = useState<EntitlementInfo | null>(null);
+
+  // D011: a barra lateral lia a sessão uma vez só; depois de entrar/sair continuava mostrando o estado antigo
+  const location = useLocation();
+  const [authVersion, setAuthVersion] = useState(0);
+  useEffect(() => {
+    const bump = () => setAuthVersion((v) => v + 1);
+    window.addEventListener('ontabs:auth-changed', bump);
+    return () => window.removeEventListener('ontabs:auth-changed', bump);
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -92,7 +124,7 @@ export function Sidebar() {
       .catch(() => null);
 
     return () => { isMounted = false; };
-  }, []);
+  }, [authVersion, location.pathname]);
 
   return (
     <aside className="app-sidebar" aria-label="Navegação Principal">
@@ -157,6 +189,7 @@ export function Sidebar() {
             >
               {user.email}
             </div>
+            <LogoutButton />
 
             {entitlement?.accessState === 'TRIAL_ACTIVE' && (
               <div

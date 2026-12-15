@@ -2,7 +2,7 @@
 // Visualizador e Validador Interativo de Tablatura do Ontabs
 // Com Inteligência de Arranjo Coletivo, Adaptação Multi-Instrumental, EQ de Estudo e Afinador
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Tab, Instrument, Song } from '@/types/domain';
 import { tabService, ContentUnavailableError } from '@/services/tabService';
@@ -16,11 +16,17 @@ import { midiToScientific } from '@/engine/notes';
 import { EqualizerControl } from '@/components/EqualizerControl';
 import { ActiveListenerWidget } from '@/components/ActiveListenerWidget';
 import { SynchronizedTabPlayer } from '@/components/SynchronizedTabPlayer';
+import { Fretboard } from '@/components/Fretboard';
+import { playInstrumentNote } from '@/engine/instrumentSynthesizer';
 import { Button, Card } from '@/components/ui';
 
 export function TabViewerPage() {
   const { id } = useParams<{ id: string }>();
   const [tab, setTab] = useState<Tab | null>(null);
+  // Diretiva 011: posição da reprodução e tab em edição, para o braço do instrumento
+  const [playheadSeconds, setPlayheadSeconds] = useState(0);
+  const [liveTab, setLiveTab] = useState<Tab | null>(null);
+  const fretCtxRef = useRef<AudioContext | null>(null);
   const [song, setSong] = useState<Song | null>(null);
   const [loading, setLoading] = useState(true);
   const [unavailableReason, setUnavailableReason] = useState<string | null>(null);
@@ -206,13 +212,40 @@ export function TabViewerPage() {
 
       {/* Aba de Tablatura com Player Sincronizado Interativo */}
       {activeTabTool === 'tab' && (
-        <SynchronizedTabPlayer
-          initialTab={tab}
-          onSave={async (updatedTab) => {
-            await tabService.save(updatedTab);
-            setTab(updatedTab);
-          }}
-        />
+        <>
+          <SynchronizedTabPlayer
+            initialTab={tab}
+            onSave={async (updatedTab) => {
+              await tabService.save(updatedTab);
+              setTab(updatedTab);
+            }}
+            onTimeUpdate={setPlayheadSeconds}
+            onTabChange={setLiveTab}
+          />
+          {/* Diretiva 011: o braço do instrumento acompanha a tablatura (corda e casa reais de cada nota) */}
+          {INSTRUMENT_CONFIGS[tab.instrument] && (
+            <Card style={{ marginTop: 16 }}>
+              <h3 style={{ margin: '0 0 6px', fontSize: 16 }}>Braço do instrumento</h3>
+              <p style={{ margin: '0 0 10px', fontSize: 13, color: 'var(--text-muted)' }}>
+                As notas da tablatura aparecem na corda e casa onde são tocadas, no tempo da reprodução acima. Clique numa casa para ouvir e identificar a nota.
+              </p>
+              <Fretboard
+                instrument={tab.instrument}
+                tuning={(liveTab ?? tab).tuning}
+                notes={(liveTab ?? tab).notes || []}
+                currentTime={playheadSeconds}
+                onPlayNote={(midi) => {
+                  const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+                  if (!Ctor) return;
+                  fretCtxRef.current = fretCtxRef.current ?? new Ctor();
+                  const ctx = fretCtxRef.current;
+                  if (ctx.state === 'suspended') void ctx.resume();
+                  playInstrumentNote(ctx, ctx.destination, tab.instrument === 'bass' ? 'bass' : 'guitar', midi, 1.0, 95);
+                }}
+              />
+            </Card>
+          )}
+        </>
       )}
 
       <div style={{ marginTop: 24, display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted)', fontSize: 13 }}>

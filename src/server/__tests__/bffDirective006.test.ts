@@ -128,12 +128,12 @@ describe('Diretiva 006 — P0 residual e LGPD', () => {
 
   // ── A10 ──
   it('A10 · terceiro não consegue mais queimar o uso gratuito de outro visitante (antes: 200 e vítima bloqueada)', async () => {
+    // Diretiva 011: sem conta, nem o "uso gratuito" nem a conversão existem — os dois respondem 401
     const victim = `vis_${'a1'.repeat(16)}`;
     const attack = await api('POST', '/api/entitlement/consume-free', {}, undefined, { 'X-Visitor-Id': victim });
-    expect(attack.status).toBe(410);
+    expect(attack.status).toBe(401);
     const conv = await api('POST', '/api/music/convert', { title: 'v', notes: [{ midi: 64, timestamp: 0, duration: 0.5 }] }, undefined, { 'X-Visitor-Id': victim });
-    expect(conv.status).toBe(200);
-    if (conv.json?.job?.songId) createdSongs.add(conv.json.job.songId);
+    expect(conv.status).toBe(401);
   });
 
   // ── A14 ──
@@ -178,9 +178,13 @@ describe('Diretiva 006 — P0 residual e LGPD', () => {
 
   it('A14 · nenhum diretório é criado em uploads/ por /api/media/validate (antes: 1 pasta por visitante)', async () => {
     const visitor = `vis_${'b2'.repeat(16)}`;
-    const r = await api('POST', '/api/media/validate', { filename: 'ok.wav', dataBase64: wav().toString('base64') }, undefined, { 'X-Visitor-Id': visitor });
+    // Diretiva 011: anônimo não valida mídia (401); autenticado valida sem criar pasta por usuário
+    expect((await api('POST', '/api/media/validate', { filename: 'ok.wav', dataBase64: wav().toString('base64') }, undefined, { 'X-Visitor-Id': visitor })).status).toBe(401);
+    const u = await register('a14dir');
+    const r = await api('POST', '/api/media/validate', { filename: 'ok.wav', dataBase64: wav().toString('base64') }, u.token);
     expect(r.status).toBe(200);
     expect(fs.existsSync(path.join(UPLOADS, visitor))).toBe(false);
+    expect(fs.existsSync(path.join(UPLOADS, u.user.id))).toBe(false);
   });
 
   // ── Owners e trilha de auditoria ──
@@ -282,12 +286,14 @@ describe('Diretiva 006 — P0 residual e LGPD', () => {
     }
   });
 
-  it('A9 · /api/media/validate anônimo é limitado por IP (30/h)', async () => {
+  it('A9 · /api/media/validate é limitado por origem (30/h), mesmo autenticado; anônimo recebe 401', async () => {
     process.env.ONTABS_TRUSTED_PROXIES = '127.0.0.1';
     try {
+      expect((await api('POST', '/api/media/validate', { filename: 'ok.wav', dataBase64: wav().toString('base64') })).status).toBe(401);
+      const u = await register('a9');
       const st: number[] = [];
       for (let i = 0; i < 32; i++) {
-        st.push((await api('POST', '/api/media/validate', { filename: 'ok.wav', dataBase64: wav().toString('base64') }, undefined, { 'X-Forwarded-For': '192.0.2.99', 'X-Visitor-Id': `vis_${String(i).padStart(32, '0')}` })).status);
+        st.push((await api('POST', '/api/media/validate', { filename: 'ok.wav', dataBase64: wav().toString('base64') }, u.token, { 'X-Forwarded-For': '192.0.2.99' })).status);
       }
       expect(st.slice(0, 30).every((x) => x === 200)).toBe(true);
       expect(st.slice(30)).toEqual([429, 429]);
@@ -350,7 +356,7 @@ describe('Diretiva 006 — P0 residual e LGPD', () => {
     expect((await api('GET', '/api/auth/me', undefined, second.json.token)).status).toBe(401);
     expect((await api('POST', '/api/auth/login', { email: u.user.email, password: PASSWORD })).status).toBe(401);
     // arquivos: nem servidos, nem no disco
-    expect((await api('GET', `/api/media/audio/${songId}`, undefined, u.token)).status).toBe(404);
+    expect((await api('GET', `/api/media/audio/${songId}`, undefined, u.token)).status).toBe(401); // sessão morta = sem conta
     expect(fs.readdirSync(path.join(UPLOADS, 'audio')).some((f) => f.startsWith(songId))).toBe(false);
     expect(fs.existsSync(path.join(UPLOADS, u.user.id))).toBe(false);
     // store: nenhum registro pessoal restante (a trilha de auditoria guarda só o id pseudônimo)

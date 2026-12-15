@@ -11,6 +11,8 @@
 // 4. Integração com Arranjos Multi-Track e Estúdio de Prática.
 
 import { Tab, Song } from '@/types/domain';
+import { parseTuningToMidi } from './tunings';
+import { identifyChordsFromNotes } from './chordsFromNotes';
 
 export interface UniversalChordDefinition {
   name: string;
@@ -307,7 +309,7 @@ export class UniversalMusicEngine {
 
     // Ritmo
     const rhythmDef: UniversalRhythmDefinition = {
-      name: tab?.rhythm?.name || (isBass ? 'Groove de Baixo Marcado' : 'Levada Rítmica Canônica'),
+      name: tab?.rhythm?.name || 'Levada não identificada', // D011: antes um nome inventado ('Levada Rítmica Canônica')
       timeSignature: tab?.rhythm?.timeSignature || '4/4',
       bpm: tab?.rhythm?.bpm || bpm,
       strumPattern: tab?.rhythm?.strumPattern || ['↓', '·', '↑', '·', '↓', '·', '↑', '·'],
@@ -315,7 +317,17 @@ export class UniversalMusicEngine {
     };
 
     // Harmonia Universal
-    const chords = this.resolveHarmonicProgressionForSong(songKey, tab?.chords);
+    // D011: sem acordes na tab, antes entrava uma progressão diatônica INVENTADA pela tonalidade (um acorde a cada
+    // 4 s), mostrada no Play como "Acorde: Em". Agora só acordes da tab ou lidos das notas dela; senão, nenhum.
+    let sourceChords = tab?.chords && tab.chords.length > 0 ? tab.chords : undefined;
+    if (!sourceChords && tab?.notes && tab.notes.length > 0) {
+      const midi = parseTuningToMidi(tuning);
+      if (midi.every((m) => Number.isFinite(m))) {
+        const found = identifyChordsFromNotes(tab.notes, midi, { bpm });
+        if (found.length) sourceChords = found as unknown as NonNullable<typeof tab.chords>;
+      }
+    }
+    const chords = sourceChords ? this.resolveHarmonicProgressionForSong(songKey, sourceChords) : [];
 
     // Notas Melódicas / Lead
     const leadNotes: UniversalLeadNote[] = [];

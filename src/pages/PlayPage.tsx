@@ -1,6 +1,6 @@
 // src/pages/PlayPage.tsx
 // OnTabs Play — Experiência Rítmica Soberana com Suporte Completo à Biblioteca:
-// MPB Brasileiro, Rock Internacional (Rolling Stones), Cozy Neo-Soul (Common Saints) e Demos.
+// Músicas da biblioteca do usuário, filtradas por instrumento (Diretiva 011).
 // Highway rítmica com síntese de áudio Web Audio adaptada, feedback visual de acerto e suporte a teclado/gamepad.
 
 import { useEffect, useState } from 'react';
@@ -124,7 +124,7 @@ export function PlayPage() {
   const [loading, setLoading] = useState(Boolean(songId));
   const [librarySongs, setLibrarySongs] = useState<Song[]>([]);
   const [emptyExtractionReason, setEmptyExtractionReason] = useState<string | null>(null);
-  const [activeCategory, setActiveCategory] = useState<'all' | 'mpb' | 'rock' | 'cozy' | 'demo'>('all');
+  const [activeCategory, setActiveCategory] = useState<'all' | 'guitar' | 'bass'>('all');
   const [searchFilter, setSearchFilter] = useState('');
 
   useEffect(() => {
@@ -232,11 +232,8 @@ export function PlayPage() {
       rhythmStyle: 'Rock Neoclássico 4/4',
       tuning: 'E Standard (E A D G B E)',
       provenance: 'SYNTHETIC_DEMO',
-      lyrics: [
-        { time: 1.0, text: 'Tema Principal em Ré Maior (Pachelbel Canon)' },
-        { time: 8.0, text: 'Variação Rítmica Rock Alternada' },
-      ],
-      lyricsProvenance: 'Composição clássica em Domínio Público',
+      // Diretiva 011: o treino é instrumental e sintetizado; antes exibia "LETRA SINCRONIZADA" com legendas
+      // de seção e um link "Gravação Oficial" que não existe para ele.
     });
     setSong({
       id: 'demo_canon_play',
@@ -298,67 +295,13 @@ export function PlayPage() {
   }
 
   // Filtragem dinâmica de músicas da biblioteca
+  // Diretiva 011: filtros pelo instrumento real da música. Antes: "MPB", "Rock (Stones, Floyd, Beatles)" e
+  // "Cozy Neo-Soul" por palavras no título — categorias sempre vazias (o catálogo de terceiros está bloqueado).
+  const songFamily = (s: Song) => (/bass|baixo/i.test(s.instrument || '') ? 'bass' : 'guitar');
   const filteredSongs = librarySongs.filter((s) => {
     const text = `${s.title} ${s.artist}`.toLowerCase();
-    const matchesSearch = !searchFilter || text.includes(searchFilter.toLowerCase());
-
-    if (!matchesSearch) return false;
-
-    if (activeCategory === 'all') return true;
-    if (activeCategory === 'mpb') {
-      return (
-        text.includes('jobim') ||
-        text.includes('vinicius') ||
-        text.includes('elis') ||
-        text.includes('pixinguinha') ||
-        text.includes('gilberto') ||
-        text.includes('jorge ben') ||
-        text.includes('chico') ||
-        text.includes('buarque') ||
-        text.includes('belchior') ||
-        text.includes('caetano') ||
-        text.includes('sampa') ||
-        text.includes('construção') ||
-        text.includes('construcao') ||
-        text.includes('como nossos pais') ||
-        text.includes('ipanema') ||
-        text.includes('águas') ||
-        text.includes('aguas') ||
-        text.includes('carinhoso') ||
-        text.includes('saudade') ||
-        text.includes('nada')
-      );
-    }
-    if (activeCategory === 'rock') {
-      return (
-        text.includes('rolling stones') ||
-        text.includes('satisfaction') ||
-        text.includes('paint it black') ||
-        text.includes('angie') ||
-        text.includes('sympathy') ||
-        text.includes('wild horses') ||
-        text.includes('pink floyd') ||
-        text.includes('wish you were here') ||
-        text.includes('beatles') ||
-        text.includes('blackbird')
-      );
-    }
-    if (activeCategory === 'cozy') {
-      return (
-        text.includes('common saints') ||
-        text.includes('summer sun') ||
-        text.includes('idris') ||
-        text.includes('secret song') ||
-        text.includes('khruangbin') ||
-        text.includes('texas sun') ||
-        text.includes('men i trust') ||
-        text.includes('show me how')
-      );
-    }
-    if (activeCategory === 'demo') {
-      return text.includes('canon') || text.includes('jerryc');
-    }
-    return true;
+    if (searchFilter && !text.includes(searchFilter.toLowerCase())) return false;
+    return activeCategory === 'all' || songFamily(s) === activeCategory;
   });
 
   // Tela principal do OnTabs Play
@@ -388,10 +331,8 @@ export function PlayPage() {
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {[
               { id: 'all', label: `Todas as Músicas (${librarySongs.length})` },
-              { id: 'mpb', label: '🇧🇷 MPB Brasileiro' },
-              { id: 'rock', label: '🎸 Rock (Stones, Floyd, Beatles)' },
-              { id: 'cozy', label: '✨ Cozy Neo-Soul (Common Saints, Khruangbin)' },
-              { id: 'demo', label: '⚙️ Demonstrações' },
+              { id: 'guitar', label: `🎸 Guitarra / violão (${librarySongs.filter((x) => songFamily(x) === 'guitar').length})` },
+              { id: 'bass', label: `🎸 Baixo (${librarySongs.filter((x) => songFamily(x) === 'bass').length})` },
             ].map((cat) => {
               const active = activeCategory === cat.id;
               return (
@@ -437,7 +378,7 @@ export function PlayPage() {
         {/* Guia Rápido de Teclado */}
         <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', gap: 12, fontSize: 12, color: '#a1a1aa', flexWrap: 'wrap' }}>
           <span style={{ fontWeight: 700, color: '#3ddc97' }}>⌨️ Controles do Teclado:</span>
-          <span>Lanes 1 a 5: <kbd style={{ background: '#333', padding: '2px 6px', borderRadius: 4, color: '#fff' }}>A</kbd> <kbd style={{ background: '#333', padding: '2px 6px', borderRadius: 4, color: '#fff' }}>S</kbd> <kbd style={{ background: '#333', padding: '2px 6px', borderRadius: 4, color: '#fff' }}>D</kbd> <kbd style={{ background: '#333', padding: '2px 6px', borderRadius: 4, color: '#fff' }}>F</kbd> <kbd style={{ background: '#333', padding: '2px 6px', borderRadius: 4, color: '#fff' }}>G</kbd> ou <kbd style={{ background: '#333', padding: '2px 6px', borderRadius: 4, color: '#fff' }}>1</kbd> <kbd style={{ background: '#333', padding: '2px 6px', borderRadius: 4, color: '#fff' }}>2</kbd> <kbd style={{ background: '#333', padding: '2px 6px', borderRadius: 4, color: '#fff' }}>3</kbd> <kbd style={{ background: '#333', padding: '2px 6px', borderRadius: 4, color: '#fff' }}>4</kbd> <kbd style={{ background: '#333', padding: '2px 6px', borderRadius: 4, color: '#fff' }}>5</kbd></span>
+          <span>No modo jogo: as 5 primeiras pistas usam as teclas das Configurações (padrão <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>G</kbd>); com 6 cordas, a 6ª usa <kbd>H</kbd>. Também valem <kbd>1</kbd>–<kbd>6</kbd>. Para aprender as casas, use a vista "Braço do Instrumento".</span>
           <span>• Gamepad USB Plug-and-Play suportado.</span>
         </div>
       </div>
@@ -445,12 +386,8 @@ export function PlayPage() {
       {/* Grade de Músicas Jogáveis */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(310px, 1fr))', gap: 16 }}>
         {filteredSongs.map((s) => {
-          const isMpb = s.artist.includes('Jobim') || s.artist.includes('Pixinguinha') || s.artist.includes('Gilberto') || s.artist.includes('Jorge Ben');
-          const isStones = s.artist.includes('Rolling Stones');
-          const isCommonSaints = s.artist.includes('Common Saints');
-
-          const genreBadge = isMpb ? '🇧🇷 MPB / Bossa Nova' : isStones ? '🎸 Classic Rock' : isCommonSaints ? '✨ Cozy Neo-Soul' : '🎼 Clássico';
-          const badgeColor = isMpb ? '#10b981' : isStones ? '#ef4444' : isCommonSaints ? '#c084fc' : '#ffd166';
+          const genreBadge = songFamily(s) === 'bass' ? '🎸 Baixo' : '🎸 Guitarra / violão';
+          const badgeColor = songFamily(s) === 'bass' ? '#c084fc' : '#3ddc97';
 
           return (
             <div

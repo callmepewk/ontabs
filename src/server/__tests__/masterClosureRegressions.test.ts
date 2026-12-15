@@ -17,6 +17,8 @@ const DB_PATH = path.join(os.tmpdir(), `ontabs-test-master-closure-${process.pid
 let server: http.Server;
 let PORT = 0;
 let mdb: Database;
+// Diretiva 011: as APIs do produto exigem sessão; os testes de transporte (413/503/UTF-8) rodam autenticados
+let AUTH_HDRS = '';
 
 /** Envia um POST bruto em pedaços, como um cliente real, e devolve o que chegou e se a escrita falhou. */
 function rawPost(pathname: string, totalBytes: number, declareLength = true): Promise<{ status: number | null; writeError: string | null; raw: string }> {
@@ -35,7 +37,7 @@ function rawPost(pathname: string, totalBytes: number, declareLength = true): Pr
     sock.on('error', (e: NodeJS.ErrnoException) => { writeError = e.code || e.message; });
     sock.on('close', done);
     sock.setTimeout(20_000, () => { writeError = writeError ?? 'TIMEOUT'; sock.destroy(); });
-    const head = `POST ${pathname} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\nContent-Type: application/json\r\n`
+    const head = `POST ${pathname} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\nContent-Type: application/json\r\n${AUTH_HDRS}`
       + (declareLength ? `Content-Length: ${totalBytes}\r\n` : 'Transfer-Encoding: chunked\r\n') + '\r\n';
     sock.write(head);
     const piece = Buffer.alloc(256 * 1024, 0x61);
@@ -60,6 +62,9 @@ describe('Diretiva Mestre — regressões da validação nativa', () => {
     mdb = db;
     server = http.createServer((req, res) => { void dispatchApiRequest(req, res, db); });
     await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => { PORT = (server.address() as net.AddressInfo).port; r(); }));
+    const reg = await fetch(`http://127.0.0.1:${PORT}/api/auth/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: `transport.${Date.now()}@example.com`, password: 'Senha-forte-123' }) });
+    const sess = sessionFromHeaders(reg.headers)!;
+    AUTH_HDRS = `Cookie: ${sess.cookie}\r\nX-CSRF-Token: ${sess.csrf}\r\n`;
   });
   afterAll(async () => {
     await new Promise<void>((r) => server.close(() => r()));
@@ -120,7 +125,7 @@ describe('Diretiva Mestre — regressões da validação nativa', () => {
     const holders = [0, 1].map(() => {
       const sock = net.connect(PORT, '127.0.0.1');
       sock.on('error', () => {});
-      sock.write(`POST /api/music/convert HTTP/1.1\r\nHost: x\r\nConnection: close\r\nContent-Type: application/json\r\nContent-Length: ${5 * 1024 * 1024}\r\n\r\n`);
+      sock.write(`POST /api/music/convert HTTP/1.1\r\nHost: x\r\nConnection: close\r\nContent-Type: application/json\r\n${AUTH_HDRS}Content-Length: ${5 * 1024 * 1024}\r\n\r\n`);
       sock.write('{"title":"');
       return sock;
     });
@@ -189,7 +194,8 @@ describe('Diretiva Mestre — regressões da validação nativa', () => {
   });
 
   it('M-15 · conversão de baixo grava a afinação do baixo, coerente com corda e casa (V-05)', async () => {
-    const r = await fetch(`http://127.0.0.1:${PORT}/api/music/convert`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Visitor-Id': `vis_bass_${Date.now()}` },
+    const reg = await fetch(`http://127.0.0.1:${PORT}/api/auth/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: `bass.${Date.now()}@example.com`, password: 'Senha-forte-123' }) });
+    const r = await fetch(`http://127.0.0.1:${PORT}/api/music/convert`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders(sessionFromHeaders(reg.headers)) },
       body: JSON.stringify({ title: 'Baixo', instrument: 'bass', durationSeconds: 5, bpm: 100, notes: [{ timestamp: 0.5, midi: 28, duration: 0.5 }] }) });
     expect(r.status).toBe(200);
     const j = await r.json();
@@ -198,22 +204,16 @@ describe('Diretiva Mestre — regressões da validação nativa', () => {
     expect(j.tab.notes[0]).toMatchObject({ stringNumber: 4, fret: 0 });
   });
 
-  it('M-16 · o que foi convertido como visitante passa para a conta no cadastro (V-07)', async () => {
-    const vis = `vis_${crypto.randomUUID()}`;
+  it('M-16 (D011) · sem conta não há conversão nem dados de visitante: 401 em todas as APIs do produto', async () => {
+    // Antes (V-07): visitante convertia e o conteúdo migrava no cadastro. A Diretiva 011 encerrou o modo visitante.
     const base = `http://127.0.0.1:${PORT}`;
-    const conv = await (await fetch(`${base}/api/music/convert`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Visitor-Id': vis },
-      body: JSON.stringify({ title: 'Antes do cadastro', instrument: 'guitar', durationSeconds: 5, bpm: 100, notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }) })).json();
-    const regRes = await fetch(`${base}/api/auth/register`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Visitor-Id': vis },
-      body: JSON.stringify({ email: `mig.${Date.now()}@example.com`, password: 'Senha-forte-123' }) });
-    const reg = { ...(await regRes.json()), token: sessionFromHeaders(regRes.headers) };
-    const song = await fetch(`${base}/api/songs/${conv.song.id}`, { headers: { ...authHeaders(reg.token) } });
-    expect(song.status).toBe(200);
-    const list = await (await fetch(`${base}/api/songs?page=1&pageSize=50`, { headers: { ...authHeaders(reg.token) } })).json();
-    expect(list.items.some((x: { id: string }) => x.id === conv.song.id)).toBe(true);
-    // outro usuário (sem o id do visitante) continua sem acesso
-    const other = await (await fetch(`${base}/api/auth/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: `outro.${Date.now()}@example.com`, password: 'Senha-forte-123' }) })).json();
-    expect((await fetch(`${base}/api/songs/${conv.song.id}`, { headers: { ...authHeaders(other.token) } })).status).toBe(403);
+    const vis = `vis_${crypto.randomUUID()}`;
+    const conv = await fetch(`${base}/api/music/convert`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Visitor-Id': vis },
+      body: JSON.stringify({ title: 'Sem conta', instrument: 'guitar', durationSeconds: 5, bpm: 100, notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }) });
+    expect(conv.status).toBe(401);
+    for (const p of ['/api/songs', '/api/setlists', '/api/practice', '/api/tabs/qualquer', '/api/media/audio/qualquer', '/api/account/export']) {
+      expect((await fetch(`${base}${p}`, { headers: { 'X-Visitor-Id': vis } })).status).toBe(401);
+    }
   });
 
   it('M-17 · senha errada numa conta suspensa recebe a mesma resposta de qualquer senha errada (V-09)', async () => {

@@ -45,16 +45,11 @@ export class InputManager {
     // 1. Mapeamento configurado (ex: a, s, d, f, g)
     let lane = this.bindings.keyboard.findIndex((bind) => bind.toLowerCase() === k);
 
-    // 2. Mapeamento numérico universal (1, 2, 3, 4, 5)
-    if (lane < 0 && ['1', '2', '3', '4', '5'].includes(k)) {
+    // 2. Mapeamento numérico universal (1 a 6)
+    if (lane < 0 && ['1', '2', '3', '4', '5', '6'].includes(k)) {
       lane = parseInt(k, 10) - 1;
     }
-
-    // 3. Mapeamento gamer / duas mãos (d, f, j, k, l)
-    if (lane < 0) {
-      const altIndex = ['d', 'f', 'j', 'k', 'l'].indexOf(k);
-      if (altIndex >= 0) lane = altIndex;
-    }
+    // Diretiva 011: o atalho "d f j k l" foi removido — ele contradizia as teclas mostradas na tela
 
     return lane;
   }

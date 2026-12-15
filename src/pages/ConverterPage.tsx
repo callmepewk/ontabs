@@ -249,16 +249,7 @@ export function ConverterPage() {
           }}
         >
           <div style={{ fontSize: 13, lineHeight: 1.5 }}>
-            {entitlement.accessState === 'FREE_USE_AVAILABLE' && (
-              <span>
-                <strong style={{ color: 'var(--accent-primary)' }}>Uso Gratuito Disponível</strong>: você pode realizar 1 análise completa sem cadastro.
-              </span>
-            )}
-            {entitlement.accessState === 'FREE_USE_CONSUMED' && (
-              <span style={{ color: 'var(--accent-coral)' }}>
-                <strong>Cota Gratuita Consumida</strong>: sua degustação gratuita foi utilizada. Cadastre-se para liberar 7 dias de trial Pro completo.
-              </span>
-            )}
+            {/* Diretiva 011: o modo visitante (1 análise sem cadastro) foi encerrado — o Converter exige conta */}
             {entitlement.accessState === 'TRIAL_ACTIVE' && (
               <span style={{ color: 'var(--text-primary)' }}>
                 <strong>Trial Pro Ativo</strong>: {entitlement.remainingTrialHours} horas restantes no seu teste gratuito de 7 dias.

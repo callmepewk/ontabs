@@ -166,7 +166,8 @@ class SovereignMusicService implements MusicService {
         instrument,
         durationSeconds: resolved.durationSeconds || 180,
         bpm: resolved.bpm || 120,
-        songKey: resolved.key || (resolved.title?.toLowerCase().includes('ipanema') ? 'F' : 'G'),
+        // D011: tom só quando o provedor informa (antes: 'F' se o título tinha "ipanema", senão 'G')
+        songKey: resolved.key || undefined,
       }),
     });
 

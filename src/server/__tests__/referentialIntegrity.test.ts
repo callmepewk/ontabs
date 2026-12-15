@@ -21,6 +21,7 @@ describe('Lote V.2A - Integridade Referencial songId <-> tabId e Resolução de 
   // A política de publicação (Diretiva 005 §4) coloca obras sem direitos verificados em quarentena.
   // A integridade referencial é verificada como administrador, que enxerga conteúdo em quarentena.
   let ADMIN: Record<string, string> = {};
+  let USER: Record<string, string> = {}; // Diretiva 011: as APIs do produto exigem conta
 
   beforeAll(async () => {
     if (fs.existsSync(TEST_DB_PATH)) fs.unlinkSync(TEST_DB_PATH);
@@ -32,6 +33,12 @@ describe('Lote V.2A - Integridade Referencial songId <-> tabId e Resolução de 
       planCode: 'free', analysesThisMonth: 0, createdAt: now, updatedAt: now,
     } as never);
     ADMIN = { ...authHeaders(sessionForUser(testDb, 'usr_ref_admin')) };
+    testDb.createUser({
+      id: 'usr_ref_user', email: 'ref.user@example.com', name: 'Ref User', role: 'user',
+      passwordHash: 'x', salt: 'x', status: 'active', trialConsumed: true, subscriptionStatus: 'none',
+      planCode: 'free', analysesThisMonth: 0, createdAt: now, updatedAt: now,
+    } as never);
+    USER = { ...authHeaders(sessionForUser(testDb, 'usr_ref_user')) };
 
     server = http.createServer(async (req, res) => {
       await dispatchApiRequest(req, res, testDb);
@@ -80,9 +87,10 @@ describe('Lote V.2A - Integridade Referencial songId <-> tabId e Resolução de 
     expect(body.notes.length).toBeGreaterThan(0);
   });
 
-  it('4b. Visitante anônimo recebe 451 com a política de publicação (música de sistema sem direitos verificados)', async () => {
+  it('4b. Usuário recebe 451 com a política de publicação (música de sistema sem direitos verificados); anônimo, 401', async () => {
     for (const p of ['/api/songs/song_demo_canon_rock', '/api/tabs/tab_demo_canon_rock']) {
-      const res = await fetch(`${BASE_URL}${p}`);
+      expect((await fetch(`${BASE_URL}${p}`)).status).toBe(401);
+      const res = await fetch(`${BASE_URL}${p}`, { headers: USER });
       expect(res.status).toBe(451);
       const body = await res.json();
       expect(body.publicationPolicy.publiclyListable).toBe(false);
@@ -91,14 +99,14 @@ describe('Lote V.2A - Integridade Referencial songId <-> tabId e Resolução de 
   });
 
   it('5. GET /api/songs/:id retorna 404 limpo e recuperável para song inexistente', async () => {
-    const res = await fetch(`${BASE_URL}/api/songs/song_inexistente_99999`);
+    const res = await fetch(`${BASE_URL}/api/songs/song_inexistente_99999`, { headers: USER });
     expect(res.status).toBe(404);
     const body = await res.json();
     expect(body.error).toBe('Música não encontrada.');
   });
 
   it('6. GET /api/tabs/:id retorna 404 limpo e recuperável para tab inexistente', async () => {
-    const res = await fetch(`${BASE_URL}/api/tabs/tab_inexistente_99999`);
+    const res = await fetch(`${BASE_URL}/api/tabs/tab_inexistente_99999`, { headers: USER });
     expect(res.status).toBe(404);
     const body = await res.json();
     expect(body.error).toBe('Tablatura não encontrada.');

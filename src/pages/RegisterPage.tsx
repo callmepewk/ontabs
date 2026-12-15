@@ -18,6 +18,13 @@ export function RegisterPage() {
     fetch('/api/auth/registration-mode').then((r) => r.json()).then((d) => setRegistrationMode(d.mode ?? 'open')).catch(() => undefined);
   }, []);
   const navigate = useNavigate();
+  // D011: quem já tem sessão não precisa ver o formulário — segue para o app
+  useEffect(() => {
+    let alive = true;
+    authService.getCurrentUser().then((u) => { if (alive && u) navigate('/library', { replace: true }); }).catch(() => undefined);
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();

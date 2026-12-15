@@ -10,7 +10,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useGameEngine } from './hooks/useGameEngine';
-import { DEFAULT_KEY_BINDINGS } from './gamepadManager';
+import { DEFAULT_KEY_BINDINGS, laneKeys } from './gamepadManager';
 import { settingsService } from '@/services/settingsService';
 import { Highway } from './components/Highway';
 import { HUD } from './components/HUD';
@@ -35,6 +35,8 @@ import { StemsMixerWidget } from '@/components/StemsMixerWidget';
 import { playInstrumentNote } from '@/engine/instrumentSynthesizer';
 import { simplifyChordSymbol } from '@/engine/harmony/dualChordEngine';
 import { Tab, Song } from '@/types/domain';
+import { Fretboard, tuningToMidi } from '@/components/Fretboard';
+import { findPositionsForMidi, INSTRUMENT_CONFIGS } from '@/engine/tunings';
 import './play.css';
 
 const LANE_COLORS = ['#3ddc97', '#ff5e6c', '#ffd166', '#4d8dff', '#ff8f3f', '#c77dff'];
@@ -51,14 +53,17 @@ interface PlayScreenProps {
 export function PlayScreen({ chart, audioUrl, rawTab, song: _song, onDifficultyChange, onExit }: PlayScreenProps) {
   const [difficulty, setDifficulty] = useState<Difficulty>(chart.difficulty);
   const [selectedInstrument, setSelectedInstrument] = useState(chart.instrument || 'electric_guitar_clean');
-  const [learnMode, setLearnMode] = useState<LearnMode>('game');
-  const [bindings, setBindings] = useState<KeyBindings>(() => {
+  // Diretiva 011: guitarra/baixo abrem no braço do instrumento (casa e corda reais), não na highway de teclas
+  const [learnMode, setLearnMode] = useState<LearnMode>(() => (INSTRUMENT_CONFIGS[rawTab?.instrument || 'guitar'] ? 'fretboard' : 'game'));
+  const [bindingsBase, setBindings] = useState<KeyBindings>(() => {
     const saved = settingsService.getSettings().keyBindings;
     return {
       ...DEFAULT_KEY_BINDINGS,
       keyboard: saved.length === 5 ? [...saved] : DEFAULT_KEY_BINDINGS.keyboard,
     };
   });
+  // Diretiva 011: uma tecla por pista, inclusive a 6ª (laneKeys)
+  const bindings = useMemo<KeyBindings>(() => ({ ...bindingsBase, keyboard: laneKeys(bindingsBase.keyboard, chart.laneCount) }), [bindingsBase, chart.laneCount]);
   useEffect(() => {
     return settingsService.subscribe((next) => {
       if (next.keyBindings.length === 5) {
@@ -135,12 +140,16 @@ export function PlayScreen({ chart, audioUrl, rawTab, song: _song, onDifficultyC
         startTime: s.startTime,
         endTime: s.endTime || s.startTime + 16,
       })) || [],
-      notes: chart.notes.map((n) => ({
-        timestamp: n.timestamp,
-        stringNumber: n.lane + 1,
-        fret: n.midiPitch ? (n.midiPitch % 12) : 0,
-        duration: (n.duration || 500) / 1000,
-      })),
+      // Diretiva 011: a casa vem da altura real da nota na afinação (antes: "midiPitch % 12", uma casa inventada).
+      // Sem altura conhecida a nota não ganha posição no braço.
+      notes: chart.notes.flatMap((n) => {
+        if (typeof n.midiPitch !== 'number') return [];
+        const tuningMidi = tuningToMidi('guitar', chart.tuning ? chart.tuning.replace(/^.*\(|\)$/g, '').split(' ') : []);
+        const pos = findPositionsForMidi(n.midiPitch, tuningMidi, 22);
+        if (!pos.length) return [];
+        const best = pos.find((p) => p.stringNumber === n.lane + 1) ?? pos.reduce((a, b) => (b.fret < a.fret ? b : a));
+        return [{ timestamp: n.timestamp, stringNumber: best.stringNumber, fret: best.fret, duration: (n.duration || 500) / 1000 }];
+      }),
       chords: chart.chords?.map((c) => ({
         name: c.name,
         timestamp: c.timestamp,
@@ -558,10 +567,11 @@ export function PlayScreen({ chart, audioUrl, rawTab, song: _song, onDifficultyC
             rhythmStyle={chart.rhythmStyle}
             tuning={chart.tuning}
             bpmSource={chart.bpmSource}
-            onOpenOfficialModal={() => setIsOfficialModalOpen(true)}
+            onOpenOfficialModal={chart.isrc || chart.officialUrl ? () => setIsOfficialModalOpen(true) : undefined}
             onOpenEqualizerModal={() => setIsEqualizerModalOpen(true)}
             onToggleLyrics={() => setLyricsVisible(!lyricsVisible)}
             lyricsVisible={lyricsVisible}
+            hasLyrics={Boolean(chart.lyrics && chart.lyrics.length)}
             onToggleMetronome={handleToggleMetronome}
             metronomeActive={metronomeActive}
             isStudyMode={audio?.isStudyMode}
@@ -579,9 +589,31 @@ export function PlayScreen({ chart, audioUrl, rawTab, song: _song, onDifficultyC
           <LearnModeTabs mode={learnMode} onChange={setLearnMode} />
 
           {/* Viewports Específicos por Modo */}
+          {learnMode === 'fretboard' && (
+            <div data-testid="play-fretboard-viewport" style={{ flex: 1, overflowY: 'auto', padding: '18px 20px', maxWidth: 1180, margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
+              <p style={{ margin: '0 0 10px', fontSize: 13, color: '#a1a1aa' }}>
+                Cada nota da tablatura aparece na corda e na casa em que é tocada, no tempo da música (verde = soando agora,
+                contorno azul = próximas). Clique numa casa para ouvir e identificar a nota.
+              </p>
+              <Fretboard
+                instrument={effectiveTab.instrument}
+                tuning={effectiveTab.tuning}
+                notes={effectiveTab.notes}
+                currentTime={currentTime}
+                onPlayNote={(midi) => {
+                  const ctx = audio?.getContext();
+                  if (!ctx) return;
+                  if (ctx.state === 'suspended') void ctx.resume();
+                  playInstrumentNote(ctx, ctx.destination, effectiveTab.instrument === 'bass' ? 'bass' : 'guitar', midi, 1.0, 95);
+                }}
+              />
+              {audio && <TrainingPanel audio={audio} durationSeconds={chart.durationSeconds} />}
+            </div>
+          )}
+
           {learnMode === 'game' && (
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-              <Highway engine={engine} laneCount={chart.laneCount} laneColors={LANE_COLORS} />
+              <Highway engine={engine} laneCount={chart.laneCount} laneColors={LANE_COLORS} keyLabels={bindings.keyboard} />
 
               {isTouch && input && (
                 <TouchControls laneCount={chart.laneCount} laneColors={LANE_COLORS} input={input} />

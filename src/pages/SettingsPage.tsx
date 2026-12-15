@@ -11,6 +11,7 @@ import {
 } from '@/services/settingsService';
 import { User, UserSettings } from '@/types/domain';
 import { Button, Card } from '@/components/ui';
+import { LogoutButton } from '@/components/Navigation';
 
 export function SettingsPage() {
   // Inicialização síncrona com os defaults do settingsService (zero tela branca para anônimos)
@@ -195,6 +196,7 @@ export function SettingsPage() {
                 ? `Conta: ${currentUser.name || currentUser.email}`
                 : 'Modo Anônimo (Navegador)'}
             </span>
+            {currentUser && <LogoutButton compact />}
           </div>
           <p className="page-subtitle" style={{ margin: '6px 0 0 0' }}>
             Preferências locais de reprodução, acessibilidade e controles do OnTabs Play.
@@ -371,7 +373,7 @@ export function SettingsPage() {
               Controles do OnTabs Play
             </h2>
             <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: '4px 0 0 0' }}>
-              Mapeamento de teclas para as 5 pistas (lanes) na highway rítmica.
+              Teclas das 5 primeiras pistas do modo jogo (highway). Em músicas de 6 cordas, a 6ª pista usa a tecla H (ou a primeira livre entre J, K, L).
             </p>
           </div>
 

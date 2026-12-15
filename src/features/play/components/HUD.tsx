@@ -26,6 +26,8 @@ interface HUDProps {
   onOpenEqualizerModal?: () => void;
   onToggleLyrics?: () => void;
   lyricsVisible?: boolean;
+  /** D011: sem letra licenciada o botão não pode dizer "Letra Ativa" */
+  hasLyrics?: boolean;
   onToggleMetronome?: () => void;
   metronomeActive?: boolean;
   isStudyMode?: boolean;
@@ -55,6 +57,7 @@ export function HUD({
   onOpenEqualizerModal,
   onToggleLyrics,
   lyricsVisible,
+  hasLyrics = true,
   onToggleMetronome,
   metronomeActive,
   isStudyMode,
@@ -119,7 +122,7 @@ export function HUD({
             </span>
           ) : (
             <span className="otp-pill" style={{ background: 'rgba(61, 220, 151, 0.2)', color: '#3ddc97', border: '1px solid #3ddc97' }}>
-              Áudio Extraído
+              Tab da biblioteca
             </span>
           )}
           <span className="otp-pill" title={`Origem do BPM: ${bpmSource}`}>
@@ -161,6 +164,8 @@ export function HUD({
           {onToggleLyrics && (
             <button
               onClick={onToggleLyrics}
+              disabled={!hasLyrics}
+              title={hasLyrics ? 'Mostrar/ocultar a letra sincronizada' : 'Letra indisponível: sem licença ou fonte autorizada'}
               data-testid="hud-toggle-lyrics-btn"
               className="otp-pill"
               style={{
@@ -171,7 +176,7 @@ export function HUD({
                 fontWeight: 600,
               }}
             >
-              🎤 {lyricsVisible ? 'Letra Ativa' : 'Letra'}
+              🎤 {!hasLyrics ? 'Sem letra' : lyricsVisible ? 'Letra Ativa' : 'Letra'}
             </button>
           )}
 

@@ -5,6 +5,7 @@
 import http from 'node:http';
 import { db } from './db';
 import { dispatchApiRequest } from './routes';
+import { ensureDemoAccount } from './demoAccount';
 
 export const PORT = parseInt(process.env.PORT || '3001', 10);
 export const HOST = process.env.HOST || '127.0.0.1';
@@ -35,6 +36,15 @@ export function startServer(port = PORT, host = HOST): Promise<http.Server> {
       }
       reject(err);
     });
+    // Diretiva 011: conta de QA permanente (demo@ontabs.local), idempotente a cada inicialização
+    if (process.env.ONTABS_DEMO_ACCOUNT !== '0') {
+      try {
+        const r = ensureDemoAccount(db);
+        console.log(`[Ontabs Server] Conta demo: ${r.status}${r.samplesCreated.length ? ` (+${r.samplesCreated.length} exemplos)` : ''}${r.passwordReset ? ' (senha reposta)' : ''}`);
+      } catch (e) {
+        console.error('[Ontabs Server] Conta demo não provisionada:', (e as Error).message);
+      }
+    }
     server.listen(port, host, () => {
       console.log(`[Ontabs Server] Servidor soberano rodando em http://${host}:${port}`);
       resolve(server);

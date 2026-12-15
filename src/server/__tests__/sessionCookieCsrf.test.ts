@@ -183,7 +183,7 @@ describe('Diretiva 008 — sessão HttpOnly, CSRF, limite de músicas e convite'
     expect(isHttpsRequest(mk('127.0.0.1', 'https'), {} as NodeJS.ProcessEnv)).toBe(false);
   });
 
-  it('S-10 · isolamento: a sessão de um usuário não lê nem apaga a música de outro; visitante sem cookie segue funcionando', async () => {
+  it('S-10 · isolamento: a sessão de um usuário não lê nem apaga a música de outro; sem cookie, 401', async () => {
     seedUser('usr_s10a');
     seedUser('usr_s10b');
     const a = sessionForUser(db, 'usr_s10a');
@@ -194,8 +194,9 @@ describe('Diretiva 008 — sessão HttpOnly, CSRF, limite de músicas e convite'
     expect((await call('GET', `/api/songs/${songId}`, undefined, authHeaders(b))).status).toBe(403);
     await call('DELETE', `/api/songs/${songId}`, undefined, authHeaders(b));
     expect(db.getSong(songId)).not.toBeNull();
+    // Diretiva 011: sem cookie de sessão não há conversão (antes: visitante convertia)
     const vis = await call('POST', '/api/music/convert', { title: 'Visitante', notes: NOTES }, { 'X-Visitor-Id': `vis_${crypto.randomUUID().replace(/-/g, '')}` });
-    expect(vis.status).toBe(200);
+    expect(vis.status).toBe(401);
   });
 
   it('HD07-01 · plano Free (1 música): a 2ª conversão é recusada ANTES de consumir a cota; apagar libera a vaga', async () => {

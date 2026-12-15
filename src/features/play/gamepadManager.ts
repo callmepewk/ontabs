@@ -91,3 +91,15 @@ export const DEFAULT_KEY_BINDINGS: KeyBindings = {
   gamepadStrumButtons: [12, 13], // d-pad up/down, comum em guitarras Rock Band/GH
   gamepadOverdriveButton: 8,
 };
+
+/**
+ * Diretiva 011: uma tecla por pista. Antes, com 6 pistas (6 cordas) a tela mostrava A S D J K L, mas o teclado
+ * acionava a s d f g (configuradas) e "j k l" caíam nas pistas 3–5 — a 6ª pista não tinha tecla nenhuma.
+ * As 5 primeiras vêm das Configurações; a 6ª usa a primeira tecla livre entre H, J, K, L, ;.
+ */
+export function laneKeys(keyboard: string[], laneCount: number): string[] {
+  const base = keyboard.slice(0, Math.min(5, laneCount)).map((k) => k.toLowerCase());
+  if (laneCount <= 5) return base;
+  const extra = ['h', 'j', 'k', 'l', ';'].find((k) => !base.includes(k)) ?? '6';
+  return [...base, extra];
+}

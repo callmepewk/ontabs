@@ -1,8 +1,9 @@
 // src/pages/LoginPage.tsx
 // Página de Autenticação do Ontabs
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { safeNextPath } from '@/components/RequireAuth';
 import { authService } from '@/services/authService';
 import { Button, Card, Input } from '@/components/ui';
 
@@ -13,6 +14,13 @@ export function LoginPage() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  // D011: quem já tem sessão não precisa ver o formulário — segue para o app
+  useEffect(() => {
+    let alive = true;
+    authService.getCurrentUser().then((u) => { if (alive && u) navigate(safeNextPath(params.get('next') || params.get('redirect')), { replace: true }); }).catch(() => undefined);
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -21,8 +29,8 @@ export function LoginPage() {
 
     try {
       await authService.login(email, password);
-      const redirect = params.get('redirect') || '/library';
-      navigate(redirect);
+      // Diretiva 011: volta para a página pedida (?next= do servidor/RequireAuth), só se for caminho interno
+      navigate(safeNextPath(params.get('next') || params.get('redirect')));
     } catch (err: any) {
       setError(err?.message || 'Falha ao autenticar.');
     } finally {
@@ -90,6 +98,16 @@ export function LoginPage() {
             {loading ? 'Entrando...' : 'Entrar'}
           </Button>
         </form>
+
+        {/* Diretiva 011: conta de QA pública, provisionada pelo servidor a cada inicialização */}
+        <div data-testid="demo-account-hint" style={{ marginTop: 18, padding: 12, borderRadius: 8, border: '1px dashed var(--border-subtle, #333)', fontSize: 13, color: 'var(--text-muted)' }}>
+          Quer só conhecer o OnTabs? Use a conta de demonstração <strong>demo@ontabs.local</strong> (senha <strong>1234</strong>).
+          Ela é pública e tem músicas de exemplo; não altera conta nem plano.{' '}
+          <button type="button" data-testid="fill-demo-account" onClick={() => { setEmail('demo@ontabs.local'); setPassword('1234'); }}
+            style={{ background: 'none', border: 'none', color: 'var(--accent-primary)', cursor: 'pointer', padding: 0, textDecoration: 'underline', fontSize: 13 }}>
+            Preencher
+          </button>
+        </div>
 
         <div style={{ marginTop: 24, textAlign: 'center', fontSize: 13, color: 'var(--text-secondary)' }}>
           Ainda não tem conta?{' '}

@@ -11,6 +11,8 @@ import { UserAccessRecord } from './accessStateMachine';
 export interface UserRecord extends UserAccessRecord {
   /** Diretiva 006: privilégios dependentes (admin/owner) só após verificação de e-mail. */
   emailVerifiedAt?: string;
+  /** Diretiva 011: conta de QA pública (demo@ontabs.local). Nunca recebe privilégio; ver demoAccount.ts. */
+  isDemo?: boolean;
   passwordHash: string;
   salt: string;
   name: string;
@@ -122,7 +124,7 @@ export interface SetlistRecord {
 export interface AuditRecord {
   seq: number;
   at: string;
-  action: 'ROLE_CHANGE' | 'ADMIN_BOOTSTRAP' | 'ACCOUNT_DELETED' | 'EMAIL_VERIFIED' | 'OWNER_GRANTED_BY_ENV' | 'SESSIONS_REVOKED' | 'ACCOUNT_SUSPENDED';
+  action: 'ROLE_CHANGE' | 'ADMIN_BOOTSTRAP' | 'ACCOUNT_DELETED' | 'EMAIL_VERIFIED' | 'OWNER_GRANTED_BY_ENV' | 'SESSIONS_REVOKED' | 'ACCOUNT_SUSPENDED' | 'DEMO_LOGIN';
   actorId: string;
   targetId: string;
   details: Record<string, string | number | boolean | null>;

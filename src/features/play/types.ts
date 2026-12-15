@@ -99,7 +99,7 @@ export interface ProgressRecord {
   updatedAt: number;
 }
 
-export type LearnMode = 'game' | 'tab' | 'chords' | 'rhythm' | 'mixer';
+export type LearnMode = 'fretboard' | 'game' | 'tab' | 'chords' | 'rhythm' | 'mixer';
 
 export interface SongSection {
   id?: string;

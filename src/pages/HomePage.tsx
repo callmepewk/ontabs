@@ -86,7 +86,7 @@ export function HomePage() {
     },
     {
       q: 'Posso explorar e testar a plataforma sem me cadastrar?',
-      a: 'Sim. Sem conta você pode usar o afinador, ver o catálogo de obras em domínio público ou Creative Commons e fazer uma conversão de teste. O catálogo ainda é pequeno: obras sem direitos confirmados não são exibidas.',
+      a: 'Sem conta você vê esta página e os planos. Converter, tocar, a biblioteca e os repertórios exigem login: crie uma conta (7 dias de trial Pro) ou, para conhecer o produto, entre com a conta de demonstração demo@ontabs.local, senha 1234 — ela é pública, tem dados de exemplo e não pode alterar conta nem plano.',
     },
     {
       q: 'Meu áudio pessoal é enviado para servidores externos?',

@@ -91,7 +91,7 @@ describe('BFF adversarial (Diretiva 005)', () => {
     createdAudio.add(url.split('/').pop()!);
     expect((await fetch(`${BASE}${url}`, { headers: { ...authHeaders(a.token) } })).status).toBe(200);
     expect((await fetch(`${BASE}${url}`, { headers: { ...authHeaders(b.token) } })).status).toBe(404);
-    expect((await fetch(`${BASE}${url}`)).status).toBe(404);
+    expect((await fetch(`${BASE}${url}`)).status).toBe(401); // Diretiva 011: anônimo nem chega à mídia
   });
 
   it('S9 · mídia sem nome de arquivo é recusada (antes: gravada sem validação); extensão vem dos magic bytes', async () => {
@@ -190,18 +190,18 @@ describe('BFF adversarial (Diretiva 005)', () => {
     const big = 'x'.repeat(10 * 1024 * 1024 + 100);
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 8000);
-    const res = await fetch(`${BASE}/api/setlists`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: big, signal: ctrl.signal }).catch((e) => e);
+    const u = await register('bigbody');
+    const res = await fetch(`${BASE}/api/setlists`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders(u.token) }, body: big, signal: ctrl.signal }).catch((e) => e);
     clearTimeout(t);
     expect(res instanceof Error ? 'aborted/hung' : res.status).toBe(413);
   });
 
   // ── Achados do auditor independente (A1–A13) ─────────────────────────────
   it('A1 · conversão anônima: trocar/omitir X-Visitor-Id não contorna o teto por IP', async () => {
-    process.env.ONTABS_ANON_CONVERT_PER_DAY = '2';
+    // Diretiva 011: sem conta não há conversão (antes: teto por IP para anônimos) — nem trocando o X-Visitor-Id
     const statuses: number[] = [];
-    for (let i = 0; i < 4; i++) statuses.push((await api('POST', '/api/music/convert', { title: `anon ${i}`, notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] })).status);
-    delete process.env.ONTABS_ANON_CONVERT_PER_DAY;
-    expect(statuses.slice(2)).toEqual([429, 429]);
+    for (let i = 0; i < 4; i++) statuses.push((await api('POST', '/api/music/convert', { title: `anon ${i}`, notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }, undefined, { 'X-Visitor-Id': `vis_${i}_${Date.now()}` })).status);
+    expect(statuses).toEqual([401, 401, 401, 401]);
   });
 
   it('A3 · segredo M2M só resolve para o id configurado, nunca por e-mail cadastrável', async () => {
@@ -258,7 +258,8 @@ describe('BFF adversarial (Diretiva 005)', () => {
   });
 
   it('A13 · entrada malformada vira 400, não 500', async () => {
-    expect((await fetch(`${BASE}/api/media/audio/%E0%A4%A`)).status).toBe(400);
+    const u = await register('malformed');
+    expect((await fetch(`${BASE}/api/media/audio/%E0%A4%A`, { headers: { ...authHeaders(u.token) } })).status).toBe(400);
     expect((await fetch(`${BASE}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: 'null' })).status).toBe(400);
   });
 

@@ -45,26 +45,9 @@ export const SynchronizedLyricsWidget: React.FC<SynchronizedLyricsWidgetProps> =
     return idx;
   }, [lyrics, currentTime]);
 
-  if (!lyrics || lyrics.length === 0) {
-    return (
-      <div
-        style={{
-          position: 'absolute',
-          top: 10,
-          right: 20,
-          zIndex: 40,
-          fontSize: 11,
-          color: 'var(--text-muted, #71717a)',
-          background: 'rgba(24, 24, 27, 0.75)',
-          padding: '4px 10px',
-          borderRadius: 6,
-          border: '1px solid #27272a',
-        }}
-      >
-        <span>Letra: Indisponível (Sem licença ou fonte autorizada)</span>
-      </div>
-    );
-  }
+  // D011: sem letra, o aviso flutuante cobria o placar no canto superior direito. Agora não ocupa a tela;
+  // o botão "Letra" do HUD continua informando quando não há letra licenciada.
+  if (!lyrics || lyrics.length === 0) return null;
 
   return (
     <div

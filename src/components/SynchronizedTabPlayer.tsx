@@ -14,6 +14,9 @@ import { Tab, TabNoteEvent, TabNoteTechnique } from '@/types/domain';
 import { INSTRUMENT_CONFIGS } from '@/engine/tunings';
 import { TabEditorEngine, TabEditorHistoryManager } from '@/engine/tabEditor';
 import { playInstrumentNote } from '@/engine/instrumentSynthesizer';
+import { tuningToMidi } from '@/components/Fretboard';
+import { identifyChordsFromNotes } from '@/engine/chordsFromNotes';
+import { parseChordSymbol } from '@/engine/activeListener';
 import { MetronomeEngine, MetronomeTimeSignature } from '@/engine/metronomeEngine';
 import { TabExportModal } from './TabExportModal';
 import { StemsMixerWidget } from './StemsMixerWidget';
@@ -30,11 +33,17 @@ const AlphaTabViewer = React.lazy(() =>
 export interface SynchronizedTabPlayerProps {
   initialTab: Tab;
   onSave?: (updatedTab: Tab) => Promise<void> | void;
+  /** Diretiva 011: posição de reprodução (s), para o braço do instrumento acompanhar a tablatura */
+  onTimeUpdate?: (seconds: number) => void;
+  /** Diretiva 011: a tab em edição (antes de salvar), para o braço mostrar as notas editadas */
+  onTabChange?: (tab: Tab) => void;
 }
 
 export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
   initialTab,
   onSave,
+  onTimeUpdate,
+  onTabChange,
 }) => {
   // Histórico de Edição (Undo / Redo)
   const historyRef = useRef<TabEditorHistoryManager>(new TabEditorHistoryManager(initialTab));
@@ -42,9 +51,12 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
 
+  useEffect(() => { onTabChange?.(tab); }, [tab, onTabChange]);
+
   // Estados de Reprodução e Transporte
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
+  useEffect(() => { onTimeUpdate?.(currentTime); }, [currentTime, onTimeUpdate]);
   const [playbackRate, setPlaybackRate] = useState(1.0);
   const [isLooping, setIsLooping] = useState(false);
   const [loopRange, setLoopRange] = useState<[number, number]>([0, initialTab.durationSeconds || 60]);
@@ -63,8 +75,12 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [showMixer, setShowMixer] = useState(false);
   const [selectedNoteIndex, setSelectedNoteIndex] = useState<number | null>(null);
+  // D011: edição de acordes (nome, posição, remoção) — antes os acordes eram só exibidos
+  const [selectedChordIndex, setSelectedChordIndex] = useState<number | null>(null);
+  const [chordNotice, setChordNotice] = useState<string | null>(null);
   const [clipboardNotes, setClipboardNotes] = useState<TabNoteEvent[]>([]);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   // Ferramentas do Editor (Duração e Técnica Ativas)
   const [selectedDuration, setSelectedDuration] = useState<number>(0.5); // semínima (0.5s a 120bpm)
@@ -103,7 +119,14 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
   const instrument = tab.instrument || 'guitar';
   const config = INSTRUMENT_CONFIGS[instrument] || INSTRUMENT_CONFIGS['guitar']!;
   const stringCount = config.stringsCount;
-  const stringNames = [...config.defaultTuningNotes].reverse();
+  // Diretiva 011: alturas pela afinação REAL da tab (antes: sempre a padrão — em Drop D a 6ª corda soava E em vez de D)
+  const tabTuning = Array.isArray(tab.tuning) && tab.tuning.length === stringCount ? tab.tuning : null;
+  const tuningKey = tabTuning ? tabTuning.join(' ') : '';
+  const tuningMidi = useMemo(
+    () => (tuningKey ? tuningToMidi(instrument, tuningKey.split(' ')) : config.defaultTuningMidi),
+    [tuningKey, instrument, config.defaultTuningMidi]
+  );
+  const stringNames = (tabTuning ? [...tabTuning] : [...config.defaultTuningNotes]).map((n) => String(n)).reverse();
 
   // Inicializa AudioContext e nós de ganho do instrumento
   function getAudioContext(): AudioContext {
@@ -191,6 +214,33 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
     setCanRedo(historyRef.current.canRedo());
   }, []);
 
+  // D011: tocar um acorde (antes o clique no diagrama não fazia nada): casas do diagrama na afinação da tab,
+  // ou, sem diagrama, as notas da cifra a partir da 3ª oitava
+  const playChord = useCallback((c: { name: string; frets?: (number | 'x')[] }) => {
+    let midis: number[] = [];
+    if (Array.isArray(c.frets) && c.frets.length === tuningMidi.length) {
+      midis = c.frets.map((f, i) => (typeof f === 'number' ? tuningMidi[i] + f : null)).filter((m): m is number => m !== null);
+    } else {
+      const parsed = parseChordSymbol(c.name);
+      if (parsed) midis = parsed.intervals.map((iv) => 48 + parsed.rootPc + iv);
+    }
+    midis.forEach((m, i) => setTimeout(() => playTabNote(m, 1.2), i * 35)); // rasgueado curto, grave → agudo
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tuningMidi]);
+
+  const commitChordName = useCallback((index: number, raw: string) => {
+    const name = raw.trim();
+    const current = tab.chords?.[index];
+    if (!current || !name || name === current.name) return;
+    if (!parseChordSymbol(name)) {
+      setChordNotice(`Cifra "${name}" não reconhecida (ex.: C, Am, G7, F#m7, D/F#).`);
+      return;
+    }
+    // casas do diagrama antigo não valem para outra cifra: o diagrama passa a mostrar as notas da nova cifra
+    applyTabMutation(TabEditorEngine.updateChord(tab, index, { name, frets: undefined, baseFret: undefined }));
+    setChordNotice(`Acorde alterado para ${name}. Salve para manter.`);
+  }, [tab, applyTabMutation]);
+
   const handleUndo = useCallback(() => {
     const prev = historyRef.current.undo();
     if (prev) {
@@ -261,7 +311,7 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
             ? note.strings[0]
             : 1;
         const fret = note.fret !== undefined && note.fret >= 0 ? note.fret : 0;
-        const midi = (config.defaultTuningMidi[stringCount - strNum] || 40) + fret;
+        const midi = (tuningMidi[stringCount - strNum] || 40) + fret;
         playTabNote(midi, note.duration || 0.4);
       }
       nextNoteIndexRef.current++;
@@ -277,7 +327,7 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
     tab.notes,
     metronomeEnabled,
     metronome,
-    config.defaultTuningMidi,
+    tuningMidi,
     stringCount,
     playTabNote,
   ]);
@@ -377,7 +427,7 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
     applyTabMutation(updated);
     if (tab.notes && tab.notes[noteIdx]) {
       const strNum = tab.notes[noteIdx].stringNumber || 1;
-      const midi = (config.defaultTuningMidi[stringCount - strNum] || 40) + newFret;
+      const midi = (tuningMidi[stringCount - strNum] || 40) + newFret;
       playTabNote(midi, 0.35);
     }
   }
@@ -419,7 +469,7 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
     const updated = TabEditorEngine.addNote(tab, newNote);
     applyTabMutation(updated);
 
-    const midi = config.defaultTuningMidi[stringCount - stringNumber] || 40;
+    const midi = tuningMidi[stringCount - stringNumber] || 40;
     playTabNote(midi, selectedDuration);
 
     const newIdx = (updated.notes || []).findIndex((n) => n.timestamp === newNote.timestamp);
@@ -445,14 +495,16 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
 
   async function handleSave() {
     setSaveStatus('saving');
+    setSaveError(null);
     try {
-      if (onSave) {
-        await onSave(tab);
-      }
+      if (!onSave) throw new Error('Salvar não está disponível nesta tela.');
+      await onSave(tab);
       setSaveStatus('saved');
       setTimeout(() => setSaveStatus('idle'), 2500);
     } catch (e) {
+      // D011: antes a falha era engolida e o botão só voltava ao normal — parecia salvo
       setSaveStatus('idle');
+      setSaveError(e instanceof Error ? e.message : 'Falha ao salvar a tablatura.');
     }
   }
 
@@ -475,6 +527,9 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
         marginBottom: 24,
       }}
       data-testid="synchronized-tab-player"
+      data-current-time={currentTime.toFixed(3)}
+      data-playing={isPlaying ? "1" : "0"}
+      data-playback-rate={playbackRate}
     >
       {/* 1. Barra de Título & Ferramentas Rápidas */}
       <div
@@ -590,6 +645,7 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
           <Button
             variant="secondary"
             onClick={() => setExportModalOpen(true)}
+            data-testid="export-tab-btn"
             style={{ padding: '6px 12px', fontSize: 12 }}
           >
             📥 Exportar
@@ -598,11 +654,17 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
           <Button
             variant="primary"
             onClick={handleSave}
+            data-testid="save-tab-btn"
             disabled={saveStatus === 'saving'}
             style={{ padding: '6px 14px', fontSize: 12 }}
           >
             {saveStatus === 'saving' ? 'Salvando...' : saveStatus === 'saved' ? '✓ Salvo!' : 'Salvar Tablatura'}
           </Button>
+          {saveError && (
+            <span role="alert" data-testid="save-error" style={{ color: '#f87171', fontSize: 12, alignSelf: 'center' }}>
+              ⚠️ Não salvo: {saveError}
+            </span>
+          )}
         </div>
       </div>
 
@@ -955,14 +1017,15 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
       />
 
       {/* 6. Dicionário de Acordes da Música */}
-      {tab.chords && tab.chords.length > 0 && (
-        <div style={{ marginBottom: 16 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+      {((tab.chords && tab.chords.length > 0) || editorMode) && (
+        <div style={{ marginBottom: 16 }} data-testid="chords-panel">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, flexWrap: 'wrap', gap: 8 }}>
             <span style={{ fontSize: 13, fontWeight: 700, color: '#38bdf8', display: 'flex', alignItems: 'center', gap: 6 }}>
-              🎸 Acordes da Música:
+              🎸 Acordes da Música ({tab.chords?.length || 0}):
             </span>
             {activeChord && (
               <span
+                data-testid="active-chord"
                 style={{
                   fontSize: 12,
                   background: 'rgba(16, 185, 129, 0.2)',
@@ -976,7 +1039,46 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
                 Acorde Atual: {activeChord.name}
               </span>
             )}
+            {editorMode && (
+              <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  data-testid="identify-chords-btn"
+                  onClick={() => {
+                    const found = identifyChordsFromNotes(tab.notes || [], tuningMidi, { bpm: tab.bpm });
+                    applyTabMutation({ ...tab, chords: found });
+                    setSelectedChordIndex(null);
+                    setChordNotice(
+                      found.length
+                        ? `${found.length} acorde(s) identificado(s) a partir das notas. Revise e salve.`
+                        : 'Nenhum acorde claro nas notas (linha melódica ou notas soltas). Nada foi inventado.'
+                    );
+                  }}
+                  style={{ padding: '4px 10px', borderRadius: 6, background: '#27272a', border: '1px solid #3f3f46', color: '#38bdf8', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
+                  title="Lê as notas da tablatura e identifica os acordes por compasso"
+                >
+                  🔎 Identificar acordes pelas notas
+                </button>
+                <button
+                  type="button"
+                  data-testid="add-chord-btn"
+                  onClick={() => {
+                    const name = activeChord?.name || 'C';
+                    const updated = TabEditorEngine.addChord(tab, { name, timestamp: Number(currentTime.toFixed(3)), duration: 2 });
+                    applyTabMutation(updated);
+                    setSelectedChordIndex((updated.chords || []).findIndex((c) => c.timestamp === Number(currentTime.toFixed(3)) && c.name === name));
+                  }}
+                  style={{ padding: '4px 10px', borderRadius: 6, background: '#27272a', border: '1px solid #3f3f46', color: '#10b981', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
+                  title="Adiciona um acorde na posição atual do cursor"
+                >
+                  ＋ Acorde no cursor ({formatTimer(currentTime)})
+                </button>
+              </span>
+            )}
           </div>
+          {chordNotice && (
+            <div data-testid="chord-notice" style={{ fontSize: 12, color: '#a1a1aa', marginBottom: 6 }}>{chordNotice}</div>
+          )}
 
           <div
             tabIndex={0}
@@ -990,15 +1092,70 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
               scrollbarWidth: 'thin',
             }}
           >
-            {tab.chords.map((chord, idx) => (
-              <ChordDiagramWidget
-                key={idx}
-                chord={chord}
-                isActive={activeChord?.name === chord.name}
-                onPlay={() => {}}
-              />
+            {(tab.chords || []).map((chord, idx) => (
+              <div
+                key={`${idx}-${chord.name}-${chord.timestamp}`}
+                data-testid="chord-item"
+                data-chord-name={chord.name}
+                style={{ outline: selectedChordIndex === idx ? '2px solid #38bdf8' : 'none', borderRadius: 8 }}
+              >
+                <ChordDiagramWidget
+                  chord={chord}
+                  isActive={activeChord?.name === chord.name && activeChord?.timestamp === chord.timestamp}
+                  onPlay={(c) => {
+                    playChord(c);
+                    if (editorMode) setSelectedChordIndex(idx);
+                  }}
+                />
+                <div style={{ fontSize: 10, color: '#a1a1aa', textAlign: 'center', marginTop: 2 }}>{formatTimer(chord.timestamp)}</div>
+              </div>
             ))}
           </div>
+
+          {editorMode && selectedChordIndex !== null && tab.chords && tab.chords[selectedChordIndex] && (
+            <div data-testid="chord-inspector" style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginTop: 8, padding: 10, border: '1px solid #38bdf8', borderRadius: 8, background: 'rgba(56, 189, 248, 0.06)' }}>
+              <span style={{ fontSize: 12, color: '#38bdf8', fontWeight: 700 }}>Acorde selecionado (t = {tab.chords[selectedChordIndex].timestamp}s):</span>
+              <label style={{ fontSize: 12, color: '#a1a1aa', display: 'flex', alignItems: 'center', gap: 6 }}>
+                Cifra:
+                <input
+                  data-testid="chord-name-input"
+                  defaultValue={tab.chords[selectedChordIndex].name}
+                  key={`name-${selectedChordIndex}-${tab.chords[selectedChordIndex].name}`}
+                  onBlur={(e) => commitChordName(selectedChordIndex, e.currentTarget.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') commitChordName(selectedChordIndex, e.currentTarget.value); }}
+                  style={{ width: 90, padding: '2px 6px', background: '#09090b', color: '#f4f4f5', border: '1px solid #3f3f46', borderRadius: 4 }}
+                />
+              </label>
+              <label style={{ fontSize: 12, color: '#a1a1aa', display: 'flex', alignItems: 'center', gap: 6 }}>
+                Início (s):
+                <input
+                  type="number"
+                  step="0.25"
+                  min="0"
+                  data-testid="chord-time-input"
+                  defaultValue={tab.chords[selectedChordIndex].timestamp}
+                  key={`time-${selectedChordIndex}-${tab.chords[selectedChordIndex].timestamp}`}
+                  onBlur={(e) => {
+                    const v = Number(e.currentTarget.value);
+                    if (Number.isFinite(v) && v >= 0) applyTabMutation(TabEditorEngine.updateChord(tab, selectedChordIndex, { timestamp: v }));
+                  }}
+                  style={{ width: 80, padding: '2px 6px', background: '#09090b', color: '#f4f4f5', border: '1px solid #3f3f46', borderRadius: 4 }}
+                />
+              </label>
+              <Button variant="secondary" onClick={() => playChord(tab.chords![selectedChordIndex])}>🔊 Ouvir</Button>
+              <Button
+                variant="secondary"
+                data-testid="chord-delete-btn"
+                onClick={() => {
+                  applyTabMutation({ ...tab, chords: (tab.chords || []).filter((_, i) => i !== selectedChordIndex) });
+                  setSelectedChordIndex(null);
+                }}
+              >
+                🗑️ Excluir acorde
+              </Button>
+              <Button variant="secondary" onClick={() => setSelectedChordIndex(null)}>Fechar</Button>
+            </div>
+          )}
         </div>
       )}
 
@@ -1024,6 +1181,7 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
           </button>
           <button
             type="button"
+            data-testid="notation-mode-editor-btn"
             onClick={() => setNotationDisplayMode('editor')}
             style={{
               padding: '6px 14px',
@@ -1054,11 +1212,14 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
             </div>
           }
         >
-          <AlphaTabViewer
-            tab={tab}
-            currentTime={currentTime}
-            isPlaying={isPlaying}
-          />
+          {/* D011: o alternador mudava só a cor do botão; agora a grade de edição esconde a partitura para dar espaço */}
+          {notationDisplayMode === 'alphatab' && (
+            <AlphaTabViewer
+              tab={tab}
+              currentTime={currentTime}
+              isPlaying={isPlaying}
+            />
+          )}
         </React.Suspense>
       </div>
 
@@ -1203,12 +1364,16 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
                         return (
                           <div
                             key={originalIdx}
+                            data-testid="grid-note"
+                            data-note-index={originalIdx}
+                            data-string={stringNumber}
+                            data-fret={n.fret}
                             onClick={(e) => {
                               e.stopPropagation();
                               setSelectedNoteIndex(isSelected ? null : originalIdx);
                               if (!isRest) {
                                 const midi =
-                                  (config.defaultTuningMidi[stringCount - stringNumber] || 40) +
+                                  (tuningMidi[stringCount - stringNumber] || 40) +
                                   (n.fret || 0);
                                 playTabNote(midi, n.duration || 0.4);
                               }
@@ -1284,6 +1449,7 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
                 type="number"
                 min="0"
                 max={config.maxFret}
+                data-testid="note-fret-input"
                 value={tab.notes[selectedNoteIndex].fret || 0}
                 onChange={(e) =>
                   handleUpdateNoteFret(selectedNoteIndex, parseInt(e.target.value, 10) || 0)
@@ -1383,7 +1549,7 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
                 const n = tab.notes![selectedNoteIndex];
                 const strNum = n.stringNumber || 1;
                 const midi =
-                  (config.defaultTuningMidi[stringCount - strNum] || 40) + (n.fret || 0);
+                  (tuningMidi[stringCount - strNum] || 40) + (n.fret || 0);
                 playTabNote(midi, n.duration || 0.5);
               }}
               style={{ padding: '4px 10px', fontSize: 12 }}
@@ -1526,7 +1692,16 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
               Velocidade:
               <select
                 value={playbackRate}
-                onChange={(e) => setPlaybackRate(parseFloat(e.target.value))}
+                data-testid="speed-select"
+                onChange={(e) => {
+                  // D011: trocar a velocidade tocando fazia o cursor saltar (o tempo já decorrido era
+                  // multiplicado pela nova taxa). Agora a reprodução continua do ponto atual.
+                  if (isPlaying) {
+                    pausedAtRef.current = currentTime;
+                    startTimeRef.current = getAudioContext().currentTime;
+                  }
+                  setPlaybackRate(parseFloat(e.target.value));
+                }}
                 style={{
                   background: '#18181b',
                   border: '1px solid #3f3f46',
@@ -1546,7 +1721,17 @@ export const SynchronizedTabPlayer: React.FC<SynchronizedTabPlayerProps> = ({
             </label>
 
             <button
-              onClick={() => setIsLooping(!isLooping)}
+              data-testid="loop-toggle-btn"
+              onClick={() => {
+                // D011: ligado sem trecho marcado, o loop cobria a música inteira (na prática, nenhum loop).
+                // Agora começa nos 2 compassos a partir do compasso atual; A/B ajustam depois.
+                if (!isLooping && loopRange[0] <= 0 && loopRange[1] >= duration - 0.01) {
+                  const barSec = (60 / (tab.bpm || 120)) * (beatsPerMeasure || 4);
+                  const a = Math.floor(currentTime / barSec) * barSec;
+                  setLoopRange([Number(a.toFixed(3)), Number(Math.min(duration, a + 2 * barSec).toFixed(3))]);
+                }
+                setIsLooping(!isLooping);
+              }}
               style={{
                 background: isLooping ? 'rgba(16, 185, 129, 0.2)' : 'transparent',
                 border: isLooping ? '1px solid #10b981' : '1px solid #3f3f46',

@@ -89,21 +89,16 @@ describe('Phase 7 Security Hardening & Isolation', () => {
     expect(csp).toContain("default-src 'self'");
   });
 
-  it('enforces visitor isolation and blocks IDOR on GET /api/setlists/:id', async () => {
-    const created = await callApi(
-      db,
-      'POST',
-      '/api/setlists',
-      { name: 'Private Setlist' },
-      { 'x-visitor-id': 'visitor_alice_123' }
-    );
+  it('blocks IDOR on GET /api/setlists/:id between accounts; anonymous (any X-Visitor-Id) gets 401', async () => {
+    // Diretiva 011: antes o isolamento era entre "visitantes"; agora sem conta não há setlist (401)
+    expect((await callApi(db, 'POST', '/api/setlists', { name: 'x' }, { 'x-visitor-id': 'visitor_alice_123' })).status).toBe(401);
+    const alice = await callApi(db, 'POST', '/api/auth/register', { email: 'alice.sl@example.com', password: 'Password123!', name: 'Alice' });
+    const bob = await callApi(db, 'POST', '/api/auth/register', { email: 'bob.sl@example.com', password: 'Password123!', name: 'Bob' });
+    const created = await callApi(db, 'POST', '/api/setlists', { name: 'Private Setlist' }, { ...authHeaders(alice.json.token) });
     expect(created.status).toBe(201);
-    const id = created.json.id;
-
-    const bobRead = await callApi(db, 'GET', `/api/setlists/${id}`, undefined, {
-      'x-visitor-id': 'visitor_bob_456',
-    });
+    const bobRead = await callApi(db, 'GET', `/api/setlists/${created.json.id}`, undefined, { ...authHeaders(bob.json.token) });
     expect(bobRead.status).toBe(403);
+    expect((await callApi(db, 'GET', `/api/setlists/${created.json.id}`, undefined, {})).status).toBe(401);
   });
 
   it('blocks IDOR overwrite of another user\'s (or catalog) tablature on POST /api/tabs', async () => {

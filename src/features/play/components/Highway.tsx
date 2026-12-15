@@ -9,9 +9,11 @@ interface HighwayProps {
   engine: GameEngine | null;
   laneCount: number;
   laneColors: string[];
+  /** Diretiva 011: as teclas mostradas são as mesmas que o teclado aciona (laneKeys) */
+  keyLabels?: string[];
 }
 
-export function Highway({ engine, laneCount, laneColors }: HighwayProps) {
+export function Highway({ engine, laneCount, laneColors, keyLabels }: HighwayProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -45,9 +47,7 @@ export function Highway({ engine, laneCount, laneColors }: HighwayProps) {
       <canvas ref={canvasRef} />
       <div className="otp-hitzone-labels">
         {Array.from({ length: laneCount }).map((_, i) => {
-          const keyLabel = laneCount >= 6 
-            ? ['A', 'S', 'D', 'J', 'K', 'L'][i] || `${i + 1}`
-            : ['A', 'S', 'D', 'F', 'G'][i] || `${i + 1}`;
+          const keyLabel = (keyLabels?.[i] ?? `${i + 1}`).toUpperCase();
           const stringHint = laneCount >= 6
             ? ['6ª (E)', '5ª (A)', '4ª (D)', '3ª (G)', '2ª (B)', '1ª (e)'][i]
             : ['6ª', '5ª', '4ª', '3ª', '1ª/2ª'][i];

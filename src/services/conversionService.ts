@@ -7,9 +7,9 @@ import { authService } from './authService';
 import {
   computeEnvelopeAndFlux,
   estimateBpmFromFlux,
-  extractFrameNotes,
   PitchAnalysisStrategy,
 } from '../engine';
+import { segmentNotes } from '../engine/noteSegmentation';
 import { detectKeyFromNotes } from '../engine/keyDetection';
 
 export type ConversionStage =
@@ -152,31 +152,22 @@ class SovereignConversionService implements ConversionService {
         const bpmResult = estimateBpmFromFlux(flux, fps);
         detectedBpm = bpmResult.bpm || 120;
 
-        // Amostragem de transientes melódicos e F0 com autocorrelação real
-        const beatInterval = 60 / detectedBpm;
-        const windowSize = 2048;
-        const pitchClassCounts = new Array(12).fill(0);
-
-        for (let t = 0; t < durationSeconds; t += beatInterval / 2) {
-          const sampleIndex = Math.floor(t * sampleRate);
-          if (sampleIndex + windowSize <= channelData.length) {
-            const frameSamples = channelData.subarray(sampleIndex, sampleIndex + windowSize);
-            const frameResult = extractFrameNotes(frameSamples, sampleRate, { strategy });
-
-            for (const note of frameResult.notes) {
-              if (note.confidence >= 0.35 && note.midi >= 28 && note.midi <= 88) {
-                detectedNotes.push({
-                  timestamp: Number(t.toFixed(2)),
-                  midi: note.midi,
-                  frequency: note.frequency,
-                  cents: note.cents,
-                  clarity: note.confidence,
-                  duration: Number((beatInterval * 0.45).toFixed(2)),
-                });
-                pitchClassCounts[note.midi % 12]++;
-              }
-            }
-          }
+        // Diretiva 011: uma nota por ATAQUE (segmentNotes). Antes, a altura era medida a cada meio tempo e cada
+        // medida virava uma nota: notas sustentadas eram repetidas e o início ficava preso à grade.
+        const segmented = segmentNotes(channelData, sampleRate, {
+          strategy,
+          // baixo: o padrão de 70 Hz cortava E1 (41 Hz) e A1 (55 Hz)
+          minFrequency: /bass|baixo/i.test(String(instrument)) ? 38 : 70,
+        });
+        for (const note of segmented) {
+          detectedNotes.push({
+            timestamp: note.timestamp,
+            midi: note.midi,
+            frequency: note.frequency,
+            cents: note.cents,
+            clarity: note.clarity,
+            duration: note.duration,
+          });
         }
 
         // Determinação da Tonalidade Cognitiva Krumhansl-Schmuckler
@@ -194,33 +185,8 @@ class SovereignConversionService implements ConversionService {
       update('analyzing_music', 50);
       update('detecting_notes', 70);
 
-      // Dedução de tonalidade e BPM a partir de metadados da faixa de exemplo/URL
-      const lowTitle = title.toLowerCase();
-      if (lowTitle.includes('canon')) {
-        songKey = 'D';
-        detectedBpm = 130;
-        durationSeconds = 120;
-      } else if (lowTitle.includes('ipanema')) {
-        songKey = 'F';
-        detectedBpm = 125;
-        durationSeconds = 180;
-      } else if (lowTitle.includes('summer sun')) {
-        songKey = 'F#m';
-        detectedBpm = 84;
-        durationSeconds = 230;
-      } else if (lowTitle.includes('satisfaction')) {
-        songKey = 'E';
-        detectedBpm = 136;
-        durationSeconds = 225;
-      } else if (lowTitle.includes('wish you were here')) {
-        songKey = 'G';
-        detectedBpm = 60;
-        durationSeconds = 334;
-      } else if (lowTitle.includes('aguas') || lowTitle.includes('águas')) {
-        songKey = 'Bb';
-        detectedBpm = 140;
-        durationSeconds = 195;
-      }
+      // Diretiva 011: sem arquivo não há análise. Antes, tom/BPM/duração eram "deduzidos" de palavras do título
+      // ("canon" → Ré, 130 BPM; "ipanema" → Fá…), valores inventados que não vinham do áudio.
     }
 
     update('generating_tab', 85);

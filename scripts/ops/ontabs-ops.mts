@@ -288,6 +288,95 @@ export const WORKFLOWS: Workflow[] = [
     },
   },
   {
+    id: 'WF-10', name: 'demo', timeoutSec: 120,
+    writes: 'check: nada (lê o banco como texto) · reset --yes: só registros da conta demo no banco indicado (backup antes)',
+    goal: 'Conta demo (demo@ontabs.local): "check" confere se existe, é isolada (papel user, sem admin) e se a senha pública '
+      + 'confere; "reset --yes" a devolve ao estado inicial sem tocar em outras contas (recusa com o OnTabs aberto na 3001).',
+    async run({ args, out }) {
+      const mode = args.find((a) => a === 'check' || a === 'reset') ?? 'check';
+      const dbPath = path.resolve(flag(args, '--db') ?? process.env.ONTABS_DB_PATH ?? path.join(REPO, 'data', 'ontabs-store.json'));
+      const { DEMO_EMAIL, DEMO_PASSWORD, DEMO_USER_ID, DEMO_SAMPLES, resetDemoAccount } = await import(moduleUrl(path.join(REPO, 'src', 'server', 'demoAccount.ts')));
+      const { verifyPassword } = await import(moduleUrl(path.join(REPO, 'src', 'server', 'auth.ts')));
+      const inspect = () => {
+        if (!fs.existsSync(dbPath)) return { exists: false, problems: ['banco não encontrado: ' + dbPath + ' (a conta é criada na próxima inicialização do OnTabs)'] };
+        const data = JSON.parse(fs.readFileSync(dbPath, 'utf8'));
+        const u = (data.users ?? []).find((x: { email?: string }) => String(x.email).toLowerCase() === DEMO_EMAIL);
+        const problems: string[] = [];
+        if (!u) problems.push('conta demo ausente (é criada na próxima inicialização do OnTabs)');
+        else {
+          if (u.id !== DEMO_USER_ID || !u.isDemo) problems.push('o e-mail demo pertence a uma conta que NÃO é a demo');
+          if (u.role !== 'user') problems.push('papel inesperado: ' + u.role);
+          if (!verifyPassword(DEMO_PASSWORD, u.passwordHash, u.salt)) problems.push('a senha pública não confere');
+          if ('password' in u) problems.push('campo de senha em texto puro presente');
+        }
+        const songs = (data.songs ?? []).filter((x: { userId: string }) => x.userId === DEMO_USER_ID).map((x: { id: string }) => x.id);
+        const missing = DEMO_SAMPLES.map((d: { songId: string }) => d.songId).filter((id: string) => !songs.includes(id));
+        if (u && missing.length) problems.push('exemplos ausentes: ' + missing.join(', '));
+        return { exists: Boolean(u), role: u?.role, isDemo: u?.isDemo, demoSongs: songs.length, missingSamples: missing, problems };
+      };
+      if (mode === 'check') { const d = inspect(); return { status: d.problems.length ? 'FAIL' : 'PASS', details: { db: dbPath, ...d } }; }
+      if (!args.includes('--yes')) return { status: 'ERROR', details: { error: 'reset altera o banco: confirme com --yes', db: dbPath } };
+      const h = await httpJson('http://127.0.0.1:3001/api/health');
+      if (h && !flag(args, '--db')) return { status: 'ERROR', details: { error: 'feche o OnTabs (porta 3001 em uso) antes do reset, para não haver duas escritas no banco' } };
+      // cópia do banco exatamente como estava, com hash, antes de qualquer escrita
+      const bkDir = path.join(out, 'backup-antes-do-reset'); fs.mkdirSync(bkDir, { recursive: true });
+      const bkFile = path.join(bkDir, path.basename(dbPath)); fs.copyFileSync(dbPath, bkFile);
+      if (sha256File(bkFile) !== sha256File(dbPath)) return { status: 'ERROR', details: { error: 'cópia prévia do banco não confere; reset cancelado' } };
+      const bk = { evidenceDir: path.relative(REPO, bkFile), sha256: sha256File(bkFile) };
+      const { Database } = await import(moduleUrl(path.join(REPO, 'src', 'server', 'db.ts')));
+      const uploads = process.env.ONTABS_UPLOADS_DIR ? path.resolve(process.env.ONTABS_UPLOADS_DIR) : path.join(REPO, 'uploads');
+      const r = resetDemoAccount(new Database(dbPath), uploads);
+      const d = inspect();
+      return { status: r.provision.status !== 'CONFLICT_REAL_ACCOUNT' && !d.problems.length ? 'PASS' : 'FAIL', details: { db: dbPath, reset: r, after: d, backup: bk } };
+    },
+  },
+  {
+    id: 'WF-11', name: 'e2e', timeoutSec: 900,
+    writes: 'evidências; backend isolado com banco e uploads temporários (descartados ao fim); com --url, a conta demo da instância alvo',
+    goal: 'Jornada real no navegador com a conta demo (login → conversão → edição → áudio medido → salvar → refresh → exportar → sair) '
+      + 'e cobertura de todas as rotas (visitante e demo). Use --url para rodar contra o OnTabs aberto ou a URL do túnel.',
+    async run({ args, out }) {
+      const target = flag(args, '--url');
+      const be = target ? null : await startIsolatedBackend();
+      const base = target ?? be!.url;
+      const extra = flag(args, '--chrome') ? ['--chrome', flag(args, '--chrome')!] : [];
+      try {
+        const j = run(process.execPath, ['scripts/e2e/d011ProductJourney.mjs', '--base', base, '--out', path.join(out, 'journey'), ...extra], 600);
+        const rc = run(process.execPath, ['scripts/e2e/d011RouteCoverage.mjs', '--base', base, '--out', path.join(out, 'routes'), ...extra], 300);
+        const read = (f: string) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+        const jr = read(path.join(out, 'journey', 'journey.json'));
+        const rr = read(path.join(out, 'routes', 'route_coverage.json'));
+        const details = {
+          target: target ?? 'backend isolado',
+          journey: jr ? { passed: jr.passed, failed: jr.failed, failedSteps: jr.steps?.filter((s: { status: string }) => s.status !== 'PASS').map((s: { id: string; error?: string }) => `${s.id}: ${s.error}`) } : { error: j.stderr.slice(-500) || j.stdout.slice(-500) },
+          routes: rr ? { total: rr.total, failed: rr.failed } : { error: rc.stderr.slice(-500) },
+        };
+        return { status: j.code === 0 && rc.code === 0 ? 'PASS' : j.code === 2 || rc.code === 2 ? 'ERROR' : 'FAIL', details };
+      } finally { await be?.stop(); }
+    },
+  },
+  {
+    id: 'WF-12', name: 'full-qa', timeoutSec: 3600, writes: 'o que cada etapa escreve (artifacts/ops/, dist/, bancos temporários)',
+    goal: 'Ponto único de QA completo: doctor → build → testes (suíte completa) → e2e → security → a11y → restore-verify → report. '
+      + 'Não para no primeiro erro; o resultado lista cada etapa.',
+    async run({ args }) {
+      const url = flag(args, '--url');
+      const steps: [string, string[]][] = [
+        ['doctor', []], ['build', []], ['test-affected', ['--full']], ['e2e', url ? ['--url', url] : []],
+        ['security', url ? ['--url', url] : []], ['a11y', []], ['restore-verify', []],
+      ];
+      const rows: { workflow: string; status: Status; seconds: number; evidence: string }[] = [];
+      for (const [name, a] of steps) {
+        const r = await runWorkflow(name, a);
+        rows.push({ workflow: name, status: r.status, seconds: r.seconds, evidence: r.evidenceDir });
+        console.error(`[full-qa] ${name}: ${r.status} (${r.seconds}s)`);
+      }
+      await runWorkflow('report');
+      // doctor reprova com a árvore Git suja (ex.: durante desenvolvimento) — isso não invalida o produto, mas aparece
+      return { status: rows.every((r) => r.status === 'PASS') ? 'PASS' : 'FAIL', details: { rows } };
+    },
+  },
+  {
     id: 'WF-09', name: 'report', timeoutSec: 30, writes: 'artifacts/ops/latest_report.json',
     goal: 'Consolida o último resultado de cada workflow num relatório único.',
     async run() {

@@ -26,6 +26,7 @@ let BASE_URL = '';
 const TEST_DB_PATH = path.join(os.tmpdir(), `ontabs-test-ontabs-store-${process.pid}-${Date.now()}.json`);
 
 describe('Ontabs Independent Server - End-to-End API Integration', () => {
+  let USER: Record<string, string> = {};
   let server: http.Server;
   let testDb: Database;
 
@@ -43,6 +44,9 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
     await new Promise<void>((resolve) => {
       server.listen(0, '127.0.0.1', () => { TEST_PORT = (server.address() as import('node:net').AddressInfo).port; BASE_URL = `http://127.0.0.1:${TEST_PORT}`; resolve(); });
     });
+    // Diretiva 011: as APIs do produto exigem conta; testes que não são sobre identidade usam esta sessão
+    const reg = await fetch(`${BASE_URL}/api/auth/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: `integ_${Date.now()}@ontabs.app`, password: 'password123' }) });
+    USER = { ...authHeaders(sessionFromHeaders(reg.headers)) };
   });
 
   afterAll(async () => {
@@ -80,54 +84,15 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
     expect(body.isAuthorized).toBe(true);
   });
 
-  it('Visitante executa com sucesso sua única conversão gratuita', async () => {
-    const visitorId = `vis_free_test_${Date.now()}`;
-    const res = await fetch(`${BASE_URL}/api/music/convert`, {
+  it('Diretiva 011: sem conta não há conversão — nem a "única gratuita" do antigo modo visitante (401)', async () => {
+    const send = (visitorId: string) => fetch(`${BASE_URL}/api/music/convert`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Visitor-Id': visitorId,
-      },
-      body: JSON.stringify({
-        title: 'Música Visitante 1',
-        artist: 'Artista Teste',
-        instrument: 'guitar',
-        durationSeconds: 45,
-        bpm: 110,
-        notes: [
-          { timestamp: 0.5, midi: 60, duration: 0.5 },
-          { timestamp: 1.0, midi: 64, duration: 0.5 },
-        ],
-      }),
+      headers: { 'Content-Type': 'application/json', 'X-Visitor-Id': visitorId },
+      body: JSON.stringify({ title: 'Sem conta', instrument: 'guitar', notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
     });
-
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.success).toBe(true);
-    expect(body.song.title).toBe('Música Visitante 1');
-    expect(body.tab.notes).toHaveLength(2);
-  });
-
-  it('Segunda conversão como visitante é BLOQUEADA pelo servidor com 403', async () => {
-    // Usando o mesmo visitorId anterior que já consumiu
-    const visitorId = testDb['data'].visitorUsage[0]?.visitorId;
-    expect(visitorId).toBeDefined();
-
-    const res = await fetch(`${BASE_URL}/api/music/convert`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Visitor-Id': visitorId,
-      },
-      body: JSON.stringify({
-        title: 'Música Visitante 2 (Tentativa de Bypass)',
-        instrument: 'guitar', notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
-    });
-
-    expect(res.status).toBe(403);
-    const body = await res.json();
-    expect(body.accessState).toBe('FREE_USE_CONSUMED');
-    expect(body.error).toContain('Cadastre-se');
+    expect((await send(`vis_free_test_${Date.now()}`)).status).toBe(401);
+    expect((await send('system')).status).toBe(401);
+    expect(testDb['data'].visitorUsage.length).toBe(0); // nada foi consumido nem criado
   });
 
   it('Cadastro de usuário ativa trial de 7 dias e emite token de sessão', async () => {
@@ -206,10 +171,9 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
     expect(typeof body.confidence.score).toBe('number');
   });
 
-  it('V-02: conversão sem áudio e sem notas é recusada (400) e NÃO consome a conversão gratuita', async () => {
-    const visitorId = `visitor_empty_test_${Date.now()}`;
+  it('V-02: conversão sem áudio e sem notas é recusada (400) e NÃO consome análise', async () => {
     const send = (body: object) => fetch(`${BASE_URL}/api/music/convert`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Visitor-Id': visitorId }, body: JSON.stringify(body),
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...USER }, body: JSON.stringify(body),
     });
     const empty = await send({ title: 'Áudio Silencioso', artist: 'Sem Notas', instrument: 'guitar', durationSeconds: 10, bpm: 120, notes: [] });
     expect(empty.status).toBe(400);
@@ -287,14 +251,14 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
     expect(getBRes.status).toBe(403);
 
     const getAnonRes = await fetch(`${BASE_URL}/api/songs/${songAId}`);
-    expect(getAnonRes.status).toBe(403);
+    expect(getAnonRes.status).toBe(401); // Diretiva 011: anônimo nem chega à autorização do recurso
   });
 
   it('POST /api/connectors/resolve valida links externos e bloqueia SSRF', async () => {
     // Caso válido YouTube
     const ytRes = await fetch(`${BASE_URL}/api/connectors/resolve`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...USER },
       body: JSON.stringify({ url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' }),
     });
     expect(ytRes.status).toBe(200);
@@ -305,7 +269,7 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
     // Tentativa de SSRF
     const ssrfRes = await fetch(`${BASE_URL}/api/connectors/resolve`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...USER },
       body: JSON.stringify({ url: 'http://169.254.169.254/latest/meta-data' }),
     });
     expect(ssrfRes.status).toBe(400);
@@ -380,7 +344,7 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
 
     const validRes = await fetch(`${BASE_URL}/api/media/validate`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...USER },
       body: JSON.stringify({
         filename: 'solo_guitarra.mp3',
         dataBase64: mp3Buf.toString('base64'),
@@ -398,7 +362,7 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
     const spoofBuf = Buffer.from('ESTE E UM ARQUIVO DE TEXTO E NAO UM MP3');
     const spoofRes = await fetch(`${BASE_URL}/api/media/validate`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...USER },
       body: JSON.stringify({
         filename: 'falso_audio.mp3',
         dataBase64: spoofBuf.toString('base64'),
@@ -414,7 +378,8 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
 
   it('GET /api/tabs/:id protege contra IDOR em tablaturas privadas e permite acesso a tablaturas do sistema', async () => {
     // 1. Tablatura de sistema SEM direitos verificados: indisponível ao público (451), visível ao admin
-    expect((await fetch(`${BASE_URL}/api/tabs/tab_demo_canon_rock`)).status).toBe(451);
+    expect((await fetch(`${BASE_URL}/api/tabs/tab_demo_canon_rock`)).status).toBe(401);
+    expect((await fetch(`${BASE_URL}/api/tabs/tab_demo_canon_rock`, { headers: USER })).status).toBe(451);
     const demoTabRes = await fetch(`${BASE_URL}/api/tabs/tab_demo_canon_rock`, { headers: adminHeaders(testDb) });
     expect(demoTabRes.status).toBe(200);
     const demoTab = await demoTabRes.json();
@@ -446,8 +411,8 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
 
     // Visitante anônimo tem acesso negado (403)
     const anonRes = await fetch(`${BASE_URL}/api/tabs/${tab.id}`);
-    expect(anonRes.status).toBe(403);
-    expect((await anonRes.json()).error).toContain('recurso privado restrito');
+    expect(anonRes.status).toBe(401);
+    expect((await anonRes.json()).error).toContain('Faça login');
 
     // Outro usuário registrado tem acesso negado (403)
     const otherUserRes = await fetch(`${BASE_URL}/api/auth/register`, {
@@ -585,269 +550,42 @@ describe('Ontabs Independent Server - End-to-End API Integration', () => {
     expect(data2.idempotencyKey).toBe(idempotencyKey);
   });
 
-  describe('Gate J.4B.4: Remediação de Identidade Reservada e Defesa em Profundidade', () => {
-    it('1. Visitante com ID aleatório válido cria música e tablatura com namespace seguro (não system)', async () => {
-      const visitorId = `vis_legit_${Date.now()}`;
-      const res = await fetch(`${BASE_URL}/api/music/convert`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Visitor-Id': visitorId,
-        },
-        body: JSON.stringify({ title: 'Música Visitante Legítimo', notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
-      });
-
-      expect(res.status).toBe(200);
-      const data = await res.json();
-      expect(data.song.userId).toBe(visitorId);
-      expect(data.tab.userId).toBe(visitorId);
-      expect(data.song.userId).not.toBe('system');
-    });
-
-    it('2. X-Visitor-Id: system não permite criar recursos públicos (atribui namespace seguro e bloqueia acesso público)', async () => {
-      const spoofRes = await fetch(`${BASE_URL}/api/music/convert`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Visitor-Id': 'system', // TENTATIVA DE SPOOF DE SISTEMA
-        },
-        body: JSON.stringify({ title: 'Tentativa de Injeção no Catálogo Público', notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
-      });
-
-      expect(spoofRes.status).toBe(200);
-      const data = await spoofRes.json();
-
-      // Confirma que o servidor neutralizou o ID 'system' e gerou um ID seguro com prefixo vis_
-      expect(data.song.userId).not.toBe('system');
-      expect(data.song.userId.startsWith('vis_')).toBe(true);
-      expect(data.tab.userId).not.toBe('system');
-      expect(data.tab.userId.startsWith('vis_')).toBe(true);
-
-      // Confirma que terceiro anônimo NÃO consegue ler a música (HTTP 403)
-      const anonSongRes = await fetch(`${BASE_URL}/api/songs/${data.song.id}`);
-      expect(anonSongRes.status).toBe(403);
-
-      // Confirma que terceiro anônimo NÃO consegue ler a tablatura (HTTP 403)
-      const anonTabRes = await fetch(`${BASE_URL}/api/tabs/${data.tab.id}`);
-      expect(anonTabRes.status).toBe(403);
-    });
-
-    it('3. Identificadores privilegiados e reservados (admin, owner, root, public, etc.) são neutralizados', async () => {
-      const reservedAttempts = ['admin', 'owner', 'root', 'visitor', 'public', 'system_core', 'admin_power'];
-
-      for (const reserved of reservedAttempts) {
-        const res = await fetch(`${BASE_URL}/api/music/convert`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Visitor-Id': reserved,
-          },
-          body: JSON.stringify({ title: `Teste Reservado ${reserved}`, notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
+  describe('Gate J.4B.4 (revisto na Diretiva 011): identidade vem só da sessão', () => {
+    // Antes este bloco testava os "namespaces" de visitante (X-Visitor-Id). Sem modo visitante, o que importa é:
+    // nenhum valor de X-Visitor-Id cria ou lê recurso, e o corpo nunca forja dono nem papel.
+    it('1–3, 9. Qualquer X-Visitor-Id (aleatório, system, reservado, vazio, malformado, longo) sem sessão recebe 401', async () => {
+      for (const v of [`vis_${Date.now()}`, 'system', 'admin', 'owner', 'root', 'public', '', '../../etc/passwd<script>', 'x'.repeat(5000)]) {
+        const r = await fetch(`${BASE_URL}/api/music/convert`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Visitor-Id': v },
+          body: JSON.stringify({ title: 'spoof', notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
         });
-
-        expect(res.status).toBe(200);
-        const data = await res.json();
-        expect(data.song.userId).not.toBe(reserved);
-        expect(data.song.userId.startsWith('vis_')).toBe(true);
-        expect(data.song.userId).not.toBe('system');
-        expect(data.song.userId).not.toBe('admin');
-        expect(data.song.userId).not.toBe('owner');
+        expect(r.status).toBe(401);
+        expect((await fetch(`${BASE_URL}/api/songs`, { headers: { 'X-Visitor-Id': v } })).status).toBe(401);
       }
+      expect(testDb['data'].songs.filter((x: { userId: string }) => !x.userId.startsWith('usr_') && !x.userId.startsWith('system')).length).toBe(0);
     });
 
-    it('4. Visitante terceiro não consegue ler recursos privados criados por outro visitante', async () => {
-      const creatorId = `vis_creator_${Date.now()}`;
-      const intruderId = `vis_intruder_${Date.now()}`;
-
-      const createRes = await fetch(`${BASE_URL}/api/music/convert`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Visitor-Id': creatorId,
-        },
-        body: JSON.stringify({ title: 'Música Privada de Criador A', notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
+    it('4–5, 10. userId/role no corpo não forjam titularidade; reenvio por outra conta não muda o dono', async () => {
+      const reg = async (tag: string) => sessionFromHeaders((await fetch(`${BASE_URL}/api/auth/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: `${tag}_${Date.now()}@ontabs.app`, password: 'password123' }) })).headers);
+      const a = await reg('own_a');
+      const b = await reg('own_b');
+      const conv = await fetch(`${BASE_URL}/api/music/convert`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders(a) },
+        body: JSON.stringify({ title: 'Minha', userId: 'system', role: 'admin', notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
       });
-      const { song, tab } = await createRes.json();
-
-      // Criador lê com sucesso (200)
-      const ownerRes = await fetch(`${BASE_URL}/api/songs/${song.id}`, {
-        headers: { 'X-Visitor-Id': creatorId },
-      });
-      expect(ownerRes.status).toBe(200);
-
-      // Intruso recebe 403
-      const intruderRes = await fetch(`${BASE_URL}/api/songs/${song.id}`, {
-        headers: { 'X-Visitor-Id': intruderId },
-      });
-      expect(intruderRes.status).toBe(403);
-
-      const intruderTabRes = await fetch(`${BASE_URL}/api/tabs/${tab.id}`, {
-        headers: { 'X-Visitor-Id': intruderId },
-      });
-      expect(intruderTabRes.status).toBe(403);
+      expect(conv.status).toBe(200);
+      const { song, tab } = await conv.json();
+      expect(song.userId).toMatch(/^usr_/);
+      expect(song.userId).not.toBe('system');
+      const hijack = await fetch(`${BASE_URL}/api/tabs`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders(b) }, body: JSON.stringify({ ...tab, title: 'pwned', userId: song.userId }) });
+      expect(hijack.status).toBe(403);
+      expect((await fetch(`${BASE_URL}/api/songs/${song.id}`, { headers: authHeaders(b) })).status).toBe(403);
+      expect(testDb.getSong(song.id)!.userId).toBe(song.userId);
     });
 
-    it('5. Campos userId e role no corpo da requisição não conseguem forjar titularidade ou privilégios', async () => {
-      const normalVisitorId = `vis_normal_${Date.now()}`;
-      const res = await fetch(`${BASE_URL}/api/music/convert`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Visitor-Id': normalVisitorId,
-        },
-        body: JSON.stringify({
-          title: 'Tentativa de Forja via Body',
-          userId: 'usr_spoofed_victim_123',
-          role: 'admin', notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
-      });
-
-      expect(res.status).toBe(200);
-      const data = await res.json();
-      expect(data.song.userId).toBe(normalVisitorId);
-      expect(data.song.userId).not.toBe('usr_spoofed_victim_123');
-      expect(data.tab.userId).toBe(normalVisitorId);
-    });
-
-    it('6. Recursos legítimos do catálogo system continuam acessíveis conforme contrato soberano', async () => {
-      // Música de sistema sem registro de direitos: 451 para o público, 200 para admin
-      expect((await fetch(`${BASE_URL}/api/songs/song_demo_canon_rock`)).status).toBe(451);
-      const demoRes = await fetch(`${BASE_URL}/api/songs/song_demo_canon_rock`, { headers: adminHeaders(testDb) });
-      expect(demoRes.status).toBe(200);
-      const demoData = await demoRes.json();
-      expect(demoData.song.id).toBe('song_demo_canon_rock');
-      expect(demoData.song.userId).toBe('system');
-
-      const tabDemoRes = await fetch(`${BASE_URL}/api/tabs/tab_demo_canon_rock`, { headers: adminHeaders(testDb) });
-      expect(tabDemoRes.status).toBe(200);
-      const tabDemoData = await tabDemoRes.json();
-      expect(tabDemoData.id).toBe('tab_demo_canon_rock');
-      expect(tabDemoData.userId).toBe('system');
-
-      // Catálogo soberano permanece íntegro com ativos válidos
-      const catRes = await fetch(`${BASE_URL}/api/catalog`);
-      expect(catRes.status).toBe(200);
-      const catData = await catRes.json();
-      expect(catData.totalAssets).toBeGreaterThanOrEqual(5);
-    });
-
-    it('7. Músicas e tablaturas mantêm comportamento de autorização consistente', async () => {
-      // Recurso inexistente retorna 404 consistente
-      const notFoundSong = await fetch(`${BASE_URL}/api/songs/song_non_existent_${Date.now()}`);
-      expect(notFoundSong.status).toBe(404);
-
-      const notFoundTab = await fetch(`${BASE_URL}/api/tabs/tab_non_existent_${Date.now()}`);
-      expect(notFoundTab.status).toBe(404);
-    });
-
-    it('8. Idempotência, isolamento entre usuários e quotas não sofrem regressão', async () => {
-      const visitorId = `vis_idemp_check_${Date.now()}`;
-      const idempotencyKey = `idemp_reg_${Date.now()}`;
-
-      // 1ª execução
-      const res1 = await fetch(`${BASE_URL}/api/music/convert`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Visitor-Id': visitorId,
-          'Idempotency-Key': idempotencyKey,
-        },
-        body: JSON.stringify({ title: 'Música Idempotente J4B4', notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
-      });
-      expect(res1.status).toBe(200);
-      const data1 = await res1.json();
-
-      // 2ª execução (replay com mesma chave e payload)
-      const res2 = await fetch(`${BASE_URL}/api/music/convert`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Visitor-Id': visitorId,
-          'Idempotency-Key': idempotencyKey,
-        },
-        body: JSON.stringify({ title: 'Música Idempotente J4B4', notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
-      });
-      expect(res2.status).toBe(200);
-      expect(res2.headers.get('idempotent-replayed')).toBe('true');
-      const data2 = await res2.json();
-      expect(data2.song.id).toBe(data1.song.id);
-    });
-
-    it('9. Cabeçalho ausente, vazio, malformado ou excessivamente longo é tratado de forma segura', async () => {
-      // 1. Sem cabeçalho
-      const resNoHeader = await fetch(`${BASE_URL}/api/music/convert`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: 'Sem Header Visitor', notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
-      });
-      expect(resNoHeader.status).toBe(200);
-      const dataNoHeader = await resNoHeader.json();
-      expect(dataNoHeader.song.userId.startsWith('vis_')).toBe(true);
-
-      // 2. Cabeçalho vazio
-      const resEmpty = await fetch(`${BASE_URL}/api/music/convert`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Visitor-Id': '' },
-        body: JSON.stringify({ title: 'Header Vazio', notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
-      });
-      expect(resEmpty.status).toBe(200);
-      const dataEmpty = await resEmpty.json();
-      expect(dataEmpty.song.userId.startsWith('vis_')).toBe(true);
-
-      // 3. Cabeçalho malformado com path traversal / caracteres ilegais
-      const resMalicious = await fetch(`${BASE_URL}/api/music/convert`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Visitor-Id': '../../etc/passwd<script>' },
-        body: JSON.stringify({ title: 'Header Malicioso', notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
-      });
-      expect(resMalicious.status).toBe(200);
-      const dataMalicious = await resMalicious.json();
-      expect(dataMalicious.song.userId.startsWith('vis_')).toBe(true);
-      expect(dataMalicious.song.userId).not.toContain('..');
-
-      // 4. Cabeçalho excessivamente longo (> 64 caracteres)
-      const excessivelyLong = 'a'.repeat(256);
-      const resLong = await fetch(`${BASE_URL}/api/music/convert`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Visitor-Id': excessivelyLong },
-        body: JSON.stringify({ title: 'Header Gigante', notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
-      });
-      expect(resLong.status).toBe(200);
-      const dataLong = await resLong.json();
-      expect(dataLong.song.userId.startsWith('vis_')).toBe(true);
-      expect(dataLong.song.userId.length).toBeLessThan(60);
-    });
-
-    it('10. Repetição de requisições não muda inadvertidamente a titularidade de recursos existentes', async () => {
-      const originalVisitor = `vis_orig_${Date.now()}`;
-      const resCreate = await fetch(`${BASE_URL}/api/music/convert`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Visitor-Id': originalVisitor,
-        },
-        body: JSON.stringify({ title: 'Música Titularidade Imutável', notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
-      });
-      const { song } = await resCreate.json();
-      expect(song.userId).toBe(originalVisitor);
-
-      // Outro visitante tenta reenviar ou converter outra música
-      const secondVisitor = `vis_other_${Date.now()}`;
-      await fetch(`${BASE_URL}/api/music/convert`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Visitor-Id': secondVisitor,
-        },
-        body: JSON.stringify({ title: 'Música do Outro Visitante', notes: [{ timestamp: 0.5, midi: 60, duration: 0.5 }] }),
-      });
-
-      // Confirma que a primeira música permanece intacta com a titularidade original
-      const verifyRes = await fetch(`${BASE_URL}/api/songs/${song.id}`, {
-        headers: { 'X-Visitor-Id': originalVisitor },
-      });
-      expect(verifyRes.status).toBe(200);
-      const verifyData = await verifyRes.json();
-      expect(verifyData.song.userId).toBe(originalVisitor);
+    it('6–7. Catálogo de sistema segue a política de publicação para usuários logados (451 sem direitos)', async () => {
+      expect((await fetch(`${BASE_URL}/api/songs/song_demo_canon_rock`, { headers: USER })).status).toBe(451);
+      expect((await fetch(`${BASE_URL}/api/tabs/tab_demo_canon_rock`, { headers: USER })).status).toBe(451);
     });
   });
 });
