@@ -200,7 +200,7 @@ class SovereignConversionService implements ConversionService {
 
     // D011 (Red Team F-08): nada detectado → não cria música "pronta" vazia nem gasta uma análise
     if (typeof fileOrTitle !== 'string' && detectedNotes.length === 0 && audioChords.length === 0) {
-      const msg = 'Nenhuma nota foi detectada neste áudio (silêncio, ruído ou volume muito baixo). Nada foi salvo e a análise não foi descontada.';
+      const msg = 'Nenhuma nota pôde ser transcrita deste áudio: pode ser silêncio, ruído, volume muito baixo, notas fora da extensão do instrumento escolhido ou notas rápidas/ligadas demais para a análise de uma nota por vez. Nada foi salvo e a análise não foi descontada.';
       update('error', 100, msg);
       throw new Error(msg);
     }

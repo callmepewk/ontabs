@@ -121,3 +121,68 @@ describe('transcrição: casos do Red Team', () => {
     expect(r).toEqual({ notes: [], chords: [], polyphonicSegments: 0, onsets: 0 });
   });
 });
+
+// ── Red Team D011 rodada 2 (N-01/N-02/N-03): timbre Karplus-Strong, notas repetidas, linhas de baixo, acordes abertos ──
+function ks(sr: number, seconds: number, events: { m: number; t: number; d: number }[], seed = 1): Float32Array {
+  const x = new Float32Array(Math.round(seconds * sr));
+  let s0 = seed;
+  const rnd = () => { s0 = (s0 * 1103515245 + 12345) & 0x7fffffff; return s0 / 0x7fffffff; };
+  for (const e of events) {
+    const n = Math.round(e.d * sr); const start = Math.round(e.t * sr);
+    const N = Math.max(2, Math.round(sr / hzM(e.m))); const buf = new Float32Array(N);
+    for (let i = 0; i < N; i++) buf[i] = rnd() * 2 - 1;
+    let idx = 0;
+    for (let i = 0; i < n && start + i < x.length; i++) {
+      const a = buf[idx]; const b = buf[(idx + 1) % N];
+      buf[idx] = 0.996 * 0.5 * (a + b); idx = (idx + 1) % N;
+      x[start + i] += 0.3 * a * (i > n - 300 ? (n - i) / 300 : 1);
+    }
+  }
+  return x;
+}
+const BASS = { minFrequency: 38, maxMidi: 67 };
+describe('transcrição: casos do Red Team, rodada 2', () => {
+  for (const sr of [22050, 44100, 48000]) {
+    it(`mesma nota re-palhetada 8× (baixo E1 e guitarra E2) a ${sr} Hz: 8 notas, nenhuma inventada`, () => {
+      const e1 = transcribe(ks(sr, 2.3, [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({ m: 28, t: 0.1 + i * 0.25, d: 0.25 }))), sr, BASS).notes.map((n) => n.midi);
+      const e2 = transcribe(ks(sr, 2.3, [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({ m: 40, t: 0.1 + i * 0.25, d: 0.25 }))), sr).notes.map((n) => n.midi);
+      expect(e1).toEqual(new Array(8).fill(28));
+      expect(e2).toEqual(new Array(8).fill(40));
+    });
+    it(`linha de baixo e riff com timbre de corda a ${sr} Hz: notas certas, sem harmônico no lugar da nota`, () => {
+      const line = [28, 28, 31, 33, 35, 33, 31, 28];
+      expect(transcribe(ks(sr, 2.7, line.map((m, i) => ({ m, t: 0.1 + i * 0.3, d: 0.3 }))), sr, BASS).notes.map((n) => n.midi)).toEqual(line);
+      const riff = [40, 40, 43, 45, 40, 40, 50, 49];
+      expect(transcribe(ks(sr, 2.3, riff.map((m, i) => ({ m, t: 0.1 + i * 0.25, d: 0.25 }))), sr).notes.map((n) => n.midi)).toEqual(riff);
+    });
+    it(`acordes abertos e tríades a ${sr} Hz: nenhuma nota grave inexistente; vira cifra`, () => {
+      const strumKs = (ms: number[]) => ks(sr, 2.1, ms.map((m, j) => ({ m, t: 0.1 + j * 0.012, d: 1.8 })));
+      const d = transcribe(strumKs([50, 57, 62, 66]), sr);
+      expect(d.notes).toEqual([]);
+      expect(d.chords.map((c) => c.name)).toEqual(['D']);
+      const block = (ms: number[]) => render(sr, 2.1, ms.map((m) => ({ m, t: 0.1, dur: 1.8, decay: 1.5, amp: 0.12 })));
+      for (const [ms, name] of [[[60, 64, 67], 'C'], [[62, 66, 69], 'D'], [[60, 64], 'C']] as [number[], string][]) {
+        const r = transcribe(block(ms), sr);
+        expect(r.notes, ms.join(',')).toEqual([]);
+        expect(r.chords.map((c) => c.name), ms.join(',')).toEqual([name]);
+      }
+    });
+  }
+  it('power chord A2+E3: cifra A5 (antes: Asus2 por causa do harmônico do E3)', () => {
+    const r = transcribe(render(44100, 2.3, [{ m: 45, t: 0.1, dur: 2, decay: 1.5, amp: 0.3 }, { m: 52, t: 0.1, dur: 2, decay: 1.5, amp: 0.3 }]), 44100);
+    expect(r.chords.map((c) => c.name)).toEqual(['A5']);
+  });
+  it('legato (hammer-on, 150 ms/nota, sem ataque): as notas aparecem em ordem e nada é inventado', () => {
+    const sr = 22050; const ms = [60, 62, 64, 65, 67, 69, 71, 72];
+    const x = new Float32Array(Math.round(1.5 * sr)); let ph = 0;
+    for (let i = Math.round(0.1 * sr); i < x.length; i++) {
+      const t = i / sr; const k = Math.min(7, Math.floor((t - 0.1) / 0.15));
+      ph += (2 * Math.PI * hzM(ms[k])) / sr;
+      x[i] = 0.3 * Math.min(1, (i - 0.1 * sr) / 60) * Math.exp(-(t - 0.1) * 0.8) * (Math.sin(ph) + 0.4 * Math.sin(2 * ph) + 0.2 * Math.sin(3 * ph));
+    }
+    const got = transcribe(x, sr).notes.map((n) => n.midi);
+    expect(got.length).toBeGreaterThanOrEqual(6);
+    got.forEach((m) => expect(ms).toContain(m));
+    expect([...got].sort((a, b) => a - b)).toEqual(got);
+  });
+});

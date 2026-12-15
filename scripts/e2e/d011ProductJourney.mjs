@@ -97,6 +97,29 @@ fs.writeFileSync(BASS_WAV, wavFromEvents(44100, 3.4, [{ m: 28, t: 0.1, dur: 1.5,
 const strum = (t0, ms) => ms.map((m, j) => ({ m, t: t0 + j * 0.015, dur: 1.9, decay: 1.5, amp: 0.12 }));
 const STRUM_WAV = path.join(OUT, 'acordes_batidos_C_Am_G.wav');
 fs.writeFileSync(STRUM_WAV, wavFromEvents(44100, 6.2, [...strum(0.1, [48, 52, 55, 60, 64]), ...strum(2.1, [45, 52, 57, 60, 64]), ...strum(4.1, [43, 47, 50, 55, 59, 67])]));
+// Red Team rodada 2: timbre de corda (Karplus-Strong), notas repetidas no baixo e acorde de Ré aberto
+function ksWav(sr, seconds, events, seed = 3) {
+  const n = Math.round(sr * seconds); const x = new Float32Array(n);
+  let s0 = seed; const rnd = () => { s0 = (s0 * 1103515245 + 12345) & 0x7fffffff; return s0 / 0x7fffffff; };
+  for (const e of events) {
+    const N = Math.max(2, Math.round(sr / (440 * 2 ** ((e.m - 69) / 12)))); const buf = new Float32Array(N);
+    for (let i = 0; i < N; i++) buf[i] = rnd() * 2 - 1;
+    const st = Math.round(e.t * sr); const len = Math.round(e.d * sr); let idx = 0;
+    for (let i = 0; i < len && st + i < n; i++) { const a = buf[idx]; const b = buf[(idx + 1) % N]; buf[idx] = 0.996 * 0.5 * (a + b); idx = (idx + 1) % N; x[st + i] += 0.25 * a * (i > len - 300 ? (len - i) / 300 : 1); }
+  }
+  const pcm = Buffer.alloc(n * 2);
+  for (let i = 0; i < n; i++) pcm.writeInt16LE(Math.max(-32767, Math.min(32767, Math.round(x[i] * 32767))), i * 2);
+  const h = Buffer.alloc(44);
+  h.write('RIFF', 0); h.writeUInt32LE(36 + pcm.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20);
+  h.writeUInt16LE(1, 22); h.writeUInt32LE(sr, 24); h.writeUInt32LE(sr * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34);
+  h.write('data', 36); h.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([h, pcm]);
+}
+const BASS_LINE = [28, 28, 31, 33, 35, 33, 31, 28];
+const BASS_LINE_WAV = path.join(OUT, 'baixo_linha_corda_E1_E1_G1_A1_B1_A1_G1_E1.wav');
+fs.writeFileSync(BASS_LINE_WAV, ksWav(44100, 2.8, BASS_LINE.map((m, i) => ({ m, t: 0.1 + i * 0.3, d: 0.3 }))));
+const OPEN_D_WAV = path.join(OUT, 'acorde_re_aberto_corda.wav');
+fs.writeFileSync(OPEN_D_WAV, ksWav(44100, 2.2, [50, 57, 62, 66].map((m, j) => ({ m, t: 0.1 + j * 0.012, d: 1.8 }))));
 const SILENCE_WAV = path.join(OUT, 'silencio.wav');
 fs.writeFileSync(SILENCE_WAV, wavFromEvents(44100, 2, []));
 
@@ -282,11 +305,26 @@ async function main() {
     must(/uma nota por vez/.test(notice) && /não/.test(notice), 'aviso: ' + notice);
     return { chords, analysis: tab.analysis, notice: notice.trim().slice(0, 300), screenshot: await shot(page, 'converted_strum') };
   });
+  await step('CONV-05', 'Baixo com timbre de corda: linha com nota repetida (E1 E1 G1 A1 B1 A1 G1 E1) sai exata, sem harmônicos inventados', async () => {
+    const tab = await convertFile(BASS_LINE_WAV, 'Baixo');
+    const tuning = [28, 33, 38, 43];
+    const got = (tab.notes || []).filter((n) => !n.isRest).map((n) => tuning[4 - n.stringNumber] + n.fret);
+    must(JSON.stringify(got) === JSON.stringify(BASS_LINE), 'notas: ' + JSON.stringify(got));
+    return { notes: got };
+  });
+  await step('CONV-06', 'Acorde de Ré aberto (timbre de corda): nenhuma nota grave inventada; vira a cifra D', async () => {
+    const tab = await convertFile(OPEN_D_WAV, null);
+    const notes = (tab.notes || []).filter((n) => !n.isRest);
+    const chords = (tab.chords || []).map((c) => c.name);
+    must(notes.length === 0, 'notas inventadas: ' + JSON.stringify(notes.map((n) => [n.stringNumber, n.fret])));
+    must(JSON.stringify(chords) === '["D"]', 'acordes: ' + JSON.stringify(chords));
+    return { chords, analysis: tab.analysis };
+  });
   await step('CONV-04', 'Silêncio: mensagem clara, nenhuma música criada', async () => {
     const before = (await api('/api/songs?pageSize=100')).body.total;
     await page.goto(BASE + '/converter', { waitUntil: 'networkidle' });
     await page.setInputFiles('input[type=file]', SILENCE_WAV);
-    await page.waitForSelector('text=Nenhuma nota foi detectada', { timeout: 30000 });
+    await page.waitForSelector('text=Nenhuma nota pôde ser transcrita', { timeout: 30000 });
     must(page.url().includes('/converter'), 'saiu do conversor: ' + page.url());
     const after = (await api('/api/songs?pageSize=100')).body.total;
     must(after === before, `músicas antes ${before}, depois ${after}`);

@@ -1295,9 +1295,11 @@ async function dispatchApiRequestInner(
       return [{ name, timestamp: ts, duration: du, confidence: Number.isFinite(cf) ? Math.max(0, Math.min(1, cf)) : 0, source: 'IDENTIFIED_FROM_AUDIO' as const }];
     });
     const convPolySegments = Math.max(0, Math.min(100000, Math.floor(Number(body.polyphonicSegments) || 0)));
-    if (convNotes.length === 0 && convAudioChords.length === 0) {
+    // Red Team D011 N-04: conta só o que cabe no instrumento (notas fora da extensão são descartadas no mapeamento)
+    const premappedNotes = convNotes.length > 0 ? optimizeFretSequence(convNotes, convInstrument as Instrument) : [];
+    if (premappedNotes.length === 0 && convAudioChords.length === 0) {
       // nada a transcrever: não cria música vazia "pronta" e não consome análise
-      return sendJson(res, 422, { error: 'Nenhuma nota foi detectada neste áudio. Nada foi salvo e a análise não foi descontada.', reasonCode: 'NO_NOTES_DETECTED' });
+      return sendJson(res, 422, { error: 'Nenhuma nota pôde ser transcrita para este instrumento (silêncio, ruído, notas fora da extensão ou rápidas demais). Nada foi salvo e a análise não foi descontada.', reasonCode: 'NO_NOTES_DETECTED' });
     }
 
     // A1 (auditoria): o "uso gratuito único" do visitante dependia só do X-Visitor-Id, que o cliente
@@ -1350,9 +1352,8 @@ async function dispatchApiRequestInner(
     const now = new Date().toISOString();
 
     // 3. Execução da Otimização Musical de Domínio (sem notas sintéticas fabricadas)
-    const mappedNotes = notes.length > 0
-      ? optimizeFretSequence(notes, instrument as Instrument)
-      : [];
+    void notes;
+    const mappedNotes = premappedNotes;
 
     // V-05: a afinação gravada é a mesma que optimizeFretSequence usou para escolher corda e casa
     const convertTuning = [...(INSTRUMENT_CONFIGS[instrument as FrettedInstrument] ?? INSTRUMENT_CONFIGS.guitar)!.defaultTuningNotes];
